@@ -2,6 +2,15 @@
 
 All notable changes to `RareCandyEssentials` are documented here.
 
+## 1.2.0-rc.6 - Self-Documenting TOMLs, Kits GUI Customization, Creative Ghost Defense & Live QA Fixes
+
+- Upgraded all 22 bundled `.toml` templates and programmatic TOML writers (`KitConfigStore.saveKit`, `RewardConfigStore.saveTrackTiers`, `CrateConfigStore.saveCrate`) to the ASCII `#` self-documenting configuration standard; added `TomlTemplateDocumentationTest`.
+- Added config-driven 6-row (`54`-slot) ChestMenu defaults (`tinted_glass` outer frame, `black_stained_glass_pane` fill, `hide_tooltip = true`, 1-slot spacing, `minecraft:oak_door` Back) across `[gui.hub]`, `[gui.category_default]`, `[gui.preview]`, `CratesHubGui`, and bundled `crates/*.toml` (`preview_rows = 6`), plus per-kit `preview_rows` / `[[preview_decorations]]`, configurable `*_material` button keys, strict 4-step render ordering (`filler` -> `decorations` -> `content` -> `buttons`), deferred `server.execute(...)` menu transitions across Kits/Rewards/Crates GUIs, bottom-row auto-anchoring on smaller `preview_rows`, and direct `[display_icons]` SNBT parsing.
+- Added 5-layer Creative-safe anti-dupe protection (`LockedChestMenu`, `GuiSecurityUtil`, always-registered `GuiSecurityListener` at `EventPriority.HIGHEST` on interactions/use/toss/close/login/tick with 10-tick post-close watch on ticks `1, 3, 5, 10`, `"rce_gui_locked"` sentinel skipping in capture/import/save/addhand).
+- Added full 41-slot kit capture commands (`/kit create <id> [--empty] [category]`, `/kit setitems`, `/kit addhand`, `/kit seticon <id> [state]`), `/kit edit` manager GUI (`[+ Create New Kit]` chat prompt), and `/kit edit <id>` settings + 54-slot contents editor grid (exact admin inventory snapshot restore on close).
+- Fixed `/spawnmob` exact spawn counting (`tryAddFreshEntityWithPassengers`, `wasEntityAdded`, explicit error when `0` spawn), upgraded `/give`/`/egive` (and `/item`/`/i`) to `EntityArgument.players()` + `ItemCodecHelper.parseString` (plus selector upgrades on `/heal`, `/feed`, `/fly`, `/god`, `/clearinventory`/`/ci`/`/clear`, `/etp`/`/tp`/`/tpo`, `/tphere`/`/tpohere`), and standardized `-1` as infinite/unlimited across configs and duration parsing.
+- Added `KitGuiAndSecurityTest` and `LiveQaBugfixRegressionTest` (`222/222` JUnit 5 tests passing; `:jarJar NO-SOURCE`).
+
 ## 1.2.0-rc.5 - Moderation Suite, Rewards, Crates, Hardening & RareCandyAPI 1.1.0 Item Codec
 
 - Upgraded dependency to `RareCandyAPI` `1.1.0` (`[1.1.0,2.0.0)`) and wired `KitItemSerializer`, Kits, Rewards, Crates, crate keys, and all 9 related GUIs to `ItemCodecHelper`, `ItemSpec`, and `CustomItemRegistry` (`@item:<id> x<count>`, inline bracket components, lossless 1.21.1 SNBT, optional `icon_snbt`/`icon_components`/`icon_custom_model_data`/`icon_glint`, crate `[key].snbt`/`[key].components`, and `[[item_specs]]`).

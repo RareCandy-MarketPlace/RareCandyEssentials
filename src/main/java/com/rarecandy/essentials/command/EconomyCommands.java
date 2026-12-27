@@ -201,9 +201,10 @@ public final class EconomyCommands {
         BigDecimal min = EconomyService.parseConfigDecimal(config.minPayAmount(), new BigDecimal("0.01"));
         BigDecimal max = EconomyService.parseConfigDecimal(config.maxPayAmount(), new BigDecimal("1000000000"));
         if (!EconomyService.isWithinPayBounds(amount, min, max)) {
+            String maxLabel = max.compareTo(BigDecimal.ZERO) < 0 ? "unlimited" : EconomyService.format(currency, max);
             CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, LocaleConfig.render(locale.payOutOfBounds(), Map.of(
                     "min", EconomyService.format(currency, min),
-                    "max", EconomyService.format(currency, max)
+                    "max", maxLabel
             ))));
             return 0;
         }

@@ -788,7 +788,7 @@ public final class EssentialsConfig {
                     : 0.35;
             safeTeleportSearchRadius = Math.max(0, Math.min(16, safeTeleportSearchRadius));
             tpaExpireSeconds = Math.max(10, Math.min(600, tpaExpireSeconds));
-            defaultMaxHomes = Math.max(0, Math.min(1000, defaultMaxHomes));
+            defaultMaxHomes = defaultMaxHomes < 0 ? -1 : Math.min(1000, defaultMaxHomes);
             maxJumpDistance = Math.max(8, Math.min(256, maxJumpDistance));
             maxThruDistance = Math.max(4, Math.min(128, maxThruDistance));
             chatFormat = (chatFormat == null || chatFormat.isBlank()) ? "{rank}&r&f{displayname}&7: &f{message}" : chatFormat;
@@ -799,7 +799,7 @@ public final class EssentialsConfig {
             afkAutoSeconds = Math.max(0, Math.min(86400, afkAutoSeconds));
             afkAutoKickSeconds = Math.max(0, Math.min(86400, afkAutoKickSeconds));
             mailMaxLength = Math.max(16, Math.min(1024, mailMaxLength));
-            mailMaxInboxPerPlayer = Math.max(1, Math.min(500, mailMaxInboxPerPlayer));
+            mailMaxInboxPerPlayer = mailMaxInboxPerPlayer < 0 ? -1 : Math.max(0, Math.min(500, mailMaxInboxPerPlayer));
             nearDefaultRadius = Math.max(10, Math.min(2000, nearDefaultRadius));
             nearMaxRadius = Math.max(nearDefaultRadius, Math.min(5000, nearMaxRadius));
             broadcastPrefix = broadcastPrefix == null ? "&6[Broadcast] &r" : broadcastPrefix;
@@ -830,8 +830,8 @@ public final class EssentialsConfig {
             powerToolCooldownMillis = Math.max(0L, Math.min(10_000L, powerToolCooldownMillis));
             maxBreakDistance = Math.max(4, Math.min(256, maxBreakDistance));
             defaultGiveAmount = Math.max(1, Math.min(2304, defaultGiveAmount));
-            maxKillAllRadius = Math.max(1, Math.min(1024, maxKillAllRadius));
-            maxSpawnMobCount = Math.max(1, Math.min(100, maxSpawnMobCount));
+            maxKillAllRadius = maxKillAllRadius < 0 ? -1 : Math.max(1, Math.min(1024, maxKillAllRadius));
+            maxSpawnMobCount = maxSpawnMobCount < 0 ? -1 : Math.max(1, Math.min(100, maxSpawnMobCount));
             iceSnowMaxRadius = Math.max(1, Math.min(64, iceSnowMaxRadius));
             respawnPriority = normalizeRespawnPriority(respawnPriority);
             defaultCurrency = nonBlank(defaultCurrency, "dollars");

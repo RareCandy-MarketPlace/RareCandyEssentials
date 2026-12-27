@@ -20,10 +20,12 @@ import com.rarecandy.rarecandyapi.text.MessageUtil;
 import com.rarecandy.rarecandyapi.text.TextBuilder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -136,24 +138,39 @@ public final class TeleportCommands {
     private static LiteralArgumentBuilder<CommandSourceStack> buildAdminTpTree(String literal, String permission) {
         return Commands.literal(literal)
                 .requires(EssentialsPermissions.require(permission))
-                .then(Commands.argument("target", StringArgumentType.word())
-                        .suggests(CommandHelper.suggestOnlinePlayers())
-                        .executes(ctx -> executeAdminTpSelf(ctx.getSource(), StringArgumentType.getString(ctx, "target")))
-                        .then(Commands.argument("destination", StringArgumentType.word())
-                                .suggests(CommandHelper.suggestOnlinePlayers())
-                                .executes(ctx -> executeAdminTpOther(
-                                        ctx.getSource(),
-                                        StringArgumentType.getString(ctx, "target"),
-                                        StringArgumentType.getString(ctx, "destination")
-                                ))));
+                .then(Commands.argument("targets", EntityArgument.players())
+                        .executes(ctx -> {
+                            Collection<ServerPlayer> targets = EntityArgument.getPlayers(ctx, "targets");
+                            if (targets.size() != 1) {
+                                CommandHelper.sendError(ctx.getSource(),
+                                        LocaleConfig.withPrefix(LocaleConfig.get(), "&cSpecify a single destination player."));
+                                return 0;
+                            }
+                            return executeAdminTpSelf(ctx.getSource(), targets.iterator().next().getGameProfile().getName());
+                        })
+                        .then(Commands.argument("destination", EntityArgument.player())
+                                .executes(ctx -> {
+                                    ServerPlayer dest = EntityArgument.getPlayer(ctx, "destination");
+                                    int moved = 0;
+                                    for (ServerPlayer t : EntityArgument.getPlayers(ctx, "targets")) {
+                                        moved += executeAdminTpOther(ctx.getSource(),
+                                                t.getGameProfile().getName(), dest.getGameProfile().getName());
+                                    }
+                                    return moved;
+                                })));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> buildBringTree(String literal, String permission) {
         return Commands.literal(literal)
                 .requires(EssentialsPermissions.require(permission))
-                .then(Commands.argument("player", StringArgumentType.word())
-                        .suggests(CommandHelper.suggestOnlinePlayers())
-                        .executes(ctx -> executeBring(ctx.getSource(), StringArgumentType.getString(ctx, "player"))));
+                .then(Commands.argument("targets", EntityArgument.players())
+                        .executes(ctx -> {
+                            int moved = 0;
+                            for (ServerPlayer t : EntityArgument.getPlayers(ctx, "targets")) {
+                                moved += executeBring(ctx.getSource(), t.getGameProfile().getName());
+                            }
+                            return moved;
+                        }));
     }
 
     public static boolean canUseBack(

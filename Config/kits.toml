@@ -1,0 +1,340 @@
+# =============================================================================
+# RareCandyEssentials - Categorized Kit System (PlayerKits 2 Parity)
+# =============================================================================
+# Purpose:
+#   Configures global kit delivery safety and GUI category tabs.
+#   Individual kits live in config/rarecandyessentials/kits/<id>.toml.
+#
+# Prerequisites:
+#   Requires enable_kits = true and kits = true in config/core.toml.
+#
+# Custom Items & Icons (RareCandyAPI 1.1.0 ItemCodecHelper):
+#   Hold any item in-game and run:
+#     /rcapi iteminfo [--console]   (copy SNBT, components, or TOML block)
+#     /rcapi item save <id>         (saves to config/rarecandyapi/custom_items.toml)
+#   All 4 item formats are supported in kits/<id>.toml items = [...]:
+#     1) Shorthand:         "minecraft:golden_apple x8"
+#     2) Named custom ref:  "@item:<id> x2"
+#     3) Inline components: "minecraft:paper[custom_model_data=1005] x1"
+#     4) Lossless SNBT:     '{id:"minecraft:emerald",count:4}'
+#   Categories and kits also accept optional icon_snbt, icon_components,
+#   icon_custom_model_data, icon_glint, and kits accept [[item_specs]] tables.
+#
+# Required Permissions:
+#   rarecandyessentials.kit                (browse /kits)
+#   rarecandyessentials.kit.<id>           (claim specific kit)
+#   rarecandyessentials.kit.admin          (OP 2; /kit create/setitems/addhand/seticon/edit/delete/give/reset)
+#   rarecandyessentials.kit.bypass         (bypass one_time claims)
+#   rarecandyessentials.kit.cooldown.bypass (bypass cooldown_seconds)
+#   rarecandyessentials.kit.cost.bypass    (bypass economy cost)
+#
+# GUI Customization & Anti-Dupe Protection:
+#   Every kit ChestMenu below supports rows = 1..6 (9..54 slots), configurable
+#   content/button slots, empty-slot filler, and locked [[gui.*.decorations]]
+#   glass/items. Every decorative and read-only slot is stamped with CustomData
+#   byte "rce_gui_locked = 1b", blocks clicks/shifts/swaps/drags/drops, and is
+#   swept automatically on close, login, and item toss.
+#   Slot syntax accepts single integers (0), comma lists ("0, 8"), ranges
+#   ("0-8"), or mixed arrays (["0-8", "9", "17", "45-53"]). Out-of-bounds
+#   slots log a WARN and are ignored safely.
+#
+# Reload Behavior:
+#   Run /ess reload after editing this file or any kits/<id>.toml file.
+# Documentation: docs/kits.md | docs/permissions.md
+# =============================================================================
+config_version = 1
+
+# Global delivery safety and menu navigation rules.
+[settings]
+# Master toggle for the categorized kit system.
+enabled = true
+# Open the kit list directly when a player can only access one category.
+skip_category_menu_when_single = false
+# Require enough free inventory slots before claiming a kit (overridden per kit).
+default_require_inventory_space = true
+# Drop leftover items at the player's feet if inventory space checks are disabled.
+drop_overflow_items = false
+# Default per-kit drop_on_full_inventory (false = require free slots before claim).
+drop_on_full_inventory = false
+# Allow direct /kit <id> short claim command alongside /kits menus.
+claim_kit_short_command = true
+# Default currency ID passed to RareCandyAPI EconomyHelper when a kit omits currency.
+default_currency = "dollars"
+
+# Category tabs displayed in /kits (KitCategoryGui).
+# Fields: display_name, icon (item ID or "@item:<id>"), order (lowest first),
+# description, permission (blank = visible to all), hide_locked_kits.
+# Optional icon metadata: icon_snbt, icon_components, icon_custom_model_data, icon_glint.
+[categories.starter]
+display_name = "<#22C55E>&lStarter <#86EFAC>&lKits"
+icon = "pixelmon:poke_ball"
+order = 1
+description = [
+  "<#4ADE80>---------------------------",
+  "<#CBD5E1>Essential supplies to kick off",
+  "<#CBD5E1>your Pixelmon journey.",
+  "",
+  "<#86EFAC>>> <#FFFFFF>Left-Click <#94A3B8>to browse kits",
+  "<#4ADE80>---------------------------"
+]
+permission = ""
+hide_locked_kits = false
+
+[categories.rank]
+display_name = "<#F59E0B>&lRank <#FDE047>&lKits"
+icon = "pixelmon:gold_bottle_cap"
+order = 2
+description = [
+  "<#FBBF24>---------------------------",
+  "<#CBD5E1>Exclusive trainer supplies",
+  "<#CBD5E1>unlocked by server ranks.",
+  "",
+  "<#FDE047>>> <#FFFFFF>Left-Click <#94A3B8>to browse kits",
+  "<#FBBF24>---------------------------"
+]
+permission = ""
+hide_locked_kits = false
+
+[categories.gym]
+display_name = "<#0EA5E9>&lGym <#67E8F9>&lKits"
+icon = "pixelmon:boulder_badge"
+order = 3
+description = [
+  "<#38BDF8>---------------------------",
+  "<#CBD5E1>One-time rewards for Gym",
+  "<#CBD5E1>Leaders and badge milestones.",
+  "",
+  "<#67E8F9>>> <#FFFFFF>Left-Click <#94A3B8>to browse kits",
+  "<#38BDF8>---------------------------"
+]
+permission = ""
+hide_locked_kits = false
+
+[categories.event]
+display_name = "<#EC4899>&lEvent <#F9A8D4>&lKits"
+icon = "pixelmon:rainbow_wing"
+order = 4
+description = [
+  "<#F472B6>---------------------------",
+  "<#CBD5E1>Limited-time seasonal and",
+  "<#CBD5E1>community tournament drops.",
+  "",
+  "<#F9A8D4>>> <#FFFFFF>Left-Click <#94A3B8>to browse kits",
+  "<#F472B6>---------------------------"
+]
+permission = ""
+hide_locked_kits = false
+
+# =============================================================================
+# GUI Layouts & Locked Decorations (1-6 rows per ChestMenu)
+# =============================================================================
+# Common layout keys:
+#   title                 Menu title (& colors and <#RRGGBB> hex supported).
+#   rows                  ChestMenu height (clamped to 1..6; 1 row = 9 slots).
+#   fill_empty            Fill remaining unassigned slots with filler_material.
+#   filler_material       Vanilla/modded item ID, "@item:<id>", or SNBT.
+#   filler_name           Display name when filler_hide_tooltip = false.
+#   filler_hide_tooltip   true sets DataComponents.HIDE_TOOLTIP (clean glass).
+#   content_slots         Slots populated by category icons or kit icons.
+#   item_slots            Alias used by [gui.preview] for previewed kit items.
+#   *_slot                Button slot index (-1 hides that button completely).
+#
+# Decoration entries ([[gui.<menu>.decorations]]):
+#   slots                 ["0-8", "9", "17", "45-53"] or integer/range string.
+#   material              Item ID, "@item:<id>", or full 1.21.1 SNBT string.
+#   display_name          Optional display name (use " " for blank glass).
+#   lore                  Optional string array of lore lines.
+#   custom_model_data     Optional positive integer CMD for resource packs.
+#   glint                 Optional true/false enchantment glint override.
+#   hide_tooltip          true sets HIDE_TOOLTIP (hides hover box on glass).
+#   components            Optional 1.21.1 component patch SNBT string.
+#   snbt                  Optional full 1.21.1 item SNBT override.
+
+# Category hub menu opened by /kits.
+[gui.hub]
+title = "<#55FF55>&lMobcraft <#64748B>| <#E2E8F0>&lKit Categories"
+rows = 6
+fill_empty = true
+filler_material = "minecraft:gray_stained_glass_pane"
+filler_name = " "
+filler_hide_tooltip = true
+close_button_slot = 49
+content_slots = ["19", "21", "23", "25", "28", "30", "32", "34"]
+
+[[gui.hub.decorations]]
+slots = ["4"]
+material = "pixelmon:rare_candy"
+display_name = "<#55FF55>&lMobcraft <#FFFFFF>&lKits"
+glint = true
+hide_tooltip = false
+lore = [
+  "<#64748B>---------------------------",
+  "<#CBD5E1>Choose a category below to",
+  "<#CBD5E1>claim or preview trainer kits.",
+  "",
+  "<#38BDF8>>> <#FFFFFF>Left-Click <#94A3B8>to open category",
+  "<#64748B>---------------------------"
+]
+
+[[gui.hub.decorations]]
+slots = ["0", "8", "45", "53"]
+material = "minecraft:cyan_stained_glass_pane"
+display_name = " "
+hide_tooltip = true
+
+[[gui.hub.decorations]]
+slots = ["1", "7", "9", "17", "36", "44", "46", "52"]
+material = "minecraft:light_blue_stained_glass_pane"
+display_name = " "
+hide_tooltip = true
+
+[[gui.hub.decorations]]
+slots = ["2-3", "5-6", "18", "26", "27", "35", "47-48", "50-51"]
+material = "minecraft:black_stained_glass_pane"
+display_name = " "
+hide_tooltip = true
+
+# Default layout for /kits <category> menus.
+# Title placeholders: {category_name}, {page}, {pages}
+[gui.category_default]
+title = "{category_name} <#64748B>| <#CBD5E1>Page <#33CCFF>{page}<#64748B>/<#33CCFF>{pages}"
+rows = 6
+fill_empty = true
+filler_material = "minecraft:gray_stained_glass_pane"
+filler_name = " "
+filler_hide_tooltip = true
+prev_page_slot = 45
+back_button_slot = 48
+page_info_slot = 49
+next_page_slot = 53
+content_slots = ["10-16", "19-25", "28-34", "37-43"]
+
+[[gui.category_default.decorations]]
+slots = ["0", "8"]
+material = "minecraft:cyan_stained_glass_pane"
+display_name = " "
+hide_tooltip = true
+
+[[gui.category_default.decorations]]
+slots = ["1", "7", "9", "17", "36", "44", "46", "52"]
+material = "minecraft:light_blue_stained_glass_pane"
+display_name = " "
+hide_tooltip = true
+
+[[gui.category_default.decorations]]
+slots = ["2-6", "18", "26", "27", "35", "47", "50-51"]
+material = "minecraft:black_stained_glass_pane"
+display_name = " "
+hide_tooltip = true
+
+[gui.categories.starter]
+title = "{category_name} <#64748B>| <#CBD5E1>Page <#22C55E>{page}<#64748B>/<#22C55E>{pages}"
+rows = 6
+fill_empty = true
+filler_material = "minecraft:gray_stained_glass_pane"
+filler_name = " "
+filler_hide_tooltip = true
+prev_page_slot = 45
+back_button_slot = 48
+back_button_material = "pixelmon:trade_holder_left"
+page_info_slot = 49
+next_page_slot = 53
+content_slots = ["22", "20", "24", "31", "29", "33"]
+
+[[gui.categories.starter.decorations]]
+slots = ["0", "8"]
+material = "minecraft:green_stained_glass_pane"
+display_name = " "
+hide_tooltip = true
+
+[[gui.categories.starter.decorations]]
+slots = ["1", "7", "9", "17", "36", "44", "46", "52"]
+material = "minecraft:lime_stained_glass_pane"
+display_name = " "
+hide_tooltip = true
+
+[[gui.categories.starter.decorations]]
+slots = ["2-6", "18", "26", "27", "35", "47", "50-51"]
+material = "minecraft:black_stained_glass_pane"
+display_name = " "
+hide_tooltip = true
+
+
+[gui.categories.rank]
+title = "{category_name} <#64748B>| <#CBD5E1>Page <#F59E0B>{page}<#64748B>/<#F59E0B>{pages}"
+rows = 6
+fill_empty = true
+filler_material = "minecraft:gray_stained_glass_pane"
+filler_name = " "
+filler_hide_tooltip = true
+prev_page_slot = 45
+back_button_slot = 48
+page_info_slot = 49
+next_page_slot = 53
+content_slots = ["12-14", "21-23", "30-32"]
+
+[[gui.categories.rank.decorations]]
+slots = ["0", "8"]
+material = "minecraft:orange_stained_glass_pane"
+display_name = " "
+hide_tooltip = true
+
+[[gui.categories.rank.decorations]]
+slots = ["1", "7", "9", "17", "36", "44", "46", "52"]
+material = "minecraft:yellow_stained_glass_pane"
+display_name = " "
+hide_tooltip = true
+
+[[gui.categories.rank.decorations]]
+slots = ["2-6", "18", "26", "27", "35", "47", "50-51"]
+material = "minecraft:black_stained_glass_pane"
+display_name = " "
+hide_tooltip = true
+
+# Optional per-category GUI overrides (uncomment and match category ID).
+# Custom sections under [gui.categories.<id>] are preserved across upgrades.
+# [gui.categories.rank]
+# title = "&6Rank Kits &7({page}/{pages})"
+# rows = 4
+# fill_empty = true
+# filler_material = "minecraft:yellow_stained_glass_pane"
+# filler_name = " "
+# filler_hide_tooltip = true
+# prev_page_slot = 27
+# back_button_slot = 30
+# page_info_slot = 31
+# next_page_slot = 35
+# content_slots = ["10-16", "19-25"]
+# [[gui.categories.rank.decorations]]
+# slots = ["0-8"]
+# material = "minecraft:orange_stained_glass_pane"
+# display_name = " "
+# hide_tooltip = true
+
+# Kit preview menu opened by right-clicking a kit or running /kit preview <id>.
+# Title placeholders: {kit_name}, {kit_id}
+# Per-kit overrides preview_rows (1..6) and [[preview_decorations]] live in kits/<id>.toml.
+[gui.preview]
+title = "<#33CCFF>&lPreview <#64748B>>> <#FFFFFF>{kit_name}"
+rows = 4
+fill_empty = true
+filler_material = "minecraft:gray_stained_glass_pane"
+filler_name = " "
+filler_hide_tooltip = true
+back_button_slot = 27
+back_button_material = "pixelmon:trade_holder_left"
+command_info_slot = 31
+claim_button_slot = 35
+item_slots = ["0-26"]
+
+[[gui.preview.decorations]]
+slots = ["28", "34"]
+material = "minecraft:light_blue_stained_glass_pane"
+display_name = " "
+hide_tooltip = true
+
+[[gui.preview.decorations]]
+slots = ["29-30", "32-33"]
+material = "minecraft:black_stained_glass_pane"
+display_name = " "
+hide_tooltip = true

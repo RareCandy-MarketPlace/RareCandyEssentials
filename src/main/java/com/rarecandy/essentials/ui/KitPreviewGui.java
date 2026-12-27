@@ -2,18 +2,23 @@ package com.rarecandy.essentials.ui;
 
 import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.kits.KitDefinition;
+import com.rarecandy.essentials.kits.KitMenuConfig;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.service.KitService;
 import com.rarecandy.essentials.storage.EssentialsDatabase;
-import com.rarecandy.rarecandyapi.gui.GuiItem;
-import com.rarecandy.rarecandyapi.gui.RareCandyGui;
-import com.rarecandy.rarecandyapi.item.ItemBuilder;
+import com.rarecandy.essentials.ui.gui.LockedChestMenu;
+import com.rarecandy.essentials.ui.gui.SlotRangeParser;
+import com.rarecandy.rarecandyapi.util.ColorUtils;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
 
 public final class KitPreviewGui {
 
@@ -30,68 +35,94 @@ public final class KitPreviewGui {
             return;
         }
         List<ItemStack> items = KitService.decodeKitItems(kit, viewer.registryAccess());
-        int rows = Math.max(2, Math.min(6, (int) Math.ceil(Math.max(1, items.size()) / 9.0) + 1));
-        RareCandyGui gui = RareCandyGui.of(rows, "<#33CCFF>Kit Preview: &f" + kit.name());
+        int rows = SlotRangeParser.clampRows((int) Math.ceil(Math.max(1, items.size()) / 9.0) + 1);
+        SimpleContainer container = new SimpleContainer(rows * 9);
         int limit = Math.min(items.size(), (rows - 1) * 9);
         for (int i = 0; i < limit; i++) {
-            gui.setItem(i, GuiItem.of(items.get(i).copy()));
+            LockedChestMenu.setLockedItem(container, i, items.get(i));
         }
-        gui.open(viewer);
+        LockedChestMenu.openReadOnly(viewer, ColorUtils.format("<#33CCFF>Kit Preview: &f" + kit.name()), rows, container, Map.of());
     }
 
     public static void open(ServerPlayer viewer, KitDefinition kit, String returnCategory) {
         if (viewer == null || kit == null) {
             return;
         }
+        KitMenuConfig.MenuLayout globalPreview = KitService.getGuiLayouts().preview();
+        boolean hasRowOverride = kit.previewRows() != null && kit.previewRows() >= 1 && kit.previewRows() <= 6;
+        int rows = hasRowOverride ? SlotRangeParser.clampRows(kit.previewRows()) : SlotRangeParser.clampRows(globalPreview.rows());
+        int totalSlots = rows * 9;
+
+        List<Integer> itemSlots = hasRowOverride
+                ? SlotRangeParser.defaultPreviewItemSlots(rows)
+                : globalPreview.resolvePreviewItemSlots("gui.preview.item_slots");
+
+        int backSlot = KitMenuConfig.resolveFooterSlot(globalPreview.backButtonSlot(), rows, 0, hasRowOverride);
+        int cmdInfoSlot = KitMenuConfig.resolveFooterSlot(globalPreview.commandInfoSlot(), rows, 4, hasRowOverride);
+        int claimSlot = KitMenuConfig.resolveFooterSlot(globalPreview.claimButtonSlot(), rows, 8, hasRowOverride);
+
+        SimpleContainer container = new SimpleContainer(totalSlots);
+        Map<Integer, Consumer<LockedChestMenu.ClickContext>> handlers = new HashMap<>();
+
+        KitCategoryGui.applyFiller(container, globalPreview, rows, viewer);
+        List<KitMenuConfig.DecorationSpec> decorations = !kit.previewDecorations().isEmpty()
+                ? kit.previewDecorations()
+                : globalPreview.decorations();
+        KitCategoryGui.applyDecorationList(container, decorations, rows, viewer, "gui.preview.decorations");
+
         List<ItemStack> items = KitService.decodeKitItems(kit, viewer.registryAccess());
-        int contentRows = Math.max(1, Math.min(5, (int) Math.ceil(Math.max(1, items.size()) / 9.0)));
-        int rows = contentRows + 1;
-        RareCandyGui gui = RareCandyGui.of(rows, "<#33CCFF>Preview: &f" + kit.displayName());
-        int limit = Math.min(items.size(), contentRows * 9);
+        int limit = Math.min(items.size(), itemSlots.size());
         for (int i = 0; i < limit; i++) {
-            gui.setItem(i, GuiItem.of(items.get(i).copy()));
+            int slot = itemSlots.get(i);
+            if (slot >= 0 && slot < totalSlots) {
+                LockedChestMenu.setLockedItem(container, slot, items.get(i));
+            }
         }
 
-        int footerStart = contentRows * 9;
-        GuiItem filler = GuiItem.of(ItemBuilder.of(Items.GRAY_STAINED_GLASS_PANE).name(" ").build());
-        for (int i = 0; i < 9; i++) {
-            gui.setItem(footerStart + i, filler);
-        }
-
-        gui.setItem(footerStart, GuiItem.of(
-                ItemBuilder.of(Items.OAK_DOOR).name("&eBack").build(),
-                ctx -> {
-                    if (returnCategory != null && !returnCategory.isBlank()) {
-                        KitListGui.open(viewer, returnCategory);
-                    } else {
-                        KitCategoryGui.open(viewer);
-                    }
+        if (backSlot >= 0 && backSlot < totalSlots) {
+            LockedChestMenu.setLockedItem(container, backSlot,
+                    KitMenuConfig.buildButtonStack(globalPreview.backButtonMaterial(), "&eBack", List.of(),
+                            viewer.registryAccess(), Items.OAK_DOOR));
+            handlers.put(backSlot, ctx -> LockedChestMenu.runDeferred(viewer, () -> {
+                if (returnCategory != null && !returnCategory.isBlank()) {
+                    KitListGui.open(viewer, returnCategory);
+                } else {
+                    KitCategoryGui.open(viewer);
                 }
-        ));
+            }));
+        }
 
-        if (!kit.commands().isEmpty()) {
+        if (!kit.commands().isEmpty() && cmdInfoSlot >= 0 && cmdInfoSlot < totalSlots) {
             List<String> lore = new ArrayList<>();
             if (!kit.commandDescriptions().isEmpty()) {
                 lore.addAll(kit.commandDescriptions());
             } else {
                 lore.add("&7Includes &f" + kit.commands().size() + " &7bonus command reward(s).");
             }
-            gui.setItem(footerStart + 4, GuiItem.of(
-                    ItemBuilder.of(Items.PAPER).name("&bCommand Rewards").lore(lore).build()
-            ));
+            LockedChestMenu.setLockedItem(container, cmdInfoSlot,
+                    KitMenuConfig.buildButtonStack(globalPreview.commandInfoMaterial(), "&bCommand Rewards", lore,
+                            viewer.registryAccess(), Items.PAPER));
         }
 
-        gui.setItem(footerStart + 8, GuiItem.of(
-                ItemBuilder.of(Items.LIME_WOOL).name("&aClaim Kit").build(),
-                ctx -> {
-                    boolean bypassOneTime = EssentialsPermissions.hasBypass(viewer, EssentialsPermissions.KIT_BYPASS);
-                    boolean bypassCooldown = EssentialsPermissions.hasKitCooldownBypass(viewer);
-                    boolean bypassCost = EssentialsPermissions.hasKitCostBypass(viewer);
-                    KitService.ClaimResult result = KitService.claimKit(viewer, kit, false, bypassOneTime, bypassCooldown, bypassCost);
-                    KitListGui.sendClaimResultMessage(viewer, kit, result, LocaleConfig.get());
-                    viewer.closeContainer();
-                }
+        if (claimSlot >= 0 && claimSlot < totalSlots) {
+            LockedChestMenu.setLockedItem(container, claimSlot,
+                    KitMenuConfig.buildButtonStack(globalPreview.claimButtonMaterial(), "&aClaim Kit", List.of(),
+                            viewer.registryAccess(), Items.LIME_WOOL));
+            handlers.put(claimSlot, ctx -> LockedChestMenu.runDeferred(viewer, () -> {
+                boolean bypassOneTime = EssentialsPermissions.hasBypass(viewer, EssentialsPermissions.KIT_BYPASS);
+                boolean bypassCooldown = EssentialsPermissions.hasKitCooldownBypass(viewer);
+                boolean bypassCost = EssentialsPermissions.hasKitCostBypass(viewer);
+                KitService.ClaimResult result = KitService.claimKit(viewer, kit, false, bypassOneTime, bypassCooldown, bypassCost);
+                KitListGui.sendClaimResultMessage(viewer, kit, result, LocaleConfig.get());
+                viewer.closeContainer();
+            }));
+        }
+
+        String titleTemplate = globalPreview.title().isBlank() ? "<#33CCFF>Preview: &f{kit_name}" : globalPreview.title();
+        String title = KitMenuConfig.normalizeTitle(titleTemplate, Map.of(
+                "kit_name", kit.displayName(),
+                "kit_id", kit.id()
         ));
-        gui.open(viewer);
+        LockedChestMenu.openReadOnly(viewer, ColorUtils.format(title), rows, container, handlers);
     }
 }

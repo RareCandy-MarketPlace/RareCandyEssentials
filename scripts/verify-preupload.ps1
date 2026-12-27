@@ -163,6 +163,19 @@ try {
                 break
             }
         }
+        $tLines = $text -split "`r?`n"
+        $hasHeader = $false
+        $bannerScan = [Math]::Min(5, $tLines.Count)
+        for ($j = 0; $j -lt $bannerScan; $j++) {
+            if ($tLines[$j].Trim().StartsWith("#")) {
+                $hasHeader = $true
+                break
+            }
+        }
+        if (-not $hasHeader) {
+            Fail-Check "Missing documentation header banner in default TOML $($tf.Name)"
+            $hygieneIssues++
+        }
     }
 
     if ($hygieneIssues -eq 0) {

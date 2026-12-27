@@ -13,6 +13,7 @@ import com.rarecandy.rarecandyapi.player.PlayerUtil;
 import com.rarecandy.rarecandyapi.util.TimeUtil;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.effect.MobEffectCategory;
@@ -20,6 +21,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.level.GameType;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -37,38 +39,34 @@ public final class PlayerUtilityCommands {
         dispatcher.register(Commands.literal("heal")
                 .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_HEAL))
                 .executes(ctx -> executeHeal(ctx.getSource(), null))
-                .then(Commands.argument("player", StringArgumentType.word())
+                .then(Commands.argument("targets", EntityArgument.players())
                         .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_HEAL_OTHERS))
-                        .suggests(CommandHelper.suggestOnlinePlayers())
-                        .executes(ctx -> executeHeal(ctx.getSource(), StringArgumentType.getString(ctx, "player")))));
+                        .executes(ctx -> executeHealTargets(ctx.getSource(), EntityArgument.getPlayers(ctx, "targets")))));
 
         dispatcher.register(Commands.literal("feed")
                 .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_FEED))
                 .executes(ctx -> executeFeed(ctx.getSource(), null))
-                .then(Commands.argument("player", StringArgumentType.word())
+                .then(Commands.argument("targets", EntityArgument.players())
                         .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_FEED_OTHERS))
-                        .suggests(CommandHelper.suggestOnlinePlayers())
-                        .executes(ctx -> executeFeed(ctx.getSource(), StringArgumentType.getString(ctx, "player")))));
+                        .executes(ctx -> executeFeedTargets(ctx.getSource(), EntityArgument.getPlayers(ctx, "targets")))));
 
         dispatcher.register(Commands.literal("fly")
                 .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_FLY))
                 .executes(ctx -> executeFly(ctx.getSource(), null, null))
                 .then(Commands.literal("on").executes(ctx -> executeFly(ctx.getSource(), null, true)))
                 .then(Commands.literal("off").executes(ctx -> executeFly(ctx.getSource(), null, false)))
-                .then(Commands.argument("player", StringArgumentType.word())
+                .then(Commands.argument("targets", EntityArgument.players())
                         .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_FLY_OTHERS))
-                        .suggests(CommandHelper.suggestOnlinePlayers())
-                        .executes(ctx -> executeFly(ctx.getSource(), StringArgumentType.getString(ctx, "player"), null))));
+                        .executes(ctx -> executeFlyTargets(ctx.getSource(), EntityArgument.getPlayers(ctx, "targets"), null))));
 
         dispatcher.register(Commands.literal("god")
                 .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_GOD))
                 .executes(ctx -> executeGod(ctx.getSource(), null, null))
                 .then(Commands.literal("on").executes(ctx -> executeGod(ctx.getSource(), null, true)))
                 .then(Commands.literal("off").executes(ctx -> executeGod(ctx.getSource(), null, false)))
-                .then(Commands.argument("player", StringArgumentType.word())
+                .then(Commands.argument("targets", EntityArgument.players())
                         .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_GOD_OTHERS))
-                        .suggests(CommandHelper.suggestOnlinePlayers())
-                        .executes(ctx -> executeGod(ctx.getSource(), StringArgumentType.getString(ctx, "player"), null))));
+                        .executes(ctx -> executeGodTargets(ctx.getSource(), EntityArgument.getPlayers(ctx, "targets"), null))));
 
         dispatcher.register(Commands.literal("speed")
                 .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_SPEED))
@@ -174,6 +172,38 @@ public final class PlayerUtilityCommands {
                                                 StringArgumentType.getString(ctx, "player"),
                                                 StringArgumentType.getString(ctx, "amount"),
                                                 "take"))))));
+    }
+
+    private static int executeHealTargets(CommandSourceStack source, Collection<ServerPlayer> targets) {
+        int count = 0;
+        for (ServerPlayer target : targets) {
+            count += executeHeal(source, target.getGameProfile().getName());
+        }
+        return count;
+    }
+
+    private static int executeFeedTargets(CommandSourceStack source, Collection<ServerPlayer> targets) {
+        int count = 0;
+        for (ServerPlayer target : targets) {
+            count += executeFeed(source, target.getGameProfile().getName());
+        }
+        return count;
+    }
+
+    private static int executeFlyTargets(CommandSourceStack source, Collection<ServerPlayer> targets, Boolean forcedState) {
+        int count = 0;
+        for (ServerPlayer target : targets) {
+            count += executeFly(source, target.getGameProfile().getName(), forcedState);
+        }
+        return count;
+    }
+
+    private static int executeGodTargets(CommandSourceStack source, Collection<ServerPlayer> targets, Boolean forcedState) {
+        int count = 0;
+        for (ServerPlayer target : targets) {
+            count += executeGod(source, target.getGameProfile().getName(), forcedState);
+        }
+        return count;
     }
 
     private static int executeHeal(CommandSourceStack source, String targetName) {

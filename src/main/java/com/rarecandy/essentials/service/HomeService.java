@@ -64,7 +64,7 @@ public final class HomeService {
     }
 
     public static int computeMaxHomes(boolean unlimited, int defaultMaxHomes, double numericPermission) {
-        if (unlimited) {
+        if (unlimited || defaultMaxHomes < 0) {
             return Integer.MAX_VALUE;
         }
         int safeDefault = Math.max(0, defaultMaxHomes);
@@ -74,6 +74,9 @@ public final class HomeService {
 
     public static int resolveMaxHomes(ServerPlayer player) {
         int defaultMax = EssentialsConfig.get().defaultMaxHomes();
+        if (defaultMax < 0) {
+            return Integer.MAX_VALUE;
+        }
         if (player == null) {
             return defaultMax;
         }

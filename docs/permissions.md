@@ -1,6 +1,6 @@
 # RareCandyEssentials Permissions Guide
 
-Complete permission reference and LuckPerms NeoForge setup guide for `RareCandyEssentials` (`1.2.0-rc.4`) backed by `RareCandyAPI` (`1.0.0`).
+Complete permission reference and LuckPerms NeoForge setup guide for `RareCandyEssentials` (`1.2.0-rc.6`) backed by `RareCandyAPI` (`1.1.0`).
 
 ## How Permission Resolution Works
 
@@ -27,7 +27,7 @@ Complete permission reference and LuckPerms NeoForge setup guide for `RareCandyE
 | `rarecandyessentials.warps.<name>` | `2` | Access to a specific lowercase warp when `perWarpPermission` is `true`. |
 | `rarecandyessentials.kits.*` | `2` | Wildcard granting access to all kits. |
 | `rarecandyessentials.kit.<id>` | `0` | Access to a specific lowercase kit file (`kits/<id>.toml`). Negate with `-rarecandyessentials.kit.<id>` to restrict a kit. |
-| `rarecandyessentials.kit.admin` | `2` | Full access to `/kit create`, `setitems`, `setcategory`, `setcooldown`, `setcost`, `setonetime`, `setfirstjoin`, `seticon`, `addcmd`, `clearcmds`, `edit`, `delete`, `give`, `reset`, and `category`. |
+| `rarecandyessentials.kit.admin` | `2` | Full access to `/kit create [--empty]`, `setitems`, `addhand`, `setcategory`, `setcooldown`, `setcost`, `setonetime`, `setfirstjoin`, `seticon [state]`, `addcmd`, `clearcmds`, `edit [id]` (manager and items editor GUIs), `delete`, `give`, `reset`, and `category`. |
 | `rarecandyessentials.kit.cooldown.bypass` | `2` | Bypass kit cooldowns (legacy `rarecandyessentials.kits.cooldown.bypass` also accepted). |
 | `rarecandyessentials.kit.cost.bypass` | `2` | Bypass economy cost on paid kits. |
 | `rarecandyessentials.kits.<name>` | `0` | Legacy kit access pattern retained for backward compatibility. |

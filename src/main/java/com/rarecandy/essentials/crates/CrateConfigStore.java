@@ -152,15 +152,33 @@ public final class CrateConfigStore {
         Path file = resolveCrateFile(configRootDir, def.id());
         CommentedConfig root = TomlConfigLoader.newOrderedConfig();
         root.set(List.of("config_version"), 1);
-        root.setComment(List.of("config_version"),
-                " RareCandyEssentials crate definition (edit via /crate edit " + def.id() + " or directly).");
+        root.setComment(List.of("config_version"), String.join("\n",
+                " =============================================================================",
+                " RareCandyEssentials - Crate Definition (" + def.id() + ")",
+                " =============================================================================",
+                " Edit via /crate edit " + def.id() + " OR directly here and run /crate reload.",
+                " Animation Modes: CSGO | ROULETTE | WHEEL | COSMIC | WONDER | QUICK | INSTANT",
+                " Key Modes:       BOTH | VIRTUAL | PHYSICAL",
+                " Weighted Odds:   chance = weight / sum_of_all_weights * 100%",
+                " Pity vs Milestones: pity_threshold guarantees EPIC/LEGENDARY; [[milestones]]",
+                "   grants fixed bonus commands at total open counts.",
+                " All 4 Item Formats (RareCandyAPI 1.1.0 ItemCodecHelper):",
+                "   Shorthand | \"@item:<id> x<count>\" | Inline components | Full 1.21.1 SNBT",
+                " Hologram Placeholders: {crate_name}, {keys_owned}, {total_opens}",
+                " Command Placeholders:  {player}, {uuid}, {crate}, {reward}, {tier}",
+                " Permissions: rarecandyessentials.crate.use | .crate.edit | .crate.admin",
+                " Documentation: docs/crates.md | docs/permissions.md",
+                " ============================================================================="
+        ));
         root.set("id", def.id());
         root.set("display_name", def.displayName());
         root.set("enabled", def.enabled());
         root.set("permission", def.permission());
         root.set("animation_type", def.animationType().name());
+        root.setComment(List.of("animation_type"), " Valid options: CSGO | ROULETTE | WHEEL | COSMIC | WONDER | QUICK | INSTANT");
 
         root.set(List.of("key", "mode"), def.keyMode().name());
+        root.setComment(List.of("key"), " Key appearance, mode (BOTH | VIRTUAL | PHYSICAL), and anti-dupe flags. Optional: snbt, components.");
         root.set(List.of("key", "material"), def.keyMaterial());
         root.set(List.of("key", "custom_model_data"), def.keyCustomModelData());
         root.set(List.of("key", "display_name"), def.keyDisplayName());
@@ -176,14 +194,17 @@ public final class CrateConfigStore {
         }
 
         root.set(List.of("hologram", "enabled"), def.hologramEnabled());
+        root.setComment(List.of("hologram"), " Floating TextDisplay hologram above bound blocks (placeholders: {crate_name}, {keys_owned}, {total_opens}).");
         root.set(List.of("hologram", "lines"), new ArrayList<>(def.hologramLines()));
 
         root.set(List.of("effects", "spin_sound"), def.spinSound());
+        root.setComment(List.of("effects"), " SoundEvents, particle types, and fireworks on EPIC/LEGENDARY wins.");
         root.set(List.of("effects", "win_sound"), def.winSound());
         root.set(List.of("effects", "particle_type"), def.particleType());
         root.set(List.of("effects", "firework_on_rare_win"), def.fireworkOnRareWin());
 
         root.set(List.of("mechanics", "pity_threshold"), def.pityThreshold());
+        root.setComment(List.of("mechanics"), " pity_threshold (0 = off), cooldown_seconds, economy fee, and preview_rows (3..6).");
         root.set(List.of("mechanics", "cooldown_seconds"), def.cooldownSeconds());
         root.set(List.of("mechanics", "cost_currency"), def.costCurrency());
         root.set(List.of("mechanics", "cost_amount"), def.costAmount().stripTrailingZeros().toPlainString());
@@ -278,7 +299,8 @@ public final class CrateConfigStore {
         double holoY = TomlConfigLoader.getDouble(cfg, List.of("general", "hologram_y_offset"), d.hologramYOffset());
         boolean shiftInstant = TomlConfigLoader.getBool(cfg, List.of("general", "shift_click_instant_open"), d.shiftClickInstantOpen());
         boolean bulk = TomlConfigLoader.getBool(cfg, List.of("general", "enable_bulk_open"), d.enableBulkOpen());
-        int maxBulk = Math.max(1, Math.min(64, TomlConfigLoader.getInt(cfg, List.of("general", "max_bulk_open"), d.maxBulkOpen())));
+        int rawMaxBulk = TomlConfigLoader.getInt(cfg, List.of("general", "max_bulk_open"), d.maxBulkOpen());
+        int maxBulk = rawMaxBulk < 0 ? -1 : Math.max(1, Math.min(64, rawMaxBulk));
         boolean logDb = TomlConfigLoader.getBool(cfg, List.of("general", "log_openings_to_db"), d.logOpeningsToDb());
         boolean logConsole = TomlConfigLoader.getBool(cfg, List.of("general", "log_openings_to_console"), d.logOpeningsToConsole());
         String discordChannel = TomlConfigLoader.getString(cfg, List.of("general", "discord_rare_win_channel_id"), d.discordRareWinChannelId());
@@ -323,7 +345,7 @@ public final class CrateConfigStore {
         int cd = TomlConfigLoader.getInt(cfg, List.of("mechanics", "cooldown_seconds"), 0);
         String costCurr = TomlConfigLoader.getString(cfg, List.of("mechanics", "cost_currency"), "dollars");
         BigDecimal costAmt = parseMoney(TomlConfigLoader.getString(cfg, List.of("mechanics", "cost_amount"), "0"));
-        int previewRows = TomlConfigLoader.getInt(cfg, List.of("mechanics", "preview_rows"), 4);
+        int previewRows = TomlConfigLoader.getInt(cfg, List.of("mechanics", "preview_rows"), 6);
 
         List<CrateReward> rewards = readRewards(cfg);
         List<CrateMilestone> milestones = readMilestones(cfg);

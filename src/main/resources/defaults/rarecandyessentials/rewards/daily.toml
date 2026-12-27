@@ -1,13 +1,38 @@
 # =============================================================================
 # RareCandyEssentials - 30-Day Daily Streak Calendar
 # =============================================================================
-# Balanced 30-day default template using verified vanilla items only.
-# Milestones are highlighted on Days 7, 14, 21, and 30.
+# Purpose:
+#   Defines sequential daily login reward tiers (Milestones: Days 7, 14, 21, 30).
+#   Uses strictly verified vanilla item IDs by default so boot is warning-free.
 #
-# Customize via /daily edit daily OR edit directly and run /daily reload.
-# To grant modded/Pixelmon items or crate keys, add lossless 1.21.1 SNBT
-# entries via /daily edit daily OR add console commands under commands = [].
-# Command placeholders: {player}, {uuid}, {day}, {streak}, {track}.
+# Prerequisites:
+#   enable_rewards = true and rewards = true in config/core.toml.
+#   Global reset mode, timezone, playtime gate, and anti-alt IP cap live in
+#   config/rarecandyessentials/config/rewards.toml.
+#
+# All 4 Supported Item Formats (RareCandyAPI 1.1.0 ItemCodecHelper):
+#   1) Shorthand:         "minecraft:golden_apple x8"
+#   2) Named custom ref:  "@item:<id> x2"  (save via /rcapi item save <id>)
+#   3) Inline components: "minecraft:paper[custom_model_data=1005] x1"
+#   4) Lossless SNBT:     '{id:"minecraft:diamond",count:2}'
+#   Inspect held items anytime using /rcapi iteminfo [--console].
+#
+# Optional Per-Tier Icon & Structured Item Fields:
+#   icon_snbt, icon_components, icon_custom_model_data, icon_glint,
+#   and [[tiers.item_specs]] (material/item, amount, display_name, lore,
+#   custom_model_data, glint, components, snbt).
+#
+# Command Placeholders (commands = [...]):
+#   {player}, {uuid}, {day}, {streak}, {track}
+# Crate Key Integration Example:
+#   commands = ["crate key give {player} vote 1 --virtual"]
+#
+# VIP Bypass Permissions:
+#   rarecandyessentials.rewards.resetbypass | .playtimebypass | .ipbypass | .autoclaim
+#
+# Reload Behavior:
+#   Customize via /daily edit daily OR edit directly and run /daily reload.
+# Documentation: docs/rewards.md | docs/permissions.md
 # =============================================================================
 config_version = 1
 

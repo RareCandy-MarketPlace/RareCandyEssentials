@@ -23,14 +23,14 @@ public final class CratesHubGui {
             return;
         }
         List<CrateDefinition> crates = CrateService.getAllCrates();
-        PageableGui<CrateDefinition> gui = PageableGui.create(4, "<#FFAA00>Server Crates");
+        PageableGui<CrateDefinition> gui = PageableGui.create(6, "<#FFAA00>Server Crates");
         gui.setElements(crates);
         gui.setTitleFunction((page, total) -> ColorUtils.format(
                 "<#FFAA00>Server Crates &7(" + page + "/" + total + ")"));
-        gui.setPreviousButton(27, GuiItem.of(ItemBuilder.of(Items.ARROW).name("&ePrevious Page").build()));
-        gui.setNextButton(35, GuiItem.of(ItemBuilder.of(Items.ARROW).name("&eNext Page").build()));
+        gui.setPreviousButton(45, GuiItem.of(ItemBuilder.of(Items.ARROW).name("&ePrevious Page").build()));
+        gui.setNextButton(53, GuiItem.of(ItemBuilder.of(Items.ARROW).name("&eNext Page").build()));
 
-        gui.setItem(31, GuiItem.of(ItemBuilder.of(Items.TRIPWIRE_HOOK)
+        gui.setItem(49, GuiItem.of(ItemBuilder.of(Items.TRIPWIRE_HOOK)
                 .name("&e&lYour Total Keys")
                 .lore(
                         "&7Virtual Keys: &a" + CrateService.getTotalVirtualKeys(player.getUUID()),
@@ -67,14 +67,14 @@ public final class CratesHubGui {
                             .lore(lore)
                             .glint(virt + phys > 0)
                             .build(),
-                    ctx -> {
+                    ctx -> com.rarecandy.essentials.ui.gui.LockedChestMenu.runDeferred(player, () -> {
                         if (ctx.getButton() == 1) {
                             CratePreviewGui.open(player, crate);
                         } else {
                             ctx.close();
                             CrateService.openCrate(player, crate, 1, false, null, false);
                         }
-                    }
+                    })
             );
         });
         gui.open(player);

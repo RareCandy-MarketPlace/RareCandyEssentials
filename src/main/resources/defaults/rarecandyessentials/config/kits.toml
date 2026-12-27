@@ -1,37 +1,70 @@
 # =============================================================================
-# RareCandyEssentials - Categorized Kit System
+# RareCandyEssentials - Categorized Kit System (PlayerKits 2 Parity)
 # =============================================================================
 # Purpose:
-#   Configures global kit delivery rules and GUI category tabs.
+#   Configures global kit delivery safety and GUI category tabs.
 #   Individual kits live in config/rarecandyessentials/kits/<id>.toml.
 #
+# Prerequisites:
+#   Requires enable_kits = true and kits = true in config/core.toml.
+#
 # Custom Items & Icons (RareCandyAPI 1.1.0 ItemCodecHelper):
-#   Hold any item in-game and run /rcapi iteminfo or /rcapi item save <id>.
-#   items = [...] accepts shorthand ("minecraft:diamond x3"), "@item:<id> x<count>",
-#   inline components ("minecraft:paper[custom_model_data=5]"), or full 1.21.1 SNBT.
-#   Categories and kits also support optional icon_snbt, icon_components,
-#   icon_custom_model_data, icon_glint, and structured [[item_specs]] tables.
+#   Hold any item in-game and run:
+#     /rcapi iteminfo [--console]   (copy SNBT, components, or TOML block)
+#     /rcapi item save <id>         (saves to config/rarecandyapi/custom_items.toml)
+#   All 4 item formats are supported in kits/<id>.toml items = [...]:
+#     1) Shorthand:         "minecraft:golden_apple x8"
+#     2) Named custom ref:  "@item:<id> x2"
+#     3) Inline components: "minecraft:paper[custom_model_data=1005] x1"
+#     4) Lossless SNBT:     '{id:"minecraft:emerald",count:4}'
+#   Categories and kits also accept optional icon_snbt, icon_components,
+#   icon_custom_model_data, icon_glint, and kits accept [[item_specs]] tables.
+#
+# Required Permissions:
+#   rarecandyessentials.kit                (browse /kits)
+#   rarecandyessentials.kit.<id>           (claim specific kit)
+#   rarecandyessentials.kit.admin          (OP 2; /kit create/setitems/addhand/seticon/edit/delete/give/reset)
+#   rarecandyessentials.kit.bypass         (bypass one_time claims)
+#   rarecandyessentials.kit.cooldown.bypass (bypass cooldown_seconds)
+#   rarecandyessentials.kit.cost.bypass    (bypass economy cost)
+#
+# GUI Customization & Anti-Dupe Protection:
+#   Every kit ChestMenu below supports rows = 1..6 (9..54 slots), configurable
+#   content/button slots, empty-slot filler, and locked [[gui.*.decorations]]
+#   glass/items. Every decorative and read-only slot is stamped with CustomData
+#   byte "rce_gui_locked = 1b", blocks clicks/shifts/swaps/drags/drops, and is
+#   swept automatically on close, login, and item toss.
+#   Slot syntax accepts single integers (0), comma lists ("0, 8"), ranges
+#   ("0-8"), or mixed arrays (["0-8", "9", "17", "45-53"]). Out-of-bounds
+#   slots log a WARN and are ignored safely.
 #
 # Reload Behavior:
 #   Run /ess reload after editing this file or any kits/<id>.toml file.
-# Documentation: docs/kits.md
+# Documentation: docs/kits.md | docs/permissions.md
 # =============================================================================
 config_version = 1
 
+# Global delivery safety and menu navigation rules.
 [settings]
+# Master toggle for the categorized kit system.
 enabled = true
 # Open the kit list directly when a player can only access one category.
 skip_category_menu_when_single = false
-# Require enough free inventory slots before claiming a kit.
+# Require enough free inventory slots before claiming a kit (overridden per kit).
 default_require_inventory_space = true
-# Drop leftover items at the player's feet if space checks are disabled.
+# Drop leftover items at the player's feet if inventory space checks are disabled.
 drop_overflow_items = false
-# Default per-kit drop_on_full_inventory (false = require free slots).
+# Default per-kit drop_on_full_inventory (false = require free slots before claim).
 drop_on_full_inventory = false
-# Allow /kit <id> short claim command directly.
+# Allow direct /kit <id> short claim command alongside /kits menus.
 claim_kit_short_command = true
+# Default currency ID passed to RareCandyAPI EconomyHelper when a kit omits currency.
 default_currency = "dollars"
 
+# Category tabs displayed in /kits (KitCategoryGui).
+# Fields: display_name, icon (item ID or "@item:<id>"), order (lowest first),
+# description, permission (blank = visible to all), hide_locked_kits.
+# Optional icon metadata: icon_snbt, icon_components, icon_custom_model_data, icon_glint.
 [categories.starter]
 display_name = "&aStarter Kits"
 icon = "minecraft:chest"
@@ -75,3 +108,136 @@ description = [
 ]
 permission = ""
 hide_locked_kits = false
+
+# =============================================================================
+# GUI Layouts & Locked Decorations (6-row 54-slot defaults)
+# =============================================================================
+# Rendering order (strictly enforced so buttons can NEVER be overwritten):
+#   1) fill_empty background
+#   2) [[gui.<menu>.decorations]] (glass/custom icons)
+#   3) content_slots / item_slots
+#   4) Navigation and action buttons LAST (always clickable)
+#
+# Common layout keys:
+#   title                  Menu title (& colors and <#RRGGBB> hex supported).
+#   rows                   ChestMenu height (clamped to 1..6; 1 row = 9 slots).
+#   fill_empty             Fill interior slots with filler_material.
+#   filler_material        Vanilla/modded item ID, "@item:<id>", or SNBT.
+#   filler_name            Display name when filler_hide_tooltip = false.
+#   filler_hide_tooltip    true sets DataComponents.HIDE_TOOLTIP (clean glass).
+#   content_slots          Slots populated by category icons or kit icons.
+#   item_slots             Alias used by [gui.preview] for previewed kit items.
+#   *_slot                 Button slot index (-1 hides that button completely).
+#   *_material             Button item ID, "@item:<id>", or full 1.21.1 SNBT
+#                          (parsed via RareCandyAPI 1.1.0 ItemCodecHelper).
+#                          Supported keys: back_button_material, prev_page_material,
+#                          next_page_material, close_button_material,
+#                          claim_button_material, page_info_material,
+#                          command_info_material.
+#                          Example override: back_button_material = "pixelmon:trade_holder_left"
+#
+# Note on per-kit preview_rows override:
+#   If kits/<id>.toml overrides preview_rows to a smaller value (e.g. 3),
+#   bottom-row buttons auto-anchor to that kit's last row preserving columns.
+#
+# Note on -1 across configs:
+#   *_slot = -1 hides that button. cooldown_seconds = -1 or 0 disables cooldown.
+#
+# Decoration entries ([[gui.<menu>.decorations]]):
+#   slots                  ["0-8", "9", "17", ...] or integer/range string.
+#   material               Item ID, "@item:<id>", or full 1.21.1 SNBT string.
+#   display_name           Optional display name (use " " for blank glass).
+#   lore                   Optional string array of lore lines.
+#   custom_model_data      Optional positive integer CMD for resource packs.
+#   glint                  Optional true/false enchantment glint override.
+#   hide_tooltip           true sets HIDE_TOOLTIP (hides hover box on glass).
+#   components             Optional 1.21.1 component patch SNBT string.
+#   snbt                   Optional full 1.21.1 item SNBT override.
+
+# Category hub menu opened by /kits (6 rows, tinted_glass frame, black filler).
+[gui.hub]
+title = "<#33CCFF>Kit Categories"
+rows = 6
+fill_empty = true
+filler_material = "minecraft:black_stained_glass_pane"
+filler_name = " "
+filler_hide_tooltip = true
+close_button_slot = 49
+close_button_material = "minecraft:barrier"
+content_slots = ["19", "21", "23", "25", "37", "39", "41", "43"]
+
+[[gui.hub.decorations]]
+slots = ["0-8", "9", "17", "18", "26", "27", "35", "36", "44", "45-48", "50-53"]
+material = "minecraft:tinted_glass"
+display_name = " "
+hide_tooltip = true
+
+# Default layout for /kits <category> menus (6 rows, 1-slot spacing, oak door back).
+# Title placeholders: {category_name}, {page}, {pages}
+[gui.category_default]
+title = "{category_name} &7({page}/{pages})"
+rows = 6
+fill_empty = true
+filler_material = "minecraft:black_stained_glass_pane"
+filler_name = " "
+filler_hide_tooltip = true
+prev_page_slot = 45
+prev_page_material = "minecraft:arrow"
+back_button_slot = 48
+back_button_material = "minecraft:oak_door"
+page_info_slot = 49
+page_info_material = "minecraft:book"
+next_page_slot = 53
+next_page_material = "minecraft:arrow"
+content_slots = ["10", "12", "14", "16", "28", "30", "32", "34"]
+
+[[gui.category_default.decorations]]
+slots = ["0-8", "9", "17", "18", "26", "27", "35", "36", "44", "46", "47", "50", "51", "52"]
+material = "minecraft:tinted_glass"
+display_name = " "
+hide_tooltip = true
+
+# Optional per-category GUI overrides (uncomment and match category ID).
+# Custom sections under [gui.categories.<id>] are preserved across upgrades.
+# [gui.categories.rank]
+# title = "&6Rank Kits &7({page}/{pages})"
+# rows = 6
+# fill_empty = true
+# filler_material = "minecraft:black_stained_glass_pane"
+# filler_name = " "
+# filler_hide_tooltip = true
+# prev_page_slot = 45
+# back_button_slot = 48
+# back_button_material = "minecraft:oak_door"
+# page_info_slot = 49
+# next_page_slot = 53
+# content_slots = ["10", "12", "14", "16", "28", "30", "32", "34"]
+# [[gui.categories.rank.decorations]]
+# slots = ["0-8", "9", "17", "18", "26", "27", "35", "36", "44", "46", "47", "50", "51", "52"]
+# material = "minecraft:tinted_glass"
+# display_name = " "
+# hide_tooltip = true
+
+# Kit preview menu opened by right-clicking a kit or running /kit preview <id>.
+# Title placeholders: {kit_name}, {kit_id}
+# Per-kit overrides preview_rows (1..6) and [[preview_decorations]] live in kits/<id>.toml.
+[gui.preview]
+title = "<#33CCFF>Preview: &f{kit_name}"
+rows = 6
+fill_empty = true
+filler_material = "minecraft:black_stained_glass_pane"
+filler_name = " "
+filler_hide_tooltip = true
+back_button_slot = 45
+back_button_material = "minecraft:oak_door"
+command_info_slot = 49
+command_info_material = "minecraft:paper"
+claim_button_slot = 53
+claim_button_material = "minecraft:lime_wool"
+item_slots = ["10-16", "19-25", "28-34", "37-43"]
+
+[[gui.preview.decorations]]
+slots = ["0-8", "9", "17", "18", "26", "27", "35", "36", "44", "46-48", "50-52"]
+material = "minecraft:tinted_glass"
+display_name = " "
+hide_tooltip = true

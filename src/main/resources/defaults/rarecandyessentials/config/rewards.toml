@@ -16,15 +16,31 @@
 #   "calendar" - Resets at midnight in the configured timezone below
 #                (daily: next day, weekly: Monday, monthly: 1st of month).
 #
+# Prerequisites:
+#   Requires enable_rewards = true and rewards = true in config/core.toml.
+#
 # VIP Bypass Permissions:
+#   rarecandyessentials.rewards.use            - Open /rewards, /daily, /weekly, /monthly.
 #   rarecandyessentials.rewards.resetbypass    - Keep streak after missed days.
 #   rarecandyessentials.rewards.playtimebypass - Skip min_playtime_minutes.
+#   rarecandyessentials.rewards.ipbypass       - Skip max_claims_per_ip anti-alt cap.
+#   rarecandyessentials.rewards.autoclaim      - Auto-claim on join when enabled.
+#   rarecandyessentials.rewards.chest          - Bind/break physical reward chests.
+#   rarecandyessentials.rewards.edit           - Use /daily edit GUI editor.
+#   rarecandyessentials.rewards.admin          - Reset/set/erase/reload commands.
 #
 # Custom Items & Icons (RareCandyAPI 1.1.0 ItemCodecHelper):
 #   Hold any item in-game and run /rcapi iteminfo or /rcapi item save <id>.
-#   Tier items = [...] accepts shorthand, "@item:<id> x<count>", inline bracket
-#   components, or full 1.21.1 SNBT. Tiers also support optional icon_snbt,
-#   icon_components, icon_custom_model_data, icon_glint, and [[tiers.item_specs]].
+#   All 4 item formats are supported in tier items = [...]:
+#     1) Shorthand:         "minecraft:golden_apple x8"
+#     2) Named custom ref:  "@item:<id> x2"
+#     3) Inline components: "minecraft:paper[custom_model_data=1005] x1"
+#     4) Lossless SNBT:     '{id:"minecraft:emerald",count:4}'
+#   Tiers also support optional icon_snbt, icon_components, icon_custom_model_data,
+#   icon_glint, and structured [[tiers.item_specs]] tables.
+#
+# Crate Key Integration Example (inside rewards/*.toml commands = [...]):
+#   commands = ["crate key give {player} vote 1 --virtual"]
 #
 # Reload Behavior:
 #   Run /daily reload or /ess reload after editing any rewards TOML file.
@@ -47,7 +63,7 @@ default_currency = "dollars"
 default_sound = "minecraft:entity.player.levelup"
 # Default particle burst spawned on reward claim (empty string disables particles).
 default_particle = "minecraft:happy_villager"
-# Maximum unique player accounts per IP per reward claim window (0 = disabled).
+# Maximum unique player accounts per IP per reward claim window (-1 or 0 = unlimited / disabled).
 # Bypassed by rarecandyessentials.rewards.ipbypass.
 max_claims_per_ip = 0
 

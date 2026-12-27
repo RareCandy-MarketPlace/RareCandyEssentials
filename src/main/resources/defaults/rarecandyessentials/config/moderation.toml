@@ -14,7 +14,7 @@
 #   @<template> Apply an escalation ladder defined in [templates].
 #
 # Duration Syntax:
-#   Units: s, m, h, d, w, mo (30d), y (365d), perm / permanent.
+#   Units: s, m, h, d, w, mo (30d), y (365d), -1 / perm / permanent / infinite.
 #   Compound examples: 1d12h30m, 2w, 3mo, 1y.
 #
 # Available Placeholders (screens & broadcasts):
@@ -63,7 +63,7 @@ default_kick_reason = "Kicked by an operator."
 # Pagination sizes for /history, /staffhistory, /warnings, /iphistory, /banlist.
 history_entries_per_page = 8
 banlist_entries_per_page = 10
-# Number of days before active warnings expire automatically (0 = never expire).
+# Number of days before active warnings expire automatically (-1 or 0 = never expire).
 warn_expiry_days = 30
 
 [vanilla_sync]
@@ -83,7 +83,7 @@ allow_exempt_bypass = false
 enforce_luckperms_weight = true
 
 # Per-group max ban durations (bypassed by rarecandyessentials.mod.unlimited).
-# Keys must be lowercase LuckPerms group names. Values: 0s, 6h, 7d, 30d, perm.
+# Keys must be lowercase LuckPerms group names. Values: 0s, 6h, 7d, 30d, -1, perm.
 [exempt_and_limits.max_ban_duration_by_group]
 helper = "0s"
 mod = "7d"

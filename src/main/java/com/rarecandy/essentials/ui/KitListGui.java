@@ -5,24 +5,29 @@ import com.rarecandy.essentials.kits.KitCategory;
 import com.rarecandy.essentials.kits.KitClaimState;
 import com.rarecandy.essentials.kits.KitDefinition;
 import com.rarecandy.essentials.kits.KitItemSerializer;
+import com.rarecandy.essentials.kits.KitMenuConfig;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.service.KitService;
 import com.rarecandy.essentials.storage.EssentialsDatabase;
+import com.rarecandy.essentials.ui.gui.LockedChestMenu;
+import com.rarecandy.essentials.ui.gui.SlotRangeParser;
 import com.rarecandy.rarecandyapi.command.CommandHelper;
 import com.rarecandy.rarecandyapi.economy.EconomyHelper;
 import com.rarecandy.rarecandyapi.gui.ConfirmGui;
-import com.rarecandy.rarecandyapi.gui.GuiItem;
-import com.rarecandy.rarecandyapi.gui.PageableGui;
 import com.rarecandy.rarecandyapi.item.ItemBuilder;
 import com.rarecandy.rarecandyapi.util.ColorUtils;
 import com.rarecandy.rarecandyapi.util.TimeUtil;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 public final class KitListGui {
 
@@ -34,30 +39,48 @@ public final class KitListGui {
     }
 
     public static void open(ServerPlayer viewer, String categoryId) {
+        open(viewer, categoryId, 0);
+    }
+
+    public static void open(ServerPlayer viewer, String categoryId, int requestedPage) {
         if (viewer == null) {
             return;
         }
         String normCat = KitCategory.normalizeId(categoryId);
         KitCategory cat = KitService.getCategory(normCat).orElse(null);
-        String title = cat != null ? cat.displayName() : "<#33CCFF>Kits";
+        String catTitle = cat != null ? cat.displayName() : normCat;
+        KitMenuConfig.MenuLayout layout = KitService.getGuiLayouts().resolveCategoryLayout(normCat);
+        int rows = SlotRangeParser.clampRows(layout.rows());
+        int totalSlots = rows * 9;
+        List<Integer> contentSlots = layout.resolveContentSlots("gui.categories." + normCat + ".content_slots");
+        int pageSize = Math.max(1, contentSlots.size());
+
         List<KitDefinition> kits = KitService.listDefinitionsInCategory(normCat, viewer);
+        int totalPages = Math.max(1, (int) Math.ceil(kits.size() / (double) pageSize));
+        int page = Math.max(0, Math.min(totalPages - 1, requestedPage));
+        int startIdx = page * pageSize;
+
+        SimpleContainer container = new SimpleContainer(totalSlots);
+        Map<Integer, Consumer<LockedChestMenu.ClickContext>> handlers = new HashMap<>();
+
+        KitCategoryGui.applyFiller(container, layout, rows, viewer);
+        KitCategoryGui.applyDecorationList(container, layout.decorations(), rows, viewer, "gui.categories." + normCat + ".decorations");
+
         long now = System.currentTimeMillis();
         boolean bypassOneTime = EssentialsPermissions.hasBypass(viewer, EssentialsPermissions.KIT_BYPASS);
         boolean bypassCooldown = EssentialsPermissions.hasKitCooldownBypass(viewer);
         boolean bypassCost = EssentialsPermissions.hasKitCostBypass(viewer);
 
-        PageableGui<KitDefinition> gui = PageableGui.create(6, title);
-        gui.setElements(kits);
-        gui.setPreviousButton(45, GuiItem.of(ItemBuilder.of(Items.ARROW).name("&ePrevious Page").build()));
-        gui.setNextButton(53, GuiItem.of(ItemBuilder.of(Items.ARROW).name("&eNext Page").build()));
-        gui.setPageInfo(49, (page, total) -> GuiItem.of(ItemBuilder.of(Items.BOOK)
-                .name("&bPage " + page + "/" + total)
-                .build()));
-        gui.setItem(48, GuiItem.of(ItemBuilder.of(Items.OAK_DOOR).name("&eBack to Categories").build(),
-                ctx -> KitCategoryGui.open(viewer)));
-        gui.setTitleFunction((page, total) -> ColorUtils.format(title + " &7(" + page + "/" + total + ")"));
-
-        gui.setItemMapper((kit, index) -> {
+        for (int i = 0; i < contentSlots.size(); i++) {
+            int kitIdx = startIdx + i;
+            if (kitIdx >= kits.size()) {
+                break;
+            }
+            int slot = contentSlots.get(i);
+            if (slot < 0 || slot >= totalSlots) {
+                continue;
+            }
+            KitDefinition kit = kits.get(kitIdx);
             EssentialsDatabase.KitClaimRow claim = KitService.getClaim(viewer.getUUID(), kit.id()).orElse(null);
             boolean hasPerm = KitService.hasAccess(viewer, kit);
             BigDecimal balance = (kit.hasCost() && !bypassCost)
@@ -91,13 +114,14 @@ public final class KitListGui {
                 case ONE_TIME_CLAIMED -> "one_time_claimed";
                 case REQUIREMENTS_NOT_MET, INSUFFICIENT_FUNDS -> "requirements_not_met";
             };
-            ItemBuilder builder = ItemBuilder.of(KitItemSerializer.resolveIconStack(
-                            kit.resolveIconForState(stateIconKey), kit.iconSnbt(), kit.iconComponents(),
-                            kit.iconCustomModelData(), kit.iconGlint(), viewer.registryAccess(), Items.CHEST))
+            ItemStack iconStack = ItemBuilder.of(KitMenuConfig.resolveStateIconStack(
+                            kit, stateIconKey, viewer.registryAccess(), Items.CHEST))
                     .name(kit.displayName())
-                    .lore(lore);
-            return GuiItem.of(builder.build(), ctx -> {
-                if (ctx.getButton() == 1) {
+                    .lore(lore)
+                    .build();
+            LockedChestMenu.setLockedItem(container, slot, iconStack);
+            handlers.put(slot, ctx -> LockedChestMenu.runDeferred(viewer, () -> {
+                if (ctx.button() == 1) {
                     KitPreviewGui.open(viewer, kit, normCat);
                     return;
                 }
@@ -113,17 +137,56 @@ public final class KitListGui {
                             .cancelItem(ItemBuilder.of(Items.RED_WOOL).name("&cCancel"))
                             .onConfirm(p -> {
                                 executeClaimFromGui(p, kit, bypassOneTime, bypassCooldown, bypassCost);
-                                open(p, normCat);
+                                open(p, normCat, page);
                             })
-                            .onCancel(p -> open(p, normCat))
+                            .onCancel(p -> open(p, normCat, page))
                             .open(viewer);
                     return;
                 }
                 executeClaimFromGui(viewer, kit, bypassOneTime, bypassCooldown, bypassCost);
-                open(viewer, normCat);
-            });
-        });
-        gui.open(viewer);
+                open(viewer, normCat, page);
+            }));
+        }
+
+        int prevSlot = layout.prevPageSlot();
+        if (prevSlot >= 0 && prevSlot < totalSlots && page > 0) {
+            LockedChestMenu.setLockedItem(container, prevSlot,
+                    KitMenuConfig.buildButtonStack(layout.prevPageMaterial(), "&ePrevious Page", List.of(),
+                            viewer.registryAccess(), Items.ARROW));
+            handlers.put(prevSlot, ctx -> LockedChestMenu.runDeferred(viewer, () -> open(viewer, normCat, page - 1)));
+        }
+
+        int nextSlot = layout.nextPageSlot();
+        if (nextSlot >= 0 && nextSlot < totalSlots && page < totalPages - 1) {
+            LockedChestMenu.setLockedItem(container, nextSlot,
+                    KitMenuConfig.buildButtonStack(layout.nextPageMaterial(), "&eNext Page", List.of(),
+                            viewer.registryAccess(), Items.ARROW));
+            handlers.put(nextSlot, ctx -> LockedChestMenu.runDeferred(viewer, () -> open(viewer, normCat, page + 1)));
+        }
+
+        int pageInfoSlot = layout.pageInfoSlot();
+        if (pageInfoSlot >= 0 && pageInfoSlot < totalSlots) {
+            LockedChestMenu.setLockedItem(container, pageInfoSlot,
+                    KitMenuConfig.buildButtonStack(layout.pageInfoMaterial(), "&bPage " + (page + 1) + "/" + totalPages, List.of(),
+                            viewer.registryAccess(), Items.BOOK));
+        }
+
+        int backSlot = layout.backButtonSlot();
+        if (backSlot >= 0 && backSlot < totalSlots) {
+            LockedChestMenu.setLockedItem(container, backSlot,
+                    KitMenuConfig.buildButtonStack(layout.backButtonMaterial(), "&eBack to Categories", List.of(),
+                            viewer.registryAccess(), Items.OAK_DOOR));
+            handlers.put(backSlot, ctx -> LockedChestMenu.runDeferred(viewer, () -> KitCategoryGui.open(viewer)));
+        }
+
+        String titleTemplate = layout.title().isBlank() ? "{category_name} &7({page}/{pages})" : layout.title();
+        String title = KitMenuConfig.normalizeTitle(titleTemplate, Map.of(
+                "category_name", catTitle,
+                "category", normCat,
+                "page", String.valueOf(page + 1),
+                "pages", String.valueOf(totalPages)
+        ));
+        LockedChestMenu.openReadOnly(viewer, ColorUtils.format(title), rows, container, handlers);
     }
 
     public static String formatStatusBadge(KitClaimState.Evaluation eval) {

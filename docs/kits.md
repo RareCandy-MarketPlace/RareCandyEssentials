@@ -39,18 +39,45 @@ Supported placeholders: `{player}`, `{uuid}`, `{kit}`.
 - Left-click a kit to claim (paid kits prompt `ConfirmGui` first). Right-click to open `KitPreviewGui`.
 - `/kit preview <name>`: opens preview directly.
 
+## Configurable GUI Sizing and Locked Decorations
+
+Every kit `ChestMenu` (`[gui.hub]`, `[gui.category_default]`, `[gui.categories.<category_id>]`, `[gui.preview]`) inside `config/rarecandyessentials/config/kits.toml` defaults to `rows = 6` (`54` slots) with a `minecraft:tinted_glass` outer frame, `minecraft:black_stained_glass_pane` interior fill (`hide_tooltip = true`), 1-slot item spacing, and `back_button_material = "minecraft:oak_door"`:
+
+- `[gui.hub]`: `rows = 6`, `content_slots = ["19", "21", "23", "25", "37", "39", "41", "43"]`, `close_button_slot = 49`.
+- `[gui.category_default]`: `rows = 6`, `content_slots = ["10", "12", "14", "16", "28", "30", "32", "34"]`, `prev_page_slot = 45`, `back_button_slot = 48`, `page_info_slot = 49`, `next_page_slot = 53`.
+- `[gui.preview]`: `rows = 6`, `item_slots = ["10-16", "19-25", "28-34", "37-43"]`, `back_button_slot = 45`, `command_info_slot = 49`, `claim_button_slot = 53`.
+- Configurable button materials (all parsed through `RareCandyAPI 1.1.0` `ItemCodecHelper`): `back_button_material`, `prev_page_material`, `next_page_material`, `close_button_material`, `claim_button_material`, `page_info_material`, `command_info_material`.
+- Strict rendering order: (1) `fill_empty` background, (2) `[[decorations]]`, (3) `content_slots` / `item_slots`, (4) navigation and action buttons LAST so decorations can never overwrite a button or its click handler.
+- All menu-to-menu navigation transitions defer via `server.execute(...)` so screen switches are never dropped inside `AbstractContainerMenu.clicked(...)`.
+- Per-kit overrides inside `kits/<id>.toml`: `preview_rows` (`1` to `6`, auto-anchoring bottom-row buttons to the kit's last row while preserving configured columns) and `[[preview_decorations]]`.
+- `[display_icons]` state overrides (`available`, `no_permission`, `on_cooldown`, `one_time_claimed`, `requirements_not_met`) parse full 1.21.1 SNBT or `"@item:<id>"` directly without being overridden by the kit's base `icon_snbt`.
+- Custom `[gui.categories.<id>]` sections are skipped by default auto-merge so server edits stay intact.
+
+## Five-Layer Creative-Safe Anti-Dupe Protection
+
+All kit menus run on `LockedChestMenu` with five independent protection layers:
+
+1. Hard click and transfer cancellation: `ReadOnlySlot` (`mayPlace = false`, `mayPickup = false`), cancellation of `PICKUP`, `QUICK_MOVE`, `SWAP`, `CLONE`, `THROW`, `QUICK_CRAFT`, and `PICKUP_ALL` on locked slots, `canTakeItemForPickAll = false`, `canDragTo = false`, 150 ms per-player click debounce, clearing carried locked stacks, and `broadcastFullState()`.
+2. Sentinel tagging: copies inserted into read-only slots receive `CustomData` byte `"rce_gui_locked" = 1b` without mutating cached stacks; real kit grants strip `"rce_gui_locked"` defensively.
+3. Close sweep and delayed post-close Creative watch: `LockedChestMenu.removed` and `PlayerContainerEvent.Close` clear carried stacks, sweep the inventory, call `inventoryMenu.broadcastFullState()`, and register a 10-tick post-close watch checked on `ServerTickEvent.Post` (ticks `1`, `3`, `5`, and `10`) to wipe delayed Creative `ServerboundSetCreativeModeSlotPacket` re-insertions with zero idle overhead.
+4. `EventPriority.HIGHEST` interaction/drop/login blocks (`GuiSecurityListener`, always registered): cancels and deletes `"rce_gui_locked"` stacks on `EntityInteract`, `EntityInteractSpecific`, `RightClickItem`, `RightClickBlock`, `LivingEntityUseItemEvent.Start`, `ItemTossEvent`, `PlayerContainerEvent.Close`, and `PlayerLoggedInEvent` with a concise `WARN`.
+5. Capture isolation: `/kit create`, `/kit setitems`, `/kit addhand`, and `/kit edit` contents grids silently skip or reject any stack carrying `"rce_gui_locked" = 1b`.
+
 ## Admin Commands (`rarecandyessentials.kit.admin`, OP 2)
 
-- `/kit create <id> [category]`: snapshots inventory, armor, and offhand into `kits/<id>.toml`.
-- `/kit setitems <id>`: replaces items from current inventory.
+- `/kit create <id> [category]`: snapshots full 41-slot inventory (36 main/hotbar + 4 armor + offhand) losslessly into `kits/<id>.toml`.
+- `/kit create <id> --empty [category]`: creates a blank kit ready for `/kit edit <id>`.
+- `/kit setitems <id>`: replaces kit items from current 41-slot inventory while preserving existing extras and metadata.
+- `/kit addhand <id>`: appends the held main-hand item losslessly to `kits/<id>.toml`.
 - `/kit setcategory <id> <category>`
 - `/kit setcooldown <id> <seconds>`
 - `/kit setcost <id> <amount> [currency]`
 - `/kit setonetime <id> <true|false>`
 - `/kit setfirstjoin <id> <true|false>`
-- `/kit seticon <id>`: uses held main-hand item.
+- `/kit seticon <id> [available|no_permission|on_cooldown|one_time_claimed|requirements_not_met]`: uses held main-hand item for the base icon or a specific per-state display icon.
 - `/kit addcmd <id> <command>` and `/kit clearcmds <id>`
-- `/kit edit <id>`: opens visual `KitEditorGui`.
+- `/kit edit`: opens the Kits Admin Manager GUI with a `[+ Create New Kit]` chat prompt.
+- `/kit edit <id>`: opens the 4-row Kit Settings Editor GUI (preview rows, auto-armor, auto-offhand, one-time, drop-on-full, cooldown, cost, category, icon, preview, save & reload, delete) and the 54-slot `[Edit Kit Items]` grid (top 45 writable slots, bottom row locked controls). Closing the items editor restores the admin's exact 41-slot snapshot so items can never be lost or duplicated.
 - `/kit delete <id>`
 - `/kit give <player> <id>`: console-safe grant bypassing permission, cooldown, and cost.
 - `/kit reset <player> <id|all>`: clears claim/cooldown rows in `rce_kit_claims` (supports fuzzy player lookup).

@@ -78,10 +78,10 @@ public record CrateReward(
         lore = lore == null ? List.of() : Collections.unmodifiableList(new ArrayList<>(lore));
         itemsRaw = itemsRaw == null ? List.of() : Collections.unmodifiableList(new ArrayList<>(itemsRaw));
         commands = commands == null ? List.of() : Collections.unmodifiableList(new ArrayList<>(commands));
-        maxWinsPerPlayer = Math.max(0, maxWinsPerPlayer);
+        maxWinsPerPlayer = maxWinsPerPlayer < 0 ? -1 : maxWinsPerPlayer;
         fallbackCommands = fallbackCommands == null ? List.of() : Collections.unmodifiableList(new ArrayList<>(fallbackCommands));
-        globalMaxWins = Math.max(0, globalMaxWins);
-        globalResetHours = Math.max(0, globalResetHours);
+        globalMaxWins = globalMaxWins < 0 ? -1 : globalMaxWins;
+        globalResetHours = globalResetHours < 0 ? -1 : globalResetHours;
         grantKeys = grantKeys == null ? List.of() : Collections.unmodifiableList(new ArrayList<>(grantKeys));
         iconSnbt = iconSnbt == null ? "" : iconSnbt.trim();
         iconComponents = iconComponents == null ? "" : iconComponents.trim();

@@ -1,30 +1,90 @@
-# Rank kit example. Grant rarecandyessentials.kit.rank_vip to your VIP group.
+# =============================================================================
+# RareCandyEssentials - Kit Definition (VIP Rank Kit)
+# =============================================================================
+# Purpose:
+#   Example supporter kit gated by rarecandyessentials.kit.rank_vip.
+#   Grant that node to your VIP LuckPerms group to unlock it.
+#
+# All 4 Supported Item Formats (RareCandyAPI 1.1.0 ItemCodecHelper):
+#   1) Shorthand:         "minecraft:golden_apple x4"
+#   2) Named custom ref:  "@item:<id> x2"  (save via /rcapi item save <id>)
+#   3) Inline components: "minecraft:paper[custom_model_data=1005] x1"
+#   4) Lossless SNBT:     '{id:"minecraft:diamond_sword",count:1}'
+#   Inspect held items anytime using /rcapi iteminfo [--console].
+#
+# Command Placeholders (commands, on_claim, on_error): {player}, {uuid}, {kit}
+# Reload Behavior:
+#   Edit via /kit edit (manager), /kit edit rank_vip (settings + items grid),
+#   /kit setitems rank_vip, /kit addhand rank_vip, /kit seticon rank_vip [state],
+#   or edit this file directly and run /ess reload.
+# Documentation: docs/kits.md | docs/permissions.md
+# =============================================================================
 config_version = 1
+
+# Display title shown in /kits GUIs (supports & color and <#RRGGBB> hex codes).
 display_name = "&6VIP Kit"
+# Category ID defined under [categories.<id>] in config/kits.toml.
 category = "rank"
+# Base icon shown in GUIs (item registry ID or "@item:<id>").
 icon = "minecraft:gold_ingot"
+# Sort position within its category (lower numbers appear first).
 display_order = 1
 description = [
   "&7Daily bonus supplies for VIP supporters.",
   "&7Includes Ultra Balls and golden food."
 ]
+# Grant this node via: /lp group vip permission set rarecandyessentials.kit.rank_vip true
 permission = "rarecandyessentials.kit.rank_vip"
+# Cooldown in seconds (86400 = 24h; 0 or -1 = none; bypass: rarecandyessentials.kit.cooldown.bypass).
 cooldown_seconds = 86400
+# One-time claim flag (bypass: rarecandyessentials.kit.bypass).
 one_time = false
 first_join = false
+# Economy price ("0" = free; bypass: rarecandyessentials.kit.cost.bypass).
 cost = "0"
 currency = "dollars"
 require_inventory_space = true
 drop_overflow_items = false
+drop_on_full_inventory = false
+# Chestplate is always prioritized over Elytra when auto_armor = true.
+auto_armor = false
+auto_offhand = false
+
 items = [
   "minecraft:golden_apple x4",
   "minecraft:cooked_beef x32",
   "pixelmon:ultra_ball x10",
   "pixelmon:hyper_potion x5"
 ]
+
+# Console commands run on claim (placeholders: {player}, {uuid}, {kit}).
 commands = [
   "eco give {player} 500"
 ]
+# Friendly lore lines shown inside KitPreviewGui.
 command_descriptions = [
   "&e$500 bonus currency"
 ]
+
+# Optional advanced fields (uncomment to customize):
+# icon_custom_model_data = 2001
+# icon_glint = true
+# [requirements]
+# placeholder_conditions = ["%rc_dex_percent_raw% >= 10"]
+# one_time_requirements = false
+# [display_icons]
+# available = "minecraft:gold_block"
+# on_cooldown = "minecraft:clock"
+# no_permission = "minecraft:barrier"
+# on_claim = []
+# on_error = []
+# [[item_specs]]
+# item = "@item:vip_token"
+# amount = 1
+# Optional per-kit preview ChestMenu overrides (1..6 rows + locked glass/items):
+# preview_rows = 6
+# [[preview_decorations]]
+# slots = ["0-8", "9", "17", "18", "26", "27", "35", "36", "44", "46-48", "50-52"]
+# material = "minecraft:tinted_glass"
+# display_name = " "
+# hide_tooltip = true

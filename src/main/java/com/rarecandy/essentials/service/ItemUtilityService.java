@@ -210,19 +210,95 @@ public final class ItemUtilityService {
         }
     }
 
+    public record ParsedGiveInput(String itemSpec, int amount, boolean explicitAmount) {
+    }
+
+    public static ParsedGiveInput parseGiveItemAndAmount(String raw, int defaultAmount) {
+        if (raw == null || raw.isBlank()) {
+            return new ParsedGiveInput("", Math.max(1, defaultAmount), false);
+        }
+        String trimmed = raw.trim();
+        int bracketDepth = 0;
+        int braceDepth = 0;
+        boolean inSingle = false;
+        boolean inDouble = false;
+        boolean escaped = false;
+        int lastTopSpace = -1;
+        for (int i = 0; i < trimmed.length(); i++) {
+            char c = trimmed.charAt(i);
+            if (escaped) {
+                escaped = false;
+                continue;
+            }
+            if (c == '\\' && (inSingle || inDouble)) {
+                escaped = true;
+                continue;
+            }
+            if (c == '\'' && !inDouble) {
+                inSingle = !inSingle;
+                continue;
+            }
+            if (c == '"' && !inSingle) {
+                inDouble = !inDouble;
+                continue;
+            }
+            if (inSingle || inDouble) {
+                continue;
+            }
+            if (c == '[') {
+                bracketDepth++;
+            } else if (c == ']' && bracketDepth > 0) {
+                bracketDepth--;
+            } else if (c == '{') {
+                braceDepth++;
+            } else if (c == '}' && braceDepth > 0) {
+                braceDepth--;
+            } else if (Character.isWhitespace(c) && bracketDepth == 0 && braceDepth == 0) {
+                lastTopSpace = i;
+            }
+        }
+        if (lastTopSpace > 0) {
+            String left = trimmed.substring(0, lastTopSpace).trim();
+            String right = trimmed.substring(lastTopSpace + 1).trim();
+            if (!left.isEmpty() && !right.isEmpty() && right.chars().allMatch(Character::isDigit)) {
+                try {
+                    int parsed = Integer.parseInt(right);
+                    if (parsed > 0) {
+                        int clamped = Math.min(MAX_GIVE_AMOUNT, parsed);
+                        return new ParsedGiveInput(left, clamped, true);
+                    }
+                } catch (NumberFormatException ignored) {
+                    return new ParsedGiveInput(trimmed, Math.max(1, Math.min(MAX_GIVE_AMOUNT, defaultAmount)), false);
+                }
+            }
+        }
+        boolean isSnbt = trimmed.startsWith("{") && trimmed.endsWith("}");
+        int fallback = isSnbt ? -1 : Math.max(1, Math.min(MAX_GIVE_AMOUNT, defaultAmount));
+        return new ParsedGiveInput(trimmed, fallback, false);
+    }
+
+    public static int giveStack(ServerPlayer target, ItemStack template, int requestedAmount) {
+        if (target == null || template == null || template.isEmpty()) {
+            return 0;
+        }
+        int total = requestedAmount > 0 ? Math.min(MAX_GIVE_AMOUNT, requestedAmount) : Math.max(1, Math.min(MAX_GIVE_AMOUNT, template.getCount()));
+        int maxStack = Math.max(1, template.getMaxStackSize());
+        int remaining = total;
+        while (remaining > 0) {
+            int count = Math.min(remaining, maxStack);
+            ItemStack copy = template.copy();
+            copy.setCount(count);
+            ItemUtil.giveOrDrop(target, copy);
+            remaining -= count;
+        }
+        return total;
+    }
+
     public static int giveItem(ServerPlayer target, Item item, int requestedAmount) {
         if (target == null || item == null || item == Items.AIR) {
             return 0;
         }
-        int clamped = Math.max(1, Math.min(MAX_GIVE_AMOUNT, requestedAmount));
-        int maxStack = Math.max(1, new ItemStack(item).getMaxStackSize());
-        int remaining = clamped;
-        while (remaining > 0) {
-            int count = Math.min(remaining, maxStack);
-            ItemUtil.giveOrDrop(target, new ItemStack(item, count));
-            remaining -= count;
-        }
-        return clamped;
+        return giveStack(target, new ItemStack(item), requestedAmount);
     }
 
     public static int fillHeldToMax(ItemStack stack) {

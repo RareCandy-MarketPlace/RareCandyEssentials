@@ -48,10 +48,11 @@ public final class PunishmentDurationParser {
             return Optional.empty();
         }
         String normalized = rawInput.trim().toLowerCase(Locale.ROOT).replace(" ", "");
-        if (normalized.isEmpty() || normalized.startsWith("-")) {
+        if (normalized.isEmpty()) {
             return Optional.empty();
         }
-        if ("perm".equals(normalized)
+        if ("-1".equals(normalized)
+                || "perm".equals(normalized)
                 || "permanent".equals(normalized)
                 || "forever".equals(normalized)
                 || "inf".equals(normalized)
@@ -59,6 +60,9 @@ public final class PunishmentDurationParser {
                 || "0".equals(normalized)
                 || "0s".equals(normalized)) {
             return Optional.of(ParsedDuration.perm());
+        }
+        if (normalized.startsWith("-")) {
+            return Optional.empty();
         }
 
         OptionalLong apiMillis = TimeUtil.parseDurationMillis(normalized, false);

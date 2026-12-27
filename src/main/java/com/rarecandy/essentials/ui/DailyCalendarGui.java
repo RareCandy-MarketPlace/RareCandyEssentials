@@ -50,7 +50,8 @@ public final class DailyCalendarGui {
         gui.setPreviousButton(45, GuiItem.of(ItemBuilder.of(Items.ARROW).name("&ePrevious Page").build()));
         gui.setNextButton(53, GuiItem.of(ItemBuilder.of(Items.ARROW).name("&eNext Page").build()));
         gui.setItem(48, GuiItem.of(ItemBuilder.of(Items.OAK_DOOR).name("&eBack to Rewards Hub").build(),
-                ctx -> RewardsHubGui.open(player)));
+                ctx -> com.rarecandy.essentials.ui.gui.LockedChestMenu.runDeferred(
+                        player, () -> RewardsHubGui.open(player))));
 
         List<String> infoLore = new ArrayList<>();
         infoLore.add("&7Current Streak: &e" + state.currentStreak());

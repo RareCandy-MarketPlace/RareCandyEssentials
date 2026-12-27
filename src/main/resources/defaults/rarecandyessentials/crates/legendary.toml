@@ -1,14 +1,43 @@
 # =============================================================================
-# RareCandyEssentials - Legendary Crate
+# RareCandyEssentials - Crate Definition (Legendary Crate)
+# =============================================================================
+# Purpose:
+#   High-tier crate configured with the interactive COSMIC pick-4 animation.
+#   Edit in-game via /crate edit legendary OR directly and run /crate reload.
+#
+# Animation Modes: CSGO | ROULETTE | WHEEL | COSMIC | WONDER | QUICK | INSTANT
+# Key Modes:       BOTH | VIRTUAL | PHYSICAL
+#
+# Crash-Safe Anti-Dupe:
+#   Keys deduct atomically and the winning prize is pre-rolled BEFORE spinning.
+#   Closing the GUI or disconnecting mid-spin still delivers the prize safely.
+#
+# Weighted Odds: chance = weight / sum_of_all_weights * 100%.
+# Pity vs Milestones:
+#   - pity_threshold (10): Guarantees EPIC/LEGENDARY after 10 non-rare opens.
+#   - [[milestones]]: Fixed bonus commands triggered at exact open totals.
+#
+# All 4 Item Formats (RareCandyAPI 1.1.0 ItemCodecHelper):
+#   Shorthand | "@item:<id> x<count>" | Inline components | Full 1.21.1 SNBT
+#   Inspect held items via /rcapi iteminfo [--console] or /rcapi item save <id>.
+#
+# Placeholders:
+#   Hologram: {crate_name}, {keys_owned}, {total_opens}
+#   Commands: {player}, {uuid}, {crate}, {reward}, {tier}
+#
+# Permissions: rarecandyessentials.crate.use | .crate.edit | .crate.admin
+# Documentation: docs/crates.md | docs/permissions.md
 # =============================================================================
 config_version = 1
 
 id = "legendary"
 display_name = "&6&lLegendary Crate"
 enabled = true
+# Optional LuckPerms node required to open (blank = open to all players).
 permission = ""
 animation_type = "COSMIC"
 
+# Optional key fields: snbt = '...', components = '...' (from /rcapi iteminfo).
 [key]
 mode = "BOTH"
 material = "minecraft:nether_star"
@@ -16,7 +45,11 @@ custom_model_data = 0
 display_name = "&6&lLegendary Crate Key"
 lore = ["&7Unlocks cosmic-tier treasures!"]
 glint = true
+# Recommended true for high-value legendary keys (unique UUID per key, stack size 1).
+serial_keys = false
+portable_item_enabled = false
 
+# Hologram placeholders: {crate_name}, {keys_owned}, {total_opens}
 [hologram]
 enabled = true
 lines = ["{crate_name}", "&eKeys Owned: &6{keys_owned}", "&7Total Opens: &f{total_opens}"]
@@ -32,7 +65,17 @@ pity_threshold = 10
 cooldown_seconds = 0
 cost_currency = "dollars"
 cost_amount = "0"
-preview_rows = 4
+preview_rows = 6
+
+# Optional per-reward extras: global_max_wins, global_reset_hours,
+# grant_keys = ["vote:2:virtual"], icon_snbt, icon_components,
+# icon_custom_model_data, icon_glint, and [[rewards.item_specs]].
+# Optional [[milestones]] example:
+#   [[milestones]]
+#   opens_required = 10
+#   repeatable = true
+#   display_name = "&6Bonus Mythic Prize"
+#   commands = ["eco give {player} 5000"]
 
 [[rewards]]
 id = "diamond_blocks_big"

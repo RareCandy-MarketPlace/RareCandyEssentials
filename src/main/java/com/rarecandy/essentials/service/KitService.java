@@ -8,9 +8,13 @@ import com.rarecandy.essentials.kits.KitConfigStore;
 import com.rarecandy.essentials.kits.KitDefinition;
 import com.rarecandy.essentials.kits.KitEquipmentHelper;
 import com.rarecandy.essentials.kits.KitItemSerializer;
+import com.rarecandy.essentials.kits.KitMenuConfig;
 import com.rarecandy.essentials.kits.KitRequirementsEvaluator;
+import com.rarecandy.essentials.listener.KitListener;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.storage.EssentialsDatabase;
+import com.rarecandy.essentials.ui.gui.GuiSecurityUtil;
+import com.rarecandy.essentials.ui.gui.LockedChestMenu;
 import com.rarecandy.rarecandyapi.database.DatabaseManager;
 import com.rarecandy.rarecandyapi.economy.EconomyHelper;
 import com.rarecandy.rarecandyapi.item.ItemUtil;
@@ -73,6 +77,8 @@ public final class KitService {
     private static final Pattern VALID_NAME = Pattern.compile("^[a-zA-Z0-9_-]{1,32}$");
     private static final AtomicReference<KitConfigStore.Settings> SETTINGS =
             new AtomicReference<>(KitConfigStore.Settings.defaults());
+    private static final AtomicReference<KitMenuConfig.GuiLayouts> GUI_LAYOUTS =
+            new AtomicReference<>(KitMenuConfig.GuiLayouts.defaults());
     private static final ConcurrentHashMap<String, KitCategory> CATEGORIES = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<String, KitDefinition> DEFINITIONS = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<String, EssentialsDatabase.KitRow> KITS = new ConcurrentHashMap<>();
@@ -174,6 +180,7 @@ public final class KitService {
             return;
         }
         SETTINGS.set(data.settings());
+        GUI_LAYOUTS.set(data.guiLayouts() != null ? data.guiLayouts() : KitMenuConfig.GuiLayouts.defaults());
         CATEGORIES.clear();
         CATEGORIES.putAll(data.categories());
         DEFINITIONS.clear();
@@ -186,6 +193,10 @@ public final class KitService {
 
     public static KitConfigStore.Settings getSettings() {
         return SETTINGS.get();
+    }
+
+    public static KitMenuConfig.GuiLayouts getGuiLayouts() {
+        return GUI_LAYOUTS.get();
     }
 
     public static CompletableFuture<Void> loadPlayerClaimsAsync(UUID uuid) {
@@ -473,7 +484,7 @@ public final class KitService {
         }
         List<ItemStack> items = decodeKitItems(kit, target.registryAccess());
         for (ItemStack stack : items) {
-            ItemUtil.giveOrDrop(target, stack.copy());
+            ItemUtil.giveOrDrop(target, GuiSecurityUtil.stripLockedTag(stack));
         }
         target.inventoryMenu.broadcastChanges();
         if (recordClaim) {
@@ -505,17 +516,17 @@ public final class KitService {
                     default -> null;
                 };
                 if (slot != null && target.getItemBySlot(slot).isEmpty()) {
-                    target.setItemSlot(slot, entry.getValue().copy());
+                    target.setItemSlot(slot, GuiSecurityUtil.stripLockedTag(entry.getValue()));
                 } else {
-                    ItemUtil.giveOrDrop(target, entry.getValue().copy());
+                    ItemUtil.giveOrDrop(target, GuiSecurityUtil.stripLockedTag(entry.getValue()));
                 }
             }
             for (ItemStack stack : plan.inventory()) {
-                ItemUtil.giveOrDrop(target, stack.copy());
+                ItemUtil.giveOrDrop(target, GuiSecurityUtil.stripLockedTag(stack));
             }
         } else {
             for (ItemStack stack : items) {
-                ItemUtil.giveOrDrop(target, stack.copy());
+                ItemUtil.giveOrDrop(target, GuiSecurityUtil.stripLockedTag(stack));
             }
         }
         target.inventoryMenu.broadcastChanges();
@@ -612,7 +623,7 @@ public final class KitService {
                     oneTime, existing.firstJoin(), existing.cost(), existing.currency(),
                     existing.requireInventorySpace(), existing.dropOverflowItems(), items,
                     existing.commands(), existing.commandDescriptions(),
-                    creator.getGameProfile().getName(), System.currentTimeMillis()
+                    creator.getGameProfile().getName(), System.currentTimeMillis(), existing.extras()
             );
         } else {
             def = new KitDefinition(
@@ -627,6 +638,54 @@ public final class KitService {
             return -1;
         }
         return items.size();
+    }
+
+    public static boolean createEmptyKit(ServerPlayer creator, String name, String categoryId) {
+        if (!isValidName(name)) {
+            return false;
+        }
+        String id = normalizeName(name);
+        String normCat = (categoryId == null || categoryId.isBlank()) ? "starter" : KitCategory.normalizeId(categoryId);
+        KitConfigStore.Settings settings = SETTINGS.get();
+        String author = creator != null ? creator.getGameProfile().getName() : "Console";
+        KitDefinition def = new KitDefinition(
+                id, "&e" + id, normCat, "minecraft:chest", DEFINITIONS.size() + 1,
+                List.of(), "rarecandyessentials.kit." + id, 0L,
+                false, false, BigDecimal.ZERO, settings.defaultCurrency(),
+                settings.defaultRequireInventorySpace(), settings.dropOverflowItems(), List.of(),
+                List.of(), List.of(), author, System.currentTimeMillis()
+        );
+        return persistDefinition(def);
+    }
+
+    public static int addHandItemToKit(ServerPlayer player, String kitId) {
+        KitDefinition existing = DEFINITIONS.get(normalizeName(kitId));
+        if (player == null || existing == null) {
+            return -1;
+        }
+        ItemStack held = player.getMainHandItem();
+        if (held.isEmpty()) {
+            return -2;
+        }
+        if (GuiSecurityUtil.isLocked(held)) {
+            return -3;
+        }
+        Optional<String> snbtOpt = KitItemSerializer.serializeItemStack(held, player.registryAccess());
+        if (snbtOpt.isEmpty()) {
+            return -1;
+        }
+        List<String> updatedItems = new ArrayList<>(existing.itemsRaw());
+        updatedItems.add(snbtOpt.get());
+        return persistDefinition(existing.withItems(updatedItems)) ? updatedItems.size() : -1;
+    }
+
+    public static int setKitItemsFromStacks(String kitId, List<ItemStack> stacks, HolderLookup.Provider registries) {
+        KitDefinition existing = DEFINITIONS.get(normalizeName(kitId));
+        if (existing == null || registries == null) {
+            return -1;
+        }
+        List<String> encoded = KitItemSerializer.serializeSlotList(stacks, registries);
+        return persistDefinition(existing.withItems(encoded)) ? encoded.size() : -1;
     }
 
     public static int setKitItemsFromInventory(ServerPlayer player, String kitId) {
@@ -765,6 +824,8 @@ public final class KitService {
             CLAIMS.remove(uuid);
             UNLOCKS.remove(uuid);
             CLAIM_LOCKS.remove(uuid);
+            LockedChestMenu.clearPlayerDebounce(uuid);
+            KitListener.clearPrompt(uuid);
         }
     }
 

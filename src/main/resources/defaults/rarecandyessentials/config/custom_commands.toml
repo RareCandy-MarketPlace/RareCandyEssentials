@@ -10,6 +10,27 @@
 # Placeholders:
 #   {player}, {uuid}, {world}, {x}, {y}, {z}, {arg1}..{argN}, {args}
 #
+# Security & Anti-Injection Notes:
+#   - Typed Brigadier arguments validate input before substituting {arg1}..{argN}.
+#   - allow_selectors = false rejects @a/@e/@p/@r/@s and control characters.
+#   - run_as = "CONSOLE" runs with OP 4 strictly inside the configured execute list;
+#     always gate behind a LuckPerms permission node under strict_luckperms_mode.
+#
+# Field Reference (each [commands.<name>] entry):
+#   enabled          - true | false (register and allow invoking this wrapper)
+#   aliases          - Alternative root command names (restart required for new roots)
+#   permission       - Required LuckPerms node (bypassed by OP when enabled)
+#   run_as           - "CONSOLE" | "PLAYER"
+#   cooldown_seconds - Per-player cooldown in seconds (0 = none; bypass: custom.cooldown.bypass)
+#   cost             - Decimal economy cost (0 = free; refunded on error; bypass: custom.cost.bypass)
+#   currency         - Currency ID routed through RareCandyAPI EconomyHelper
+#   block_in_battle  - true blocks execution during an active Pixelmon 9.4.4 battle
+#   allow_selectors  - Leave false unless target selectors (@p/@a) are intentionally needed
+#   forward_output   - true sends captured console command output back to the player
+#   args             - Typed arg declarations (name:player, name:int(min..max), name:word, name:greedy)
+#   execute          - List of commands run in sequence (leading "/" optional)
+#   success_message  - Optional color-coded confirmation sent after execution
+#
 # Reload Behavior:
 #   Existing command settings reload via /ess reload.
 #   Adding or enabling a brand-new root command name requires a server restart.
@@ -17,7 +38,9 @@
 # =============================================================================
 config_version = 1
 
+# Global switches for the custom_commands.toml permission bridge.
 [settings]
+# Master switch enabling custom command wrappers.
 enabled = true
 # Log every console-run custom command execution for staff auditing.
 audit_console_executions = true

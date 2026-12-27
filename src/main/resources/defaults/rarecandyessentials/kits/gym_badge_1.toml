@@ -1,5 +1,26 @@
-# Gym badge reward kit example. One-time claim once permission is granted.
+# =============================================================================
+# RareCandyEssentials - Kit Definition (Gym Badge 1 Reward Kit)
+# =============================================================================
+# Purpose:
+#   Example one-time progression reward kit unlocked after earning Badge 1.
+#   Grant rarecandyessentials.kit.gym_badge_1 via your gym reward command.
+#
+# All 4 Supported Item Formats (RareCandyAPI 1.1.0 ItemCodecHelper):
+#   1) Shorthand:         "minecraft:emerald x4"
+#   2) Named custom ref:  "@item:<id> x2"  (save via /rcapi item save <id>)
+#   3) Inline components: "minecraft:paper[custom_model_data=1005] x1"
+#   4) Lossless SNBT:     '{id:"minecraft:emerald",count:4}'
+#   Inspect held items anytime using /rcapi iteminfo [--console].
+#
+# Command Placeholders (commands, on_claim, on_error): {player}, {uuid}, {kit}
+# Reload Behavior:
+#   Edit via /kit edit (manager), /kit edit gym_badge_1 (settings + items grid),
+#   /kit setitems gym_badge_1, /kit addhand gym_badge_1, /kit seticon gym_badge_1 [state],
+#   or edit this file directly and run /ess reload.
+# Documentation: docs/kits.md | docs/permissions.md
+# =============================================================================
 config_version = 1
+
 display_name = "&bBadge 1 Reward"
 category = "gym"
 icon = "minecraft:emerald"
@@ -9,6 +30,7 @@ description = [
   "&7Grant permission via your gym reward command."
 ]
 permission = "rarecandyessentials.kit.gym_badge_1"
+# 0 or -1 = no cooldown (one_time = true restricts to a single lifetime claim).
 cooldown_seconds = 0
 one_time = true
 first_join = false
@@ -16,14 +38,43 @@ cost = "0"
 currency = "dollars"
 require_inventory_space = true
 drop_overflow_items = false
+drop_on_full_inventory = false
+# Chestplate is always prioritized over Elytra when auto_armor = true.
+auto_armor = false
+auto_offhand = false
+
 items = [
   "minecraft:emerald x4",
   "pixelmon:great_ball x15",
   "pixelmon:rare_candy x2"
 ]
+
 commands = [
   "eco give {player} 1000"
 ]
 command_descriptions = [
   "&a$1,000 Gym Badge bonus"
 ]
+
+# Optional advanced fields (uncomment to customize):
+# icon_custom_model_data = 3001
+# icon_glint = true
+# [requirements]
+# placeholder_conditions = ["%rc_dex_caught% >= 10"]
+# one_time_requirements = true
+# [display_icons]
+# available = "minecraft:emerald_block"
+# one_time_claimed = "minecraft:gray_dye"
+# no_permission = "minecraft:barrier"
+# on_claim = []
+# on_error = []
+# [[item_specs]]
+# item = "@item:badge_trophy"
+# amount = 1
+# Optional per-kit preview ChestMenu overrides (1..6 rows + locked glass/items):
+# preview_rows = 6
+# [[preview_decorations]]
+# slots = ["0-8", "9", "17", "18", "26", "27", "35", "36", "44", "46-48", "50-52"]
+# material = "minecraft:tinted_glass"
+# display_name = " "
+# hide_tooltip = true

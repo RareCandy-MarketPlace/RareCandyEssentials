@@ -115,7 +115,8 @@ public final class ModerationConfig {
         String defaultKickReason = TomlConfigLoader.getString(cfg, List.of("general", "default_kick_reason"), d.defaultKickReason());
         int historyPerPage = clamp(TomlConfigLoader.getInt(cfg, List.of("general", "history_entries_per_page"), d.historyEntriesPerPage()), 1, 25);
         int banlistPerPage = clamp(TomlConfigLoader.getInt(cfg, List.of("general", "banlist_entries_per_page"), d.banlistEntriesPerPage()), 1, 25);
-        int warnExpiryDays = clamp(TomlConfigLoader.getInt(cfg, List.of("general", "warn_expiry_days"), d.warnExpiryDays()), 0, 3650);
+        int rawWarnExpiry = TomlConfigLoader.getInt(cfg, List.of("general", "warn_expiry_days"), d.warnExpiryDays());
+        int warnExpiryDays = rawWarnExpiry < 0 ? -1 : clamp(rawWarnExpiry, 0, 3650);
 
         boolean syncBans = TomlConfigLoader.getBool(cfg, List.of("vanilla_sync", "sync_bans_to_vanilla"), d.syncBansToVanilla());
         boolean syncIpBans = TomlConfigLoader.getBool(cfg, List.of("vanilla_sync", "sync_ip_bans_to_vanilla"), d.syncIpBansToVanilla());

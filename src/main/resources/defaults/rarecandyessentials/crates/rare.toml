@@ -1,14 +1,43 @@
 # =============================================================================
-# RareCandyEssentials - Rare Crate
+# RareCandyEssentials - Crate Definition (Rare Crate)
+# =============================================================================
+# Purpose:
+#   Mid-tier crate configured with the 54-slot clockwise WHEEL animation.
+#   Edit in-game via /crate edit rare OR directly here and run /crate reload.
+#
+# Animation Modes: CSGO | ROULETTE | WHEEL | COSMIC | WONDER | QUICK | INSTANT
+# Key Modes:       BOTH | VIRTUAL | PHYSICAL
+#
+# Crash-Safe Anti-Dupe:
+#   Keys deduct atomically and the winning prize is pre-rolled BEFORE spinning.
+#   Closing the GUI or disconnecting mid-spin still delivers the prize safely.
+#
+# Weighted Odds: chance = weight / sum_of_all_weights * 100%.
+# Pity vs Milestones:
+#   - pity_threshold (15): Guarantees EPIC/LEGENDARY after 15 non-rare opens.
+#   - [[milestones]]: Fixed bonus commands triggered at exact open totals.
+#
+# All 4 Item Formats (RareCandyAPI 1.1.0 ItemCodecHelper):
+#   Shorthand | "@item:<id> x<count>" | Inline components | Full 1.21.1 SNBT
+#   Inspect held items via /rcapi iteminfo [--console] or /rcapi item save <id>.
+#
+# Placeholders:
+#   Hologram: {crate_name}, {keys_owned}, {total_opens}
+#   Commands: {player}, {uuid}, {crate}, {reward}, {tier}
+#
+# Permissions: rarecandyessentials.crate.use | .crate.edit | .crate.admin
+# Documentation: docs/crates.md | docs/permissions.md
 # =============================================================================
 config_version = 1
 
 id = "rare"
 display_name = "&b&lRare Crate"
 enabled = true
+# Optional LuckPerms node required to open (blank = open to all players).
 permission = ""
 animation_type = "WHEEL"
 
+# Optional key fields: snbt = '...', components = '...' (from /rcapi iteminfo).
 [key]
 mode = "BOTH"
 material = "minecraft:tripwire_hook"
@@ -16,7 +45,11 @@ custom_model_data = 1
 display_name = "&b&lRare Crate Key"
 lore = ["&7Right-click the Rare Crate to spin!"]
 glint = true
+# Unique UUID stamp per physical key (forces stack size 1, blocks duping).
+serial_keys = false
+portable_item_enabled = false
 
+# Hologram placeholders: {crate_name}, {keys_owned}, {total_opens}
 [hologram]
 enabled = true
 lines = ["{crate_name}", "&7Keys Owned: &b{keys_owned}", "&7Total Opens: &f{total_opens}"]
@@ -32,7 +65,17 @@ pity_threshold = 15
 cooldown_seconds = 0
 cost_currency = "dollars"
 cost_amount = "0"
-preview_rows = 4
+preview_rows = 6
+
+# Optional per-reward extras: global_max_wins, global_reset_hours,
+# grant_keys = ["legendary:1:virtual"], icon_snbt, icon_components,
+# icon_custom_model_data, icon_glint, and [[rewards.item_specs]].
+# Optional [[milestones]] example:
+#   [[milestones]]
+#   opens_required = 20
+#   repeatable = false
+#   display_name = "&6Bonus Legendary Key"
+#   commands = ["crate key give {player} legendary 1 --virtual"]
 
 [[rewards]]
 id = "diamond_bundle"

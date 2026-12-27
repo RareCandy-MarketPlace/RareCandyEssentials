@@ -81,17 +81,30 @@ public final class KitCommands {
                         .requires(EssentialsPermissions.require(EssentialsPermissions.KIT_ADMIN))
                         .then(Commands.argument("id", StringArgumentType.word())
                                 .executes(ctx -> executeAdminCreate(ctx.getSource(),
-                                        StringArgumentType.getString(ctx, "id"), "starter"))
+                                        StringArgumentType.getString(ctx, "id"), "starter", false))
+                                .then(Commands.literal("--empty")
+                                        .executes(ctx -> executeAdminCreate(ctx.getSource(),
+                                                StringArgumentType.getString(ctx, "id"), "starter", true))
+                                        .then(Commands.argument("category", StringArgumentType.word())
+                                                .suggests(SUGGEST_CATEGORIES)
+                                                .executes(ctx -> executeAdminCreate(ctx.getSource(),
+                                                        StringArgumentType.getString(ctx, "id"),
+                                                        StringArgumentType.getString(ctx, "category"), true))))
                                 .then(Commands.argument("category", StringArgumentType.word())
                                         .suggests(SUGGEST_CATEGORIES)
                                         .executes(ctx -> executeAdminCreate(ctx.getSource(),
                                                 StringArgumentType.getString(ctx, "id"),
-                                                StringArgumentType.getString(ctx, "category"))))))
+                                                StringArgumentType.getString(ctx, "category"), false)))))
                 .then(Commands.literal("setitems")
                         .requires(EssentialsPermissions.require(EssentialsPermissions.KIT_ADMIN))
                         .then(Commands.argument("id", StringArgumentType.word())
                                 .suggests(SUGGEST_KITS)
                                 .executes(ctx -> executeSetItems(ctx.getSource(), StringArgumentType.getString(ctx, "id")))))
+                .then(Commands.literal("addhand")
+                        .requires(EssentialsPermissions.require(EssentialsPermissions.KIT_ADMIN))
+                        .then(Commands.argument("id", StringArgumentType.word())
+                                .suggests(SUGGEST_KITS)
+                                .executes(ctx -> executeAddHand(ctx.getSource(), StringArgumentType.getString(ctx, "id")))))
                 .then(Commands.literal("setcategory")
                         .requires(EssentialsPermissions.require(EssentialsPermissions.KIT_ADMIN))
                         .then(Commands.argument("id", StringArgumentType.word())
@@ -105,7 +118,7 @@ public final class KitCommands {
                         .requires(EssentialsPermissions.require(EssentialsPermissions.KIT_ADMIN))
                         .then(Commands.argument("id", StringArgumentType.word())
                                 .suggests(SUGGEST_KITS)
-                                .then(Commands.argument("seconds", LongArgumentType.longArg(0L))
+                                .then(Commands.argument("seconds", LongArgumentType.longArg(-1L))
                                         .executes(ctx -> executeSetCooldown(ctx.getSource(),
                                                 StringArgumentType.getString(ctx, "id"),
                                                 LongArgumentType.getLong(ctx, "seconds"))))))
@@ -144,7 +157,13 @@ public final class KitCommands {
                         .requires(EssentialsPermissions.require(EssentialsPermissions.KIT_ADMIN))
                         .then(Commands.argument("id", StringArgumentType.word())
                                 .suggests(SUGGEST_KITS)
-                                .executes(ctx -> executeSetIcon(ctx.getSource(), StringArgumentType.getString(ctx, "id")))))
+                                .executes(ctx -> executeSetIcon(ctx.getSource(), StringArgumentType.getString(ctx, "id"), null))
+                                .then(Commands.argument("state", StringArgumentType.word())
+                                        .suggests(CommandHelper.suggest(() -> List.of(
+                                                "available", "no_permission", "on_cooldown", "one_time_claimed", "requirements_not_met")))
+                                        .executes(ctx -> executeSetIcon(ctx.getSource(),
+                                                StringArgumentType.getString(ctx, "id"),
+                                                StringArgumentType.getString(ctx, "state"))))))
                 .then(Commands.literal("addcmd")
                         .requires(EssentialsPermissions.require(EssentialsPermissions.KIT_ADMIN))
                         .then(Commands.argument("id", StringArgumentType.word())
@@ -160,6 +179,7 @@ public final class KitCommands {
                                 .executes(ctx -> executeClearCommands(ctx.getSource(), StringArgumentType.getString(ctx, "id")))))
                 .then(Commands.literal("edit")
                         .requires(EssentialsPermissions.require(EssentialsPermissions.KIT_ADMIN))
+                        .executes(ctx -> executeOpenKitManager(ctx.getSource()))
                         .then(Commands.argument("id", StringArgumentType.word())
                                 .suggests(SUGGEST_KITS)
                                 .executes(ctx -> executeEditKit(ctx.getSource(), StringArgumentType.getString(ctx, "id")))))
@@ -417,12 +437,8 @@ public final class KitCommands {
         return 1;
     }
 
-    private static int executeAdminCreate(CommandSourceStack source, String id, String category) {
+    private static int executeAdminCreate(CommandSourceStack source, String id, String category, boolean empty) {
         LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
-        Optional<ServerPlayer> playerOpt = CommandHelper.requirePlayerOrSendError(source, LocaleConfig.withPrefix(locale, locale.playerOnly()));
-        if (playerOpt.isEmpty()) {
-            return 0;
-        }
         if (!KitService.isValidName(id)) {
             CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, "&cKit name must be 1-32 alphanumeric, underscore, or hyphen characters."));
             return 0;
@@ -433,17 +449,54 @@ public final class KitCommands {
                     LocaleConfig.render(locale.kitCategoryNotFound(), Map.of("category", normCat))));
             return 0;
         }
+        if (empty) {
+            ServerPlayer actor = source.getPlayer();
+            if (!KitService.createEmptyKit(actor, id, normCat)) {
+                CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, "&cFailed to create empty kit."));
+                return 0;
+            }
+            CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale,
+                    "&aCreated empty kit '&f" + KitService.normalizeName(id) + "&a' in category '&f" + normCat
+                            + "&a'. Stock it via &e/kit edit " + KitService.normalizeName(id) + "&a or &e/kit addhand&a."));
+            return 1;
+        }
+        Optional<ServerPlayer> playerOpt = CommandHelper.requirePlayerOrSendError(source, LocaleConfig.withPrefix(locale, locale.playerOnly()));
+        if (playerOpt.isEmpty()) {
+            return 0;
+        }
         int itemCount = KitService.createOrUpdateKitFromInventory(playerOpt.get(), id, normCat, 0L, false);
         if (itemCount < 0) {
             CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, "&cFailed to create kit."));
             return 0;
         }
-        CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale, LocaleConfig.render(locale.kitCreated(), Map.of(
-                "name", KitService.normalizeName(id),
-                "items", String.valueOf(itemCount),
-                "cooldown", "none",
-                "oneTime", "false"
-        ))));
+        CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale,
+                "&aCreated kit '&f" + KitService.normalizeName(id) + "&a' in category '&f" + normCat
+                        + "&a' with &f" + itemCount + " &aitem(s) (main + armor + offhand)."));
+        return 1;
+    }
+
+    private static int executeAddHand(CommandSourceStack source, String kitId) {
+        LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
+        Optional<ServerPlayer> playerOpt = CommandHelper.requirePlayerOrSendError(source, LocaleConfig.withPrefix(locale, locale.playerOnly()));
+        if (playerOpt.isEmpty()) {
+            return 0;
+        }
+        int result = KitService.addHandItemToKit(playerOpt.get(), kitId);
+        if (result == -2) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, "&cHold an item in your main hand first."));
+            return 0;
+        }
+        if (result == -3) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, "&cLocked GUI items cannot be added to kits."));
+            return 0;
+        }
+        if (result < 0) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
+                    LocaleConfig.render(locale.kitNotFound(), Map.of("name", kitId))));
+            return 0;
+        }
+        CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale,
+                "&aAppended held item to kit '&f" + KitService.normalizeName(kitId) + "&a' (total=" + result + ")."));
         return 1;
     }
 
@@ -594,7 +647,7 @@ public final class KitCommands {
         return 1;
     }
 
-    private static int executeSetIcon(CommandSourceStack source, String kitId) {
+    private static int executeSetIcon(CommandSourceStack source, String kitId, String stateKey) {
         LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
         Optional<ServerPlayer> playerOpt = CommandHelper.requirePlayerOrSendError(source, LocaleConfig.withPrefix(locale, locale.playerOnly()));
         if (playerOpt.isEmpty()) {
@@ -612,10 +665,33 @@ public final class KitCommands {
             return 0;
         }
         KitItemSerializer.IconCapture capture = KitItemSerializer.captureIconMeta(held, playerOpt.get().registryAccess());
+        if (stateKey != null && !stateKey.isBlank()) {
+            String normState = stateKey.trim().toLowerCase(Locale.ROOT);
+            List<String> validStates = List.of("available", "no_permission", "on_cooldown", "one_time_claimed", "requirements_not_met");
+            if (!validStates.contains(normState)) {
+                CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
+                        "&cInvalid icon state '" + stateKey + "'. Use: " + String.join(", ", validStates)));
+                return 0;
+            }
+            KitService.updateDefinition(kitOpt.get().withStateIcon(normState, capture.iconId()));
+            CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale,
+                    "&aUpdated &f" + normState + " &aicon of '&f" + kitOpt.get().id() + "&a' to &f" + capture.iconId() + "&a."));
+            return 1;
+        }
         KitService.updateDefinition(kitOpt.get().withIconAndMeta(
                 capture.iconId(), capture.snbt(), capture.components(), capture.customModelData(), capture.glint()));
         CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale,
                 "&aUpdated icon of '&f" + kitOpt.get().id() + "&a' to &f" + capture.iconId() + "&a."));
+        return 1;
+    }
+
+    private static int executeOpenKitManager(CommandSourceStack source) {
+        LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
+        Optional<ServerPlayer> playerOpt = CommandHelper.requirePlayerOrSendError(source, LocaleConfig.withPrefix(locale, locale.playerOnly()));
+        if (playerOpt.isEmpty()) {
+            return 0;
+        }
+        KitEditorGui.openManager(playerOpt.get());
         return 1;
     }
 

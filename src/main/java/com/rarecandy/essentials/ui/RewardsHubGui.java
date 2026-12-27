@@ -39,7 +39,8 @@ public final class RewardsHubGui {
                 ItemBuilder.of(Items.GOLD_INGOT).name("&6&lStreak Leaderboard")
                         .lore("&7View top 10 players by streak.")
                         .build(),
-                ctx -> RewardLeaderboardGui.open(player)
+                ctx -> com.rarecandy.essentials.ui.gui.LockedChestMenu.runDeferred(
+                        player, () -> RewardLeaderboardGui.open(player))
         ));
 
         if (EssentialsPermissions.hasBypass(player, EssentialsPermissions.REWARDS_STATS)) {
@@ -47,7 +48,8 @@ public final class RewardsHubGui {
                     ItemBuilder.of(Items.BOOK).name("&e&lAdmin Retention Stats")
                             .lore("&7View claim volume and streak metrics.")
                             .build(),
-                    ctx -> RewardStatsGui.open(player)
+                    ctx -> com.rarecandy.essentials.ui.gui.LockedChestMenu.runDeferred(
+                            player, () -> RewardStatsGui.open(player))
             ));
         }
 
@@ -83,6 +85,6 @@ public final class RewardsHubGui {
         if (eval.isReady()) {
             builder.glint(true);
         }
-        return GuiItem.of(builder.build(), ctx -> onClick.run());
+        return GuiItem.of(builder.build(), ctx -> com.rarecandy.essentials.ui.gui.LockedChestMenu.runDeferred(player, onClick));
     }
 }

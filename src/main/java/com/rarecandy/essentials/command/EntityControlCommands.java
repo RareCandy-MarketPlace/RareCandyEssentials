@@ -256,11 +256,16 @@ public final class EntityControlCommands {
             pos = hit != null ? hit : player.position();
         }
         int spawned = EntityControlService.spawnMobs(level, typeOpt.get(), pos, count);
+        if (spawned <= 0) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
+                    "&cFailed to spawn &f" + rawEntity + "&c (blocked by world or mod event)."));
+            return 0;
+        }
         CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale, LocaleConfig.render(locale.spawnMobDone(), Map.of(
                 "count", String.valueOf(spawned),
                 "entity", rawEntity
         ))));
-        return 1;
+        return spawned;
     }
 
     private static int executeLightning(CommandSourceStack source, String targetName) {

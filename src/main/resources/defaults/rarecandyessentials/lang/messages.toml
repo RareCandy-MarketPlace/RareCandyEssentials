@@ -1,5 +1,27 @@
-# Color codes: &0-&f, &l bold, &o italic, &n underline, &m strike, &r reset, &#RRGGBB hex.
-# Keep {placeholders} inside curly braces unchanged when editing messages.
+# =============================================================================
+# RareCandyEssentials - Localized Player & Admin Messages
+# =============================================================================
+# Purpose:
+#   Stores all customizable chat, feedback, teleport, home, warp, kit, economy,
+#   moderation, and Discord link messages rendered by RareCandyEssentials.
+#
+# File Location:
+#   config/rarecandyessentials/lang/messages.toml
+#
+# Color & Formatting Codes:
+#   Legacy: &0-&f (colors), &l bold, &o italic, &n underline, &m strike, &r reset
+#   Hex:    &#RRGGBB or <#RRGGBB> (e.g. <#33CCFF>[Ess] &r)
+#
+# Placeholder Rules:
+#   Keep every {placeholder} token inside curly braces intact so values such as
+#   {player}, {target}, {seconds}, {remaining}, {world}, {x}, {y}, {z}, {name},
+#   {count}, {max}, and {command} substitute cleanly at runtime.
+#
+# Reload Behavior:
+#   Run /ess reload after editing this file (no server restart required).
+#   Corrupt syntax is backed up automatically to config/rarecandyessentials/backups/.
+# Documentation: docs/configuration.md
+# =============================================================================
 config_version = 1
 
 [general]

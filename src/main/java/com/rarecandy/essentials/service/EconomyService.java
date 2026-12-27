@@ -117,7 +117,9 @@ public final class EconomyService {
         if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
             return false;
         }
-        return amount.compareTo(min) >= 0 && amount.compareTo(max) <= 0;
+        boolean aboveMin = min == null || min.compareTo(BigDecimal.ZERO) < 0 || amount.compareTo(min) >= 0;
+        boolean belowMax = max == null || max.compareTo(BigDecimal.ZERO) < 0 || amount.compareTo(max) <= 0;
+        return aboveMin && belowMax;
     }
 
     public static boolean needsPayConfirmation(boolean payConfirmEnabled, BigDecimal amount, BigDecimal threshold) {

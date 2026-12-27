@@ -64,6 +64,10 @@ public final class KitItemSerializer {
         return Optional.ofNullable(ItemCodecHelper.serializeToSnbt(stack, registries));
     }
 
+    public static boolean shouldSkipForCapture(boolean locked) {
+        return locked;
+    }
+
     public static List<String> serializeInventory(ServerPlayer player) {
         List<String> entries = new ArrayList<>();
         if (player == null) {
@@ -72,8 +76,22 @@ public final class KitItemSerializer {
         int size = player.getInventory().getContainerSize();
         for (int i = 0; i < size; i++) {
             ItemStack stack = player.getInventory().getItem(i);
-            if (!stack.isEmpty()) {
-                serializeItemStack(stack.copy(), player.registryAccess()).ifPresent(entries::add);
+            if (!stack.isEmpty() && !shouldSkipForCapture(com.rarecandy.essentials.ui.gui.GuiSecurityUtil.isLocked(stack))) {
+                serializeItemStack(stack, player.registryAccess()).ifPresent(entries::add);
+            }
+        }
+        return entries;
+    }
+
+    public static List<String> serializeSlotList(List<ItemStack> stacks, HolderLookup.Provider registries) {
+        List<String> entries = new ArrayList<>();
+        if (stacks == null || registries == null) {
+            return entries;
+        }
+        for (ItemStack stack : stacks) {
+            if (stack != null && !stack.isEmpty()
+                    && !shouldSkipForCapture(com.rarecandy.essentials.ui.gui.GuiSecurityUtil.isLocked(stack))) {
+                serializeItemStack(stack, registries).ifPresent(entries::add);
             }
         }
         return entries;

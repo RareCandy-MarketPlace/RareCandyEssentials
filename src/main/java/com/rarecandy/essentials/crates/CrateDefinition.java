@@ -114,8 +114,8 @@ public record CrateDefinition(
         spinSound = spinSound == null ? "minecraft:block.note_block.hat" : spinSound.trim();
         winSound = winSound == null ? "minecraft:entity.player.levelup" : winSound.trim();
         particleType = particleType == null ? "minecraft:happy_villager" : particleType.trim();
-        pityThreshold = Math.max(0, pityThreshold);
-        cooldownSeconds = Math.max(0, cooldownSeconds);
+        pityThreshold = pityThreshold < 0 ? -1 : pityThreshold;
+        cooldownSeconds = cooldownSeconds < 0 ? -1 : cooldownSeconds;
         costCurrency = (costCurrency == null || costCurrency.isBlank()) ? "dollars" : costCurrency.trim();
         costAmount = (costAmount == null || costAmount.compareTo(BigDecimal.ZERO) < 0) ? BigDecimal.ZERO : costAmount;
         previewRows = Math.max(3, Math.min(6, previewRows));

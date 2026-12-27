@@ -49,7 +49,7 @@ public final class MailService {
             return SendStatus.IGNORED;
         }
         int existing = EssentialsDatabase.countMailSync(recipientUuid);
-        if (existing >= config.mailMaxInboxPerPlayer()) {
+        if (config.mailMaxInboxPerPlayer() > 0 && existing >= config.mailMaxInboxPerPlayer()) {
             return SendStatus.INBOX_FULL;
         }
         boolean inserted = EssentialsDatabase.insertMailSync(

@@ -1,9 +1,31 @@
 # =============================================================================
 # RareCandyEssentials - Monthly Reward Track
 # =============================================================================
-# Each [[tiers]] block defines one monthly reward tier in sequence.
-# Placeholders for commands: {player}, {uuid}, {day}, {streak}, {track}.
-# Use lossless 1.21.1 SNBT items or console commands for Pixelmon/crate keys.
+# Purpose:
+#   Defines sequential monthly loyalty reward tiers in [[tiers]] blocks.
+#   Global reset mode (cooldown 30d vs calendar 1st of month), streak grace,
+#   and max_claims_per_ip live in config/rarecandyessentials/config/rewards.toml.
+#
+# All 4 Supported Item Formats (RareCandyAPI 1.1.0 ItemCodecHelper):
+#   1) Shorthand:         "minecraft:diamond_block x2"
+#   2) Named custom ref:  "@item:<id> x2"  (save via /rcapi item save <id>)
+#   3) Inline components: "minecraft:paper[custom_model_data=1005] x1"
+#   4) Lossless SNBT:     '{id:"minecraft:beacon",count:1}'
+#   Inspect held items anytime using /rcapi iteminfo [--console].
+#
+# Optional Per-Tier Fields:
+#   icon_snbt, icon_components, icon_custom_model_data, icon_glint,
+#   and [[tiers.item_specs]] tables.
+#
+# Command Placeholders: {player}, {uuid}, {day}, {streak}, {track}
+# Crate Key Example: commands = ["crate key give {player} legendary 1 --virtual"]
+#
+# VIP Bypass Permissions:
+#   rarecandyessentials.rewards.resetbypass | .playtimebypass | .ipbypass | .autoclaim
+#
+# Reload Behavior:
+#   Customize via /daily edit monthly OR edit directly and run /daily reload.
+# Documentation: docs/rewards.md | docs/permissions.md
 # =============================================================================
 config_version = 1
 

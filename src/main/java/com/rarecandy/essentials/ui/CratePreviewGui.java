@@ -42,9 +42,10 @@ public final class CratePreviewGui {
         gui.setPreviousButton(bottomStart, GuiItem.of(ItemBuilder.of(Items.ARROW).name("&ePrevious Page").build()));
         gui.setNextButton(bottomStart + 8, GuiItem.of(ItemBuilder.of(Items.ARROW).name("&eNext Page").build()));
 
-        gui.setItem(bottomStart + 2, GuiItem.of(ItemBuilder.of(Items.BARRIER)
-                .name("&cBack to Crates Hub")
-                .build(), ctx -> CratesHubGui.open(player)));
+        gui.setItem(bottomStart + 2, GuiItem.of(ItemBuilder.of(Items.OAK_DOOR)
+                .name("&eBack to Crates Hub")
+                .build(), ctx -> com.rarecandy.essentials.ui.gui.LockedChestMenu.runDeferred(
+                        player, () -> CratesHubGui.open(player))));
 
         List<String> infoLore = new ArrayList<>();
         infoLore.add("&7Virtual Keys: &a" + virt);
@@ -68,10 +69,10 @@ public final class CratePreviewGui {
                 .name("&a&lOpen Crate")
                 .lore("&7Keys available: &e" + (virt + phys), "&aClick to spin!")
                 .glint(virt + phys > 0)
-                .build(), ctx -> {
-            ctx.close();
-            CrateService.openCrate(player, crate, 1, false, null, false);
-        }));
+                .build(), ctx -> com.rarecandy.essentials.ui.gui.LockedChestMenu.runDeferred(player, () -> {
+                    ctx.close();
+                    CrateService.openCrate(player, crate, 1, false, null, false);
+                })));
 
         gui.setItemMapper((reward, idx) -> {
             double pct = pcts.getOrDefault(reward.id(), 0.0);

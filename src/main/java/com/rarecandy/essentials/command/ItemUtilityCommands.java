@@ -10,19 +10,23 @@ import com.rarecandy.essentials.service.ItemUtilityService;
 import com.rarecandy.essentials.service.PlayerUtilityService;
 import com.rarecandy.essentials.service.WorkstationAndMiscService;
 import com.rarecandy.rarecandyapi.command.CommandHelper;
+import com.rarecandy.rarecandyapi.item.CustomItemRegistry;
+import com.rarecandy.rarecandyapi.item.ItemCodecHelper;
 import com.rarecandy.rarecandyapi.item.ItemUtil;
-import com.rarecandy.rarecandyapi.player.PlayerUtil;
 import com.rarecandy.rarecandyapi.util.ColorUtils;
 import com.rarecandy.rarecandyapi.util.TimeUtil;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -116,31 +120,34 @@ public final class ItemUtilityCommands {
     private static void registerGiveTree(CommandDispatcher<CommandSourceStack> dispatcher, String literal) {
         dispatcher.register(Commands.literal(literal)
                 .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_GIVE))
-                .then(Commands.argument("player", StringArgumentType.word())
-                        .suggests(CommandHelper.suggestOnlinePlayers())
-                        .then(Commands.argument("item", StringArgumentType.word())
+                .then(Commands.argument("targets", EntityArgument.players())
+                        .then(Commands.argument("item", StringArgumentType.greedyString())
+                                .suggests((ctx, builder) -> suggestGiveItems(builder))
                                 .executes(ctx -> executeGive(ctx.getSource(),
-                                        StringArgumentType.getString(ctx, "player"),
-                                        StringArgumentType.getString(ctx, "item"),
-                                        ItemUtilityService.resolveDefaultGiveAmount()))
-                                .then(Commands.argument("amount", IntegerArgumentType.integer(1, ItemUtilityService.MAX_GIVE_AMOUNT))
-                                        .executes(ctx -> executeGive(ctx.getSource(),
-                                                StringArgumentType.getString(ctx, "player"),
-                                                StringArgumentType.getString(ctx, "item"),
-                                                IntegerArgumentType.getInteger(ctx, "amount")))))));
+                                        EntityArgument.getPlayers(ctx, "targets"),
+                                        StringArgumentType.getString(ctx, "item"))))));
     }
 
     private static void registerSelfItemTree(CommandDispatcher<CommandSourceStack> dispatcher, String literal) {
         dispatcher.register(Commands.literal(literal)
                 .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_ITEM))
-                .then(Commands.argument("item", StringArgumentType.word())
+                .then(Commands.argument("item", StringArgumentType.greedyString())
+                        .suggests((ctx, builder) -> suggestGiveItems(builder))
                         .executes(ctx -> executeSelfItem(ctx.getSource(),
-                                StringArgumentType.getString(ctx, "item"),
-                                ItemUtilityService.resolveDefaultGiveAmount()))
-                        .then(Commands.argument("amount", IntegerArgumentType.integer(1, ItemUtilityService.MAX_GIVE_AMOUNT))
-                                .executes(ctx -> executeSelfItem(ctx.getSource(),
-                                        StringArgumentType.getString(ctx, "item"),
-                                        IntegerArgumentType.getInteger(ctx, "amount"))))));
+                                StringArgumentType.getString(ctx, "item")))));
+    }
+
+    private static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> suggestGiveItems(
+            com.mojang.brigadier.suggestion.SuggestionsBuilder builder
+    ) {
+        List<String> suggestions = new ArrayList<>();
+        for (String customId : CustomItemRegistry.listIds()) {
+            suggestions.add(ItemCodecHelper.CUSTOM_ITEM_PREFIX + customId);
+        }
+        for (ResourceLocation id : BuiltInRegistries.ITEM.keySet()) {
+            suggestions.add(id.toString());
+        }
+        return SharedSuggestionProvider.suggest(suggestions, builder);
     }
 
     private static int executeRepair(CommandSourceStack source, boolean all) {
@@ -385,52 +392,44 @@ public final class ItemUtilityCommands {
         return 0;
     }
 
-    private static int executeGive(CommandSourceStack source, String targetName, String rawItem, int amount) {
+    private static int executeGive(CommandSourceStack source, Collection<ServerPlayer> targets, String rawItemAndAmount) {
         LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
-        Optional<ServerPlayer> targetOpt = PlayerUtil.resolveOnline(source.getServer(), targetName);
-        if (targetOpt.isEmpty()) {
-            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
-                    LocaleConfig.render(locale.unknownPlayer(), Map.of("player", targetName))));
+        if (targets == null || targets.isEmpty()) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, "&cNo matching online players found."));
             return 0;
         }
-        Optional<Item> itemOpt = WorkstationAndMiscService.resolveItem(rawItem);
-        if (itemOpt.isEmpty()) {
-            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, "&cUnknown item '" + rawItem + "'."));
+        ItemUtilityService.ParsedGiveInput parsed =
+                ItemUtilityService.parseGiveItemAndAmount(rawItemAndAmount, ItemUtilityService.resolveDefaultGiveAmount());
+        Optional<ItemStack> stackOpt = ItemCodecHelper.parseString(parsed.itemSpec(), source.registryAccess())
+                .filter(s -> !s.isEmpty());
+        if (stackOpt.isEmpty()) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, "&cUnknown or invalid item '" + parsed.itemSpec() + "'."));
             return 0;
         }
-        ServerPlayer target = targetOpt.get();
-        Item item = itemOpt.get();
-        int given = ItemUtilityService.giveItem(target, item, amount);
-        String itemId = BuiltInRegistries.ITEM.getKey(item).toString();
+        ItemStack template = stackOpt.get();
+        int given = 0;
+        for (ServerPlayer target : targets) {
+            given = ItemUtilityService.giveStack(target, template, parsed.amount());
+        }
+        String itemId = BuiltInRegistries.ITEM.getKey(template.getItem()).toString();
+        String targetLabel = targets.size() == 1
+                ? targets.iterator().next().getGameProfile().getName()
+                : targets.size() + " player(s)";
         CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale, LocaleConfig.render(locale.giveDone(), Map.of(
                 "amount", String.valueOf(given),
                 "item", itemId,
-                "player", target.getGameProfile().getName()
+                "player", targetLabel
         ))));
-        return 1;
+        return targets.size();
     }
 
-    private static int executeSelfItem(CommandSourceStack source, String rawItem, int amount) {
+    private static int executeSelfItem(CommandSourceStack source, String rawItemAndAmount) {
         LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
         Optional<ServerPlayer> playerOpt = CommandHelper.requirePlayerOrSendError(source, LocaleConfig.withPrefix(locale, locale.playerOnly()));
         if (playerOpt.isEmpty()) {
             return 0;
         }
-        Optional<Item> itemOpt = WorkstationAndMiscService.resolveItem(rawItem);
-        if (itemOpt.isEmpty()) {
-            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, "&cUnknown item '" + rawItem + "'."));
-            return 0;
-        }
-        ServerPlayer player = playerOpt.get();
-        Item item = itemOpt.get();
-        int given = ItemUtilityService.giveItem(player, item, amount);
-        String itemId = BuiltInRegistries.ITEM.getKey(item).toString();
-        CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale, LocaleConfig.render(locale.giveDone(), Map.of(
-                "amount", String.valueOf(given),
-                "item", itemId,
-                "player", player.getGameProfile().getName()
-        ))));
-        return 1;
+        return executeGive(source, List.of(playerOpt.get()), rawItemAndAmount);
     }
 
     private static int executeMore(CommandSourceStack source) {

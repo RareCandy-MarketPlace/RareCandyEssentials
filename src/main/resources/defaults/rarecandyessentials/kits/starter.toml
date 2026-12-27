@@ -1,29 +1,138 @@
-# Starter kit example. Edit items using "mod:item xAmount" or /kit setitems starter.
+# =============================================================================
+# RareCandyEssentials - Kit Definition (Starter Kit)
+# =============================================================================
+# Purpose:
+#   Defines a single PlayerKits 2-style kit stored under kits/<id>.toml.
+#   The filename (without .toml) is the kit ID used by /kit <id>.
+#
+# Safety Note:
+#   An atomic pre-claim lock records cooldown / one_time claims BEFORE items
+#   are delivered so disconnecting mid-claim can never duplicate or reset a kit.
+#
+# All 4 Supported Item Formats (RareCandyAPI 1.1.0 ItemCodecHelper):
+#   1) Shorthand:         "minecraft:golden_apple x8"
+#   2) Named custom ref:  "@item:<id> x2"  (save via /rcapi item save <id>)
+#   3) Inline components: "minecraft:paper[custom_model_data=1005] x1"
+#   4) Lossless SNBT:     '{id:"minecraft:diamond_sword",count:1}'
+#   Inspect held items anytime using /rcapi iteminfo [--console].
+#
+# Command Placeholders (commands, on_claim, on_error):
+#   {player}, {uuid}, {kit}
+#
+# Permissions & Bypass Nodes:
+#   rarecandyessentials.kit.starter          (claim permission)
+#   rarecandyessentials.kit.bypass           (bypass one_time)
+#   rarecandyessentials.kit.cooldown.bypass  (bypass cooldown_seconds)
+#   rarecandyessentials.kit.cost.bypass      (bypass economy cost)
+#
+# Reload Behavior:
+#   Edit via /kit edit (manager GUI), /kit edit starter (settings + items grid),
+#   /kit create starter [category] (full 41-slot capture), /kit create starter --empty,
+#   /kit setitems starter, /kit addhand starter, /kit seticon starter [state],
+#   or edit this file directly and run /ess reload.
+# Documentation: docs/kits.md | docs/permissions.md
+# =============================================================================
 config_version = 1
+
+# Display title shown in /kits GUIs (supports & color and <#RRGGBB> hex codes).
 display_name = "&aStarter Kit"
+# Category ID defined under [categories.<id>] in config/kits.toml.
 category = "starter"
+# Base icon shown in GUIs (item registry ID or "@item:<id>").
 icon = "minecraft:stone_pickaxe"
+# Sort position within its category (lower numbers appear first).
 display_order = 1
+# Lore lines displayed in the kit browser GUI.
 description = [
   "&7Basic survival gear and starter Poke Balls.",
   "&7Claimable once every 24 hours."
 ]
+# LuckPerms node required to claim this kit.
 permission = "rarecandyessentials.kit.starter"
+# Cooldown between claims in seconds (86400 = 24h; 0 or -1 = no cooldown).
 cooldown_seconds = 86400
+# If true, each player may claim this kit only once ever.
 one_time = false
+# If true, granted automatically on a player's very first join.
 first_join = false
+# Economy price charged on claim (decimal string; "0" = free).
 cost = "0"
+# Currency ID routed through RareCandyAPI EconomyHelper.
 currency = "dollars"
+# Require enough free inventory slots before claiming (safer than dropping).
 require_inventory_space = true
+# Drop leftover items at player's feet when require_inventory_space = false.
 drop_overflow_items = false
+# If true, allows claiming even when inventory is full (drops overflow safely).
+drop_on_full_inventory = false
+# Equip armor into empty slots only. If both a chestplate and Elytra are in
+# the kit, the chestplate is ALWAYS prioritized for the chest slot.
+auto_armor = false
+# Equip shields or totems into an empty offhand slot automatically.
+auto_offhand = false
+
+# Items granted on claim (supports shorthand, @item:<id>, inline components, or SNBT).
+# Example extra entries:
+#   "@item:starter_blade x1"
+#   "minecraft:paper[custom_model_data=1001] x1"
+#   '{id:"minecraft:emerald",count:4}'
 items = [
   "minecraft:cooked_beef x16",
   "minecraft:torch x16",
   "minecraft:stone_pickaxe x1",
   "pixelmon:poke_ball x10"
 ]
+
+# Console commands executed after claiming (leading "/" optional).
+# Placeholders: {player}, {uuid}, {kit}
+# Example: commands = ["eco give {player} 250", "crate key give {player} vote 1 --virtual"]
 commands = []
+# Friendly lore lines describing command rewards inside KitPreviewGui.
+# Example: command_descriptions = ["&a$250 starter bonus", "&e1x Vote Crate Key"]
 command_descriptions = []
-# Example command reward (uncomment and customize as needed):
-# commands = ["eco give {player} 250"]
-# command_descriptions = ["$250 starter bonus"]
+
+# Optional icon overrides (uncomment to customize icon appearance without SNBT items):
+# icon_custom_model_data = 1001
+# icon_glint = true
+# icon_components = '{"minecraft:custom_model_data":1001}'
+# icon_snbt = '{id:"minecraft:stone_pickaxe",count:1}'
+
+# Optional structured item list (supports custom name, lore, CMD, glint, components, SNBT):
+# [[item_specs]]
+# material = "minecraft:golden_apple"
+# amount = 2
+# display_name = "&eStarter Snack"
+# lore = ["&7Freshly packed!"]
+# custom_model_data = 101
+# glint = true
+# components = '{"minecraft:custom_model_data":101}'
+
+# Optional placeholder requirements (uses RareCandyPlaceholders %rc_...% values).
+# Supported operators: ==, !=, >=, <=, >, <
+# [requirements]
+# placeholder_conditions = ["%rc_dex_percent_raw% >= 10", "%rc_daily_streak% >= 7"]
+# one_time_requirements = false
+
+# Optional per-state GUI icon overrides:
+# Keys: available | no_permission | on_cooldown | one_time_claimed | requirements_not_met
+# [display_icons]
+# available = "minecraft:lime_shulker_box"
+# no_permission = "minecraft:barrier"
+# on_cooldown = "minecraft:clock"
+# one_time_claimed = "minecraft:gray_dye"
+# requirements_not_met = "minecraft:red_stained_glass_pane"
+
+# Optional extra action commands run on successful claim or denied claim.
+# Placeholders: {player}, {uuid}, {kit}
+# on_claim = []
+# on_error = []
+
+# Optional per-kit preview ChestMenu overrides (1..6 rows + locked glass/items).
+# Remove preview_rows to inherit [gui.preview].rows (default 6) from config/kits.toml.
+# Smaller preview_rows automatically anchor bottom-row buttons to the last row.
+# preview_rows = 6
+# [[preview_decorations]]
+# slots = ["0-8", "9", "17", "18", "26", "27", "35", "36", "44", "46-48", "50-52"]
+# material = "minecraft:tinted_glass"
+# display_name = " "
+# hide_tooltip = true

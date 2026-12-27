@@ -19,12 +19,32 @@
 #   is pre-rolled immediately. Closing the GUI early or disconnecting delivers
 #   the pre-rolled reward (or queues it in rce_crate_pending_claims).
 #
+# Prerequisites:
+#   Requires enable_crates = true and crates = true in config/core.toml.
+#
+# Required Permissions:
+#   rarecandyessentials.crate.use         - Open /crates, preview, and spin crates.
+#   rarecandyessentials.crate.keys.others - Inspect another player's virtual keys.
+#   rarecandyessentials.crate.edit        - Open /crate edit <id> GUI editor.
+#   rarecandyessentials.crate.admin       - Create/delete/setblock/key/reload commands.
+#
 # Custom Items, Keys & Icons (RareCandyAPI 1.1.0 ItemCodecHelper):
 #   Hold any item in-game and run /rcapi iteminfo or /rcapi item save <id>.
-#   Reward items = [...] accepts shorthand, "@item:<id> x<count>", inline bracket
-#   components, or full 1.21.1 SNBT. Crate [key] supports optional snbt/components,
-#   and [[rewards]] supports icon_snbt, icon_components, icon_custom_model_data,
-#   icon_glint, and [[rewards.item_specs]] structured tables.
+#   All 4 item formats are supported in reward items = [...]:
+#     1) Shorthand:         "minecraft:emerald x8"
+#     2) Named custom ref:  "@item:<id> x2"
+#     3) Inline components: "minecraft:paper[custom_model_data=1005] x1"
+#     4) Lossless SNBT:     '{id:"minecraft:emerald",count:8}'
+#   Crate [key] supports optional snbt/components, and [[rewards]] supports
+#   icon_snbt, icon_components, icon_custom_model_data, icon_glint, and
+#   structured [[rewards.item_specs]] tables.
+#
+# Security & Crate-Ception Features (configured per crate in crates/<id>.toml):
+#   - serial_keys: stamps unique UUIDs on physical keys (stack size 1), logs
+#     spent serials in DB, blocks duped keys, and alerts staff/Discord.
+#   - portable_item_enabled: allows portable crate items opened anywhere.
+#   - [[milestones]]: guaranteed bonus rewards at exact open counts.
+#   - grant_keys: reward wins that grant keys to other crates.
 #
 # Reload Behavior:
 #   Run /crate reload or /ess reload after editing crate TOML files.
@@ -45,7 +65,7 @@ hologram_y_offset = 1.75
 shift_click_instant_open = true
 # Allow bulk opening via /crate open <id> <amount> and Shift+Right-Click.
 enable_bulk_open = true
-# Maximum keys opened in a single bulk operation (1..64).
+# Maximum keys opened in a single bulk operation (1..64; -1 = unlimited).
 max_bulk_open = 64
 # Persist every crate opening to rce_crate_history for /crate history.
 log_openings_to_db = true

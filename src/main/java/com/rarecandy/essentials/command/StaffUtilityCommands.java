@@ -13,8 +13,10 @@ import com.rarecandy.rarecandyapi.player.PlayerUtil;
 import com.rarecandy.rarecandyapi.text.MessageUtil;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.server.level.ServerPlayer;
 
+import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
 
@@ -76,15 +78,14 @@ public final class StaffUtilityCommands {
         return Commands.literal(literal)
                 .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_CLEAR))
                 .executes(ctx -> executeClearSelf(ctx.getSource()))
-                .then(Commands.argument("player", StringArgumentType.word())
+                .then(Commands.argument("targets", EntityArgument.players())
                         .requires(EssentialsPermissions.require(EssentialsPermissions.CLEAR_OTHERS))
-                        .suggests(CommandHelper.suggestOnlinePlayers())
-                        .executes(ctx -> executeClearOther(ctx.getSource(), StringArgumentType.getString(ctx, "player"), null))
+                        .executes(ctx -> executeClearTargets(ctx.getSource(), EntityArgument.getPlayers(ctx, "targets"), null))
                         .then(Commands.argument("item", StringArgumentType.greedyString())
                                 .suggests(CommandHelper.suggestItems())
-                                .executes(ctx -> executeClearOther(
+                                .executes(ctx -> executeClearTargets(
                                         ctx.getSource(),
-                                        StringArgumentType.getString(ctx, "player"),
+                                        EntityArgument.getPlayers(ctx, "targets"),
                                         StringArgumentType.getString(ctx, "item")
                                 ))));
     }
@@ -176,6 +177,14 @@ public final class StaffUtilityCommands {
         CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale,
                 LocaleConfig.render(locale.clearDone(), Map.of("count", String.valueOf(removed), "player", player.getGameProfile().getName()))));
         return 1;
+    }
+
+    private static int executeClearTargets(CommandSourceStack source, Collection<ServerPlayer> targets, String itemId) {
+        int count = 0;
+        for (ServerPlayer target : targets) {
+            count += executeClearOther(source, target.getGameProfile().getName(), itemId);
+        }
+        return count;
     }
 
     private static int executeClearOther(CommandSourceStack source, String targetName, String itemId) {

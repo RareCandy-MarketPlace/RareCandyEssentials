@@ -71,3 +71,15 @@ Wraps Pixelmon or third-party commands behind LuckPerms nodes, cooldowns, battle
 ## `lang/messages.toml`
 
 Localized player messages supporting `&0`-`&f`, formatting codes, `&#RRGGBB` / `<#RRGGBB>` hex colors, and `{placeholders}`.
+
+## Infinite / Unlimited `-1` Standard
+
+Across RareCandyEssentials configuration files, `-1` represents infinite or unlimited (and is never rejected or clamped up to `1`):
+
+- `gameplay.toml`: `default_max_homes = -1`, `max_killall_radius = -1`, `max_spawn_mob_count = -1`.
+- `social.toml`: `mail_max_inbox_per_player = -1` (or `0`).
+- `economy.toml`: `max_pay = "-1"`.
+- `moderation.toml`: `warn_expiry_days = -1` (or `0`), duration limits `"-1"` / `"perm"` / `"infinite"`.
+- `kits.toml` / `kits/*.toml`: `*_slot = -1` hides GUI buttons; `cooldown_seconds = -1` (or `0`) disables cooldown.
+- `rewards.toml`: `max_claims_per_ip = -1` (or `0`).
+- `crates.toml` / `crates/*.toml`: `max_bulk_open = -1`, `pity_threshold = -1` (or `0`), `max_wins_per_player = -1` (or `0`), `global_max_wins = -1` (or `0`).

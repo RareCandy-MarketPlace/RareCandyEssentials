@@ -1,43 +1,114 @@
 # =============================================================================
-# RareCandyEssentials - Vote Crate
+# RareCandyEssentials - Crate Definition (Vote Crate)
 # =============================================================================
-# Default starter crate using verified vanilla item IDs only.
-# Add modded/Pixelmon items via /crate edit vote OR lossless 1.21.1 SNBT.
-# Command placeholders: {player}, {uuid}, {crate}, {reward}, {tier}.
+# Purpose:
+#   Starter crate using verified vanilla item IDs only so startup is warning-free.
+#   Edit in-game via /crate edit vote OR directly here and run /crate reload.
+#
+# Animation Modes (animation_type):
+#   CSGO | ROULETTE | WHEEL | COSMIC | WONDER | QUICK | INSTANT
+# Key Modes ([key].mode):
+#   BOTH (physical held first, fallback virtual) | VIRTUAL | PHYSICAL
+#
+# Crash-Safe Anti-Dupe Guarantee:
+#   Keys are deducted atomically and the winning reward is pre-rolled BEFORE
+#   animation starts. Pressing ESC or disconnecting mid-spin still delivers
+#   that exact prize (online immediately, offline queued in pending claims).
+#
+# Weighted Probability Math:
+#   Exact chance = (reward.weight / sum_of_all_weights) * 100%.
+#
+# Pity Threshold vs [[milestones]]:
+#   - pity_threshold (N): Guarantees an EPIC/LEGENDARY roll after N non-rare opens.
+#   - [[milestones]]: Guarantees fixed bonus commands at total open counts (e.g. 25, 50).
+#
+# Per-Player vs Global Win Limits:
+#   - max_wins_per_player: Lifetime win cap for one player (-1 or 0 = unlimited).
+#   - global_max_wins + global_reset_hours: Server-wide cap (-1 or 0 = unlimited).
+#   - fallback_commands: Run instead when a player or global win cap is hit.
+#
+# All 4 Supported Item Formats (RareCandyAPI 1.1.0 ItemCodecHelper):
+#   1) Shorthand:         "minecraft:emerald x8"
+#   2) Named custom ref:  "@item:<id> x2"  (save via /rcapi item save <id>)
+#   3) Inline components: "minecraft:paper[custom_model_data=1005] x1"
+#   4) Lossless SNBT:     '{id:"minecraft:emerald",count:8}'
+#   Inspect held items anytime using /rcapi iteminfo [--console].
+#
+# Placeholders:
+#   Hologram lines: {crate_name}, {keys_owned}, {total_opens}
+#   Commands/fallback_commands/milestones: {player}, {uuid}, {crate}, {reward}, {tier}
+#
+# Permissions:
+#   rarecandyessentials.crate.use | .crate.edit | .crate.admin
+# Documentation: docs/crates.md | docs/permissions.md
 # =============================================================================
 config_version = 1
 
+# Unique crate ID (matches filename vote.toml).
 id = "vote"
+# Display title shown in GUIs, holograms, and win messages.
 display_name = "&a&lVote Crate"
+# Master enable flag for this crate.
 enabled = true
+# Optional LuckPerms permission required to open this crate (blank = everyone).
 permission = ""
+# Valid options: CSGO | ROULETTE | WHEEL | COSMIC | WONDER | QUICK | INSTANT
 animation_type = "CSGO"
 
+# Key appearance, mode, and anti-dupe protections.
+# Optional extra fields: snbt = '...', components = '...' (paste from /rcapi iteminfo).
 [key]
-# BOTH, VIRTUAL, or PHYSICAL
+# Valid options: BOTH | VIRTUAL | PHYSICAL
 mode = "BOTH"
 material = "minecraft:tripwire_hook"
 custom_model_data = 0
 display_name = "&a&lVote Crate Key"
 lore = ["&7Right-click the Vote Crate to open!"]
 glint = true
+# Stamp each physical key with a unique UUID (stack size 1) to block duping.
+serial_keys = false
+# Allow portable crate items (right-click anywhere to open this crate).
+portable_item_enabled = false
 
+# Floating TextDisplay hologram above bound blocks (/crate setblock vote).
+# Placeholders: {crate_name}, {keys_owned}, {total_opens}
 [hologram]
 enabled = true
 lines = ["{crate_name}", "&7Keys Owned: &a{keys_owned}", "&7Left-click: Preview | Right-click: Open"]
 
+# Sounds, idle/win particles, and fireworks on EPIC/LEGENDARY wins.
 [effects]
 spin_sound = "minecraft:block.note_block.hat"
 win_sound = "minecraft:entity.player.levelup"
 particle_type = "minecraft:happy_villager"
 firework_on_rare_win = true
 
+# Pity guarantee, open cooldown, optional economy fee, and preview GUI height.
 [mechanics]
+# -1 or 0 disables pity. Guarantees an EPIC/LEGENDARY roll after N misses.
 pity_threshold = 20
+# Per-player cooldown in seconds between opens (-1 or 0 = disabled).
 cooldown_seconds = 0
+# Currency fee per open (0 = free; routed via RareCandyAPI EconomyHelper).
 cost_currency = "dollars"
 cost_amount = "0"
-preview_rows = 4
+# Preview ChestMenu height in rows (bounds: 3..6).
+preview_rows = 6
+
+# Optional milestone bonus rewards triggered at exact player open counts.
+# Example (remove leading "#" to enable):
+#   [[milestones]]
+#   opens_required = 25
+#   repeatable = false
+#   display_name = "&bBonus Rare Key"
+#   commands = ["crate key give {player} rare 1 --virtual"]
+
+# Reward entries (chance = weight / sum_of_weights * 100%).
+# Optional per-reward fields:
+#   global_max_wins = 0 | global_reset_hours = 0
+#   grant_keys = ["rare:1:virtual"]  (crate-ception key reward: "<crate>:<amt>:<virtual|physical>")
+#   icon_snbt, icon_components, icon_custom_model_data, icon_glint
+#   [[rewards.item_specs]] (material/item, amount, display_name, lore, custom_model_data, glint, components, snbt)
 
 [[rewards]]
 id = "emeralds"

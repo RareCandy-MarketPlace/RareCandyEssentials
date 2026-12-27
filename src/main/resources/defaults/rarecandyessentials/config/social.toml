@@ -16,6 +16,11 @@ config_version = 1
 # Set true when replacing FlectonePulse or another chat formatter.
 enable_chat_formatting = false
 # Placeholders: {rank} {prefix} {suffix} {group} {displayname} {player} {message}
+# Spacing rule:
+#   {rank} resolves LuckPerms prefix + suffix cleanly without doubling staff and VIP tags.
+#   When using {prefix} and {suffix} manually, add spacing around non-empty tags so names
+#   do not stick together (example: "{prefix} {displayname} {suffix}&7: &f{message}").
+# RareCandyAPI placeholders (e.g. %rc_dex_percent%, %rc_balance_short%) may also be used.
 # Example: "{rank}&r&f{displayname}&7: &f{message}"
 chat_format = "{rank}&r&f{displayname}&7: &f{message}"
 # 0 = global chat; >0 = local block radius ("!" shouts globally).
@@ -68,52 +73,83 @@ messages = [
   "&7Need help? Message online staff with &e/helpop <message>&7."
 ]
 
+# General social info, nickname rules, AFK timers, mail limits, and /near bounds.
 [social_and_afk]
+# Show motd.txt automatically to players on join.
 show_motd_on_join = true
+# Number of command entries shown per /ehelp page.
 help_lines_per_page = 8
+# Prefix prepended before player nicknames (set "" to disable the "~" indicator).
 nickname_prefix = "~"
+# Visible nickname length bounds (measured AFTER stripping color/hex codes).
 nickname_min_length = 2
 nickname_max_length = 20
+# Allow color, formatting, and hex codes in /nick.
+# Permissions: rarecandyessentials.nick.color, .nick.format, .nick.hex (or "*" wildcard).
 nickname_allow_formatting = true
+# Case-insensitive substrings blocked in player nicknames (bypass: rarecandyessentials.nick.blacklist.bypass).
 nickname_blacklist = ["admin", "owner", "staff", "console", "server", "mod"]
-# Idle seconds before automatic AFK (0 = disabled).
+# Idle seconds before automatic AFK status (0 = disabled).
 afk_auto_seconds = 300
-# Additional idle seconds before kicking non-exempt players (0 = disabled).
+# Additional idle seconds while AFK before kicking non-exempt players (0 = disabled).
+# Bypass node: rarecandyessentials.afk.kickexempt.
 afk_auto_kick_seconds = 0
+# Prevent movement while marked AFK.
 afk_freeze_on_afk = false
+# Clear AFK automatically on movement, chat, or command execution.
 afk_cancel_on_move = true
 afk_cancel_on_chat = true
 afk_cancel_on_command = true
+# Broadcast AFK enter/return notices to online players.
 afk_broadcast = true
+# Maximum character length of a single offline /mail message.
 mail_max_length = 256
+# Maximum stored inbox messages per player UUID (-1 or 0 = unlimited).
 mail_max_inbox_per_player = 50
+# Notify players on join if unread offline mail is waiting.
 mail_notify_on_join = true
+# Default and maximum block radius for /near [radius].
 near_default_radius = 200
 near_max_radius = 500
+# Message prefixes for /broadcast, /helpop, and /socialspy.
 broadcast_prefix = "&6[Broadcast] &r"
 helpop_prefix = "&c[HelpOp] &r"
 social_spy_prefix = "&8[Spy] &7"
 
+# Legacy moderation defaults, jail safeguards, and server-side vanish behavior.
+# Note: LiteBans-style bans, mutes, warnings, and templates live in config/moderation.toml.
 [moderation]
+# Fallback reasons used by legacy moderation endpoints when no reason is supplied.
 default_ban_reason = "Banned by an operator."
 default_kick_reason = "Kicked by an operator."
 default_mute_reason = "Muted by an operator."
 default_jail_reason = "Jailed by an operator."
+# Commands blocked while muted (leading slash and namespace stripped automatically).
 mute_blocked_commands = ["msg", "m", "w", "tell", "emsg", "etell", "ewhisper", "r", "reply", "me", "eme", "mail", "say", "teammsg", "tm"]
+# Commands still allowed while jailed (everything else is denied).
 jail_allowed_commands = ["helpop", "ac", "rules", "motd", "ehelp"]
+# Maximum blocks a jailed player may wander from the jail anchor before snap-back.
 jail_max_escape_radius = 8.0
+# Protect jailed players from incoming damage.
 jail_invulnerable = true
+# Hide vanished staff from the tab list (staff with rarecandyessentials.vanish.see bypass where supported).
 vanish_hide_from_tab_list = true
+# Suppress join/quit messages while vanished.
 vanish_suppress_join_quit = true
+# Prevent vanished staff from picking up ground items.
 vanish_prevent_pickup = true
+# Prevent mobs from targeting vanished staff.
 vanish_prevent_mob_aggro = true
 # Open read-only chest/barrel/shulker copies silently while vanished.
 vanish_silent_container_peek = true
+# Keep vanished state active across logout and reconnect.
 vanish_persist_across_relog = true
-# Standalone HTTPS moderation webhook (ignored if connections.toml sets one).
+# Standalone HTTPS moderation webhook (ignored when connections.toml sets moderation_webhook_url).
 moderation_webhook_enabled = false
 moderation_webhook_url = ""
+# Broadcast legacy punishment actions in-game.
 broadcast_punishments = true
+# Entries per page in /history.
 history_entries_per_page = 8
 
 [command_cooldowns]

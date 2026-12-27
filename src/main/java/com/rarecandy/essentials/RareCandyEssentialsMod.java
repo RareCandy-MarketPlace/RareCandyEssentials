@@ -19,6 +19,8 @@ import com.rarecandy.essentials.listener.ChatAndActivityListener;
 import com.rarecandy.essentials.listener.CrateListener;
 import com.rarecandy.essentials.listener.DiscordBridgeListener;
 import com.rarecandy.essentials.listener.EconomyAndSignListener;
+import com.rarecandy.essentials.listener.GuiSecurityListener;
+import com.rarecandy.essentials.listener.KitListener;
 import com.rarecandy.essentials.listener.ModerationListener;
 import com.rarecandy.essentials.listener.PlayerLifecycleListener;
 import com.rarecandy.essentials.listener.RewardListener;
@@ -74,7 +76,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public class RareCandyEssentialsMod {
 
     public static final String MOD_ID = "rarecandyessentials";
-    public static final String VERSION = "1.2.0-rc.5";
+    public static final String VERSION = "1.2.0-rc.6";
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final AtomicBoolean LISTENERS_REGISTERED = new AtomicBoolean(false);
 
@@ -109,6 +111,7 @@ public class RareCandyEssentialsMod {
         }
         EssentialsConfig.MasterModules master = EssentialsConfig.masterModules();
         NeoForge.EVENT_BUS.register(new PlayerLifecycleListener());
+        NeoForge.EVENT_BUS.register(new GuiSecurityListener());
         if (master.essentialsCore()) {
             NeoForge.EVENT_BUS.register(new ChatAndActivityListener());
             NeoForge.EVENT_BUS.register(new TablistListener());
@@ -118,6 +121,9 @@ public class RareCandyEssentialsMod {
         }
         if (master.moderation()) {
             NeoForge.EVENT_BUS.register(new ModerationListener());
+        }
+        if (master.kits()) {
+            NeoForge.EVENT_BUS.register(new KitListener());
         }
         if (master.rewards()) {
             NeoForge.EVENT_BUS.register(new RewardListener());
@@ -259,5 +265,6 @@ public class RareCandyEssentialsMod {
         RewardService.clearAll();
         CrateService.clearAll();
         DiscordBridgeService.clearAll();
+        com.rarecandy.essentials.ui.gui.GuiSecurityUtil.clearAllWatches();
     }
 }

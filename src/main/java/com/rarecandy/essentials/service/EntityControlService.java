@@ -147,12 +147,22 @@ public final class EntityControlService {
         return false;
     }
 
+    public static boolean wasEntityAdded(boolean alreadyInLevel, boolean addResult, boolean addedToLevelAfter) {
+        return alreadyInLevel || addResult || addedToLevelAfter;
+    }
+
     public static int clampSpawnCount(int requested, int maxAllowed) {
+        if (maxAllowed < 0) {
+            return Math.max(1, requested);
+        }
         int safeMax = Math.max(1, maxAllowed);
         return Math.max(1, Math.min(safeMax, requested));
     }
 
     public static int clampRadius(int requested, int maxAllowed) {
+        if (maxAllowed < 0) {
+            return Math.max(1, requested);
+        }
         int safeMax = Math.max(1, maxAllowed);
         return Math.max(1, Math.min(safeMax, requested));
     }
@@ -247,11 +257,19 @@ public final class EntityControlService {
         BlockPos blockPos = BlockPos.containing(pos);
         for (int i = 0; i < count; i++) {
             Entity entity = type.create(level, null, blockPos, MobSpawnType.COMMAND, true, false);
-            if (entity != null) {
-                entity.moveTo(pos.x, pos.y, pos.z, level.random.nextFloat() * 360.0f, 0.0f);
-                if (level.addFreshEntity(entity)) {
-                    spawned++;
-                }
+            if (entity == null) {
+                continue;
+            }
+            entity.moveTo(pos.x, pos.y, pos.z, level.random.nextFloat() * 360.0f, 0.0f);
+            boolean alreadyInLevel = entity.isAddedToLevel() || level.getEntity(entity.getUUID()) != null;
+            boolean addResult = false;
+            if (!alreadyInLevel) {
+                addResult = level.tryAddFreshEntityWithPassengers(entity);
+            }
+            boolean addedAfter = entity.isAddedToLevel()
+                    || (!entity.isRemoved() && level.getEntity(entity.getUUID()) != null);
+            if (wasEntityAdded(alreadyInLevel, addResult, addedAfter)) {
+                spawned++;
             }
         }
         return spawned;

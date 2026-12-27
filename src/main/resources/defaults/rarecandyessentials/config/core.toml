@@ -44,14 +44,22 @@ type = "SQLITE"
 # Relative to config/rarecandyessentials/.
 sqlite_file = "data/rarecandyessentials.db"
 
-# Master module switches (restart required for Brigadier command tree safety).
-# Setting a master switch to false registers zero commands, listeners, or ticks.
+# Master module switches (RESTART REQUIRED for Brigadier command tree safety).
+# Setting any enable_* master switch to false registers ZERO commands, listeners,
+# or tick hooks for that pillar. Inspect live states via /ess modules.
+# Required Permission: rarecandyessentials.admin (OP 2) for /ess modules.
 [modules]
+# Core Essentials pillar (spawn, info, teleport, homes, warps, chat, mail, afk, utility, world, economy, signs).
 enable_essentials_core = true
+# LiteBans-style moderation pillar (/eban, /mute, /warn, /jail, /vanish, /allow, /dupeip, etc.).
 enable_moderation = true
+# Categorized PlayerKits 2-style kits pillar (/kit, /kits, KitEditorGui).
 enable_kits = true
+# Daily, Weekly, and Monthly Rewards pillar (/rewards, /daily, /weekly, /monthly).
 enable_rewards = true
+# Server-side Crates pillar (/crate, /crates, 7 animations, keys, holograms).
 enable_crates = true
+# Built-in pure JDK 21 Discord bridge pillar (requires connections.toml + config/discord.toml).
 enable_discord = true
 # Core /ess commands (always enabled).
 core = true

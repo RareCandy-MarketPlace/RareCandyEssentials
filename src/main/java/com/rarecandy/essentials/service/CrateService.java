@@ -311,7 +311,7 @@ public final class CrateService {
                 0,
                 "dollars",
                 BigDecimal.ZERO,
-                4,
+                6,
                 List.of(new CrateReward(
                         "starter_emerald",
                         "&a4x Emeralds",
@@ -778,7 +778,9 @@ public final class CrateService {
                 CommandHelper.sendError(player.createCommandSourceStack(), "&cBulk crate opening is disabled.");
                 return false;
             }
-            amount = Math.min(amount, settings.maxBulkOpen());
+            if (settings.maxBulkOpen() > 0) {
+                amount = Math.min(amount, settings.maxBulkOpen());
+            }
         }
 
         boolean useInstant = forceInstant || amount > 1 || crate.animationType() == CrateAnimationType.INSTANT;

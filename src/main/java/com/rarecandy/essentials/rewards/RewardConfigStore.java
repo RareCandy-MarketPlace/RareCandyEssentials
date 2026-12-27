@@ -132,7 +132,7 @@ public final class RewardConfigStore {
     }
 
     public static void setMaxClaimsPerIpForTest(int cap) {
-        maxClaimsPerIp = Math.max(0, cap);
+        maxClaimsPerIp = cap < 0 ? -1 : cap;
     }
 
     public static Path resolveConfigFile(Path configRootDir) {
@@ -181,8 +181,22 @@ public final class RewardConfigStore {
         Path file = resolveTrackFile(configRootDir, track);
         CommentedConfig root = TomlConfigLoader.newOrderedConfig();
         root.set(List.of("config_version"), 1);
-        root.setComment(List.of("config_version"),
-                " RareCandyEssentials " + track.displayName() + " reward tiers (edit via /daily edit " + track.id() + " or directly).");
+        root.setComment(List.of("config_version"), String.join("\n",
+                " =============================================================================",
+                " RareCandyEssentials - " + track.displayName() + " Reward Track",
+                " =============================================================================",
+                " Edit via /daily edit " + track.id() + " OR directly and run /daily reload.",
+                " All 4 Item Formats (RareCandyAPI 1.1.0 ItemCodecHelper):",
+                "   1) Shorthand:         \"minecraft:emerald x2\"",
+                "   2) Named custom ref:  \"@item:<id> x2\" (via /rcapi item save <id>)",
+                "   3) Inline components: \"minecraft:paper[custom_model_data=1005] x1\"",
+                "   4) Lossless SNBT:     '{id:\"minecraft:diamond\",count:2}' (via /rcapi iteminfo)",
+                " Command Placeholders: {player}, {uuid}, {day}, {streak}, {track}",
+                " Crate Key Example: commands = [\"crate key give {player} vote 1 --virtual\"]",
+                " VIP Bypass: rewards.resetbypass | .playtimebypass | .ipbypass | .autoclaim",
+                " Documentation: docs/rewards.md | docs/permissions.md",
+                " ============================================================================="
+        ));
 
         List<RewardTier> sorted = new ArrayList<>(tiers);
         sorted.sort(Comparator.comparingInt(RewardTier::day));
@@ -235,7 +249,8 @@ public final class RewardConfigStore {
         String currency = TomlConfigLoader.getString(cfg, List.of("general", "default_currency"), d.defaultCurrency());
         String sound = TomlConfigLoader.getString(cfg, List.of("general", "default_sound"), d.defaultSound());
         String particle = TomlConfigLoader.getString(cfg, List.of("general", "default_particle"), d.defaultParticle());
-        maxClaimsPerIp = Math.max(0, TomlConfigLoader.getInt(cfg, List.of("general", "max_claims_per_ip"), 0));
+        int rawIpCap = TomlConfigLoader.getInt(cfg, List.of("general", "max_claims_per_ip"), 0);
+        maxClaimsPerIp = rawIpCap < 0 ? -1 : rawIpCap;
         long minPlay = Math.max(0L, TomlConfigLoader.getLong(cfg, List.of("playtime_gate", "min_playtime_minutes"), d.minPlaytimeMinutes()));
         boolean reminderEnabled = TomlConfigLoader.getBool(cfg, List.of("join_reminder", "enabled"), d.joinReminderEnabled());
         int reminderDelay = Math.max(1, Math.min(60, TomlConfigLoader.getInt(cfg, List.of("join_reminder", "delay_seconds"), d.joinReminderDelaySeconds())));

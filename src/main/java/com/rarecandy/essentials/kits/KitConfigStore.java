@@ -60,8 +60,16 @@ public final class KitConfigStore {
     public record LoadedData(
             Settings settings,
             Map<String, KitCategory> categories,
-            Map<String, KitDefinition> kits
+            Map<String, KitDefinition> kits,
+            KitMenuConfig.GuiLayouts guiLayouts
     ) {
+        public LoadedData(
+                Settings settings,
+                Map<String, KitCategory> categories,
+                Map<String, KitDefinition> kits
+        ) {
+            this(settings, categories, kits, KitMenuConfig.GuiLayouts.defaults());
+        }
     }
 
     private KitConfigStore() {
@@ -91,10 +99,11 @@ public final class KitConfigStore {
                 cfgFile,
                 "config/" + KITS_CONFIG_FILE,
                 backupsDir,
-                Set.of("categories")
+                Set.of("categories", "gui.categories")
         );
         Settings settings = readSettings(cfg);
         Map<String, KitCategory> categories = readCategories(cfg);
+        KitMenuConfig.GuiLayouts guiLayouts = KitMenuConfig.readGuiLayouts(cfg);
 
         boolean directoryFreshOrEmpty = isDirectoryEmptyOfToml(kitsDir);
         boolean hasLegacyKits = legacyDbKits != null && !legacyDbKits.isEmpty();
@@ -108,7 +117,7 @@ public final class KitConfigStore {
         }
 
         Map<String, KitDefinition> kits = readAllKitFiles(kitsDir, backupsDir, settings);
-        return new LoadedData(settings, categories, kits);
+        return new LoadedData(settings, categories, kits, guiLayouts);
     }
 
     private static Settings readSettings(CommentedConfig cfg) {
@@ -359,9 +368,14 @@ public final class KitConfigStore {
         Integer iconCmd = readFallbackPositiveInt(cfg, "icon_custom_model_data", "custom_model_data");
         Boolean iconGlint = readFallbackBoolean(cfg, "icon_glint", "glint");
         List<com.rarecandy.rarecandyapi.item.ItemSpec> itemSpecs = KitItemSerializer.readItemSpecs(cfg, "item_specs");
+        Integer previewRows = readFallbackPositiveInt(cfg, "preview_rows", "preview_rows");
+        if (previewRows != null) {
+            previewRows = Math.max(1, Math.min(6, previewRows));
+        }
+        List<KitMenuConfig.DecorationSpec> previewDecorations = KitMenuConfig.readDecorations(cfg, "preview_decorations");
         KitDefinition.KitExtras extras = new KitDefinition.KitExtras(
                 autoArmor, autoOffhand, conditions, oneTimeReq, stateIcons, onClaim, onError, dropOnFull,
-                iconSnbt, iconComponents, iconCmd, iconGlint, itemSpecs
+                iconSnbt, iconComponents, iconCmd, iconGlint, itemSpecs, previewRows, previewDecorations
         );
 
         return new KitDefinition(
@@ -395,13 +409,33 @@ public final class KitConfigStore {
         Path file = resolveKitFile(configRootDir, def.id());
         CommentedConfig cfg = TomlConfigLoader.newOrderedConfig();
         cfg.set(List.of("config_version"), 1);
+        cfg.setComment(List.of("config_version"), String.join("\n",
+                " =============================================================================",
+                " RareCandyEssentials - Kit Definition (" + def.id() + ")",
+                " =============================================================================",
+                " Edit via /kit edit " + def.id() + ", /kit setitems " + def.id() + ", or directly here.",
+                " Reload: /ess reload",
+                " All 4 Item Formats (RareCandyAPI 1.1.0 ItemCodecHelper):",
+                "   1) Shorthand:         \"minecraft:golden_apple x8\"",
+                "   2) Named custom ref:  \"@item:<id> x2\" (via /rcapi item save <id>)",
+                "   3) Inline components: \"minecraft:paper[custom_model_data=1005] x1\"",
+                "   4) Lossless SNBT:     '{id:\"minecraft:emerald\",count:4}' (via /rcapi iteminfo)",
+                " Command Placeholders (commands, on_claim, on_error): {player}, {uuid}, {kit}",
+                " Documentation: docs/kits.md | docs/permissions.md",
+                " ============================================================================="
+        ));
         cfg.set(List.of("display_name"), def.displayName());
+        cfg.setComment(List.of("display_name"), " Display title shown in /kits GUIs (& and <#RRGGBB> colors supported).");
         cfg.set(List.of("category"), def.category());
+        cfg.setComment(List.of("category"), " Category ID defined under [categories.<id>] in config/kits.toml.");
         cfg.set(List.of("icon"), def.icon());
+        cfg.setComment(List.of("icon"), " GUI icon item ID or \"@item:<id>\".");
         cfg.set(List.of("display_order"), def.displayOrder());
         cfg.set(List.of("description"), new ArrayList<>(def.description()));
         cfg.set(List.of("permission"), def.permission());
+        cfg.setComment(List.of("permission"), " LuckPerms claim node (bypass one_time: kit.bypass; cooldown: kit.cooldown.bypass; cost: kit.cost.bypass).");
         cfg.set(List.of("cooldown_seconds"), def.cooldownSeconds());
+        cfg.setComment(List.of("cooldown_seconds"), " Cooldown in seconds (0 = none; 86400 = 24h).");
         cfg.set(List.of("one_time"), def.oneTime());
         cfg.set(List.of("first_join"), def.firstJoin());
         cfg.set(List.of("cost"), def.cost().stripTrailingZeros().toPlainString());
@@ -409,16 +443,20 @@ public final class KitConfigStore {
         cfg.set(List.of("require_inventory_space"), def.requireInventorySpace());
         cfg.set(List.of("drop_overflow_items"), def.dropOverflowItems());
         cfg.set(List.of("items"), new ArrayList<>(def.itemsRaw()));
+        cfg.setComment(List.of("items"), " Shorthand, \"@item:<id> x<count>\", inline bracket components, or lossless 1.21.1 SNBT.");
         cfg.set(List.of("commands"), new ArrayList<>(def.commands()));
+        cfg.setComment(List.of("commands"), " Console commands run on claim (placeholders: {player}, {uuid}, {kit}).");
         cfg.set(List.of("command_descriptions"), new ArrayList<>(def.commandDescriptions()));
         cfg.set(List.of("created_by"), def.createdBy());
         cfg.set(List.of("updated_at_ms"), def.updatedAtMs());
         cfg.set(List.of("auto_armor"), def.autoArmor());
+        cfg.setComment(List.of("auto_armor"), " Equip armor into empty slots (chestplate prioritized over Elytra).");
         cfg.set(List.of("auto_offhand"), def.autoOffhand());
         cfg.set(List.of("drop_on_full_inventory"), def.dropOnFullInventory());
         if (!def.placeholderConditions().isEmpty() || def.oneTimeRequirements()) {
             cfg.set(List.of("requirements", "placeholder_conditions"), new ArrayList<>(def.placeholderConditions()));
             cfg.set(List.of("requirements", "one_time_requirements"), def.oneTimeRequirements());
+            cfg.setComment(List.of("requirements"), " Placeholder conditions using RareCandyPlaceholders (==, !=, >=, <=, >, <).");
         }
         if (!def.stateIcons().isEmpty()) {
             CommentedConfig iconsCfg = TomlConfigLoader.newOrderedConfig();
@@ -426,6 +464,7 @@ public final class KitConfigStore {
                 iconsCfg.set(List.of(entry.getKey()), entry.getValue());
             }
             cfg.set(List.of("display_icons"), iconsCfg);
+            cfg.setComment(List.of("display_icons"), " Keys: available | no_permission | on_cooldown | one_time_claimed | requirements_not_met");
         }
         if (!def.onClaimActions().isEmpty()) {
             cfg.set(List.of("on_claim"), new ArrayList<>(def.onClaimActions()));
@@ -446,6 +485,14 @@ public final class KitConfigStore {
             cfg.set(List.of("icon_glint"), def.iconGlint());
         }
         KitItemSerializer.writeItemSpecs(cfg, "item_specs", def.itemSpecs());
+        if (def.previewRows() != null && def.previewRows() >= 1 && def.previewRows() <= 6) {
+            cfg.set(List.of("preview_rows"), def.previewRows());
+            cfg.setComment(List.of("preview_rows"), " Optional per-kit preview ChestMenu row override (1..6). Remove to use [gui.preview].rows.");
+        }
+        if (!def.previewDecorations().isEmpty()) {
+            KitMenuConfig.writeDecorations(cfg, "preview_decorations", def.previewDecorations());
+            cfg.setComment(List.of("preview_decorations"), " Optional decorative glass/items overriding preview slots.");
+        }
         return TomlConfigLoader.save(file, cfg);
     }
 

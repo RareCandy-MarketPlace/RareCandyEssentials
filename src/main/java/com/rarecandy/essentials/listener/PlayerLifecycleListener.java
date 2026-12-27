@@ -36,6 +36,7 @@ import com.rarecandy.essentials.storage.EssentialsDatabase;
 import com.rarecandy.essentials.storage.SpawnService;
 import com.rarecandy.essentials.storage.StoredLocation;
 import com.rarecandy.essentials.storage.UserRepository;
+import com.rarecandy.essentials.ui.gui.GuiSecurityUtil;
 import com.rarecandy.rarecandyapi.command.CommandHelper;
 import com.rarecandy.rarecandyapi.scheduler.Scheduler;
 import com.rarecandy.rarecandyapi.text.MessageUtil;
@@ -211,6 +212,7 @@ public final class PlayerLifecycleListener {
         StoredLocation logoutLoc = TeleportService.captureLocation(player);
         UserRepository.recordQuit(uuid, logoutLoc, System.currentTimeMillis());
         DiscordBridgeService.relayQuit(player);
+        GuiSecurityUtil.clearPostCloseWatch(uuid);
         HomeService.unloadPlayer(uuid);
         TpaService.cleanupPlayer(uuid);
         TeleportService.cleanupPlayer(uuid);

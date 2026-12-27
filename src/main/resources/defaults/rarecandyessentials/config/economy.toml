@@ -11,18 +11,30 @@
 # =============================================================================
 config_version = 1
 
+# Currency routing, /pay limits, and /baltop caching.
+# Note: Primary vs secondary economy provider selection ("auto" | "neoessentials" | "impactor")
+# is owned by config/rarecandyapi/economy.toml.
+# Player lookup across /bal, /pay, and /eeco uses PlayerLookupService so mistyped
+# names never fabricate phantom accounts.
 [economy]
+# Default currency ID used when economy commands omit a currency argument.
 default_currency = "dollars"
+# Minimum and maximum single /pay transfer amount (decimal string; "-1" = unlimited max_pay).
 min_pay = "1"
 max_pay = "1000000000"
+# Cooldown in seconds between /pay transactions (0 = disabled).
 pay_cooldown_seconds = 3
-# Payments >= this amount ask for confirmation when payconfirmtoggle is on.
+# Payments >= this amount ask for confirmation when /payconfirmtoggle is enabled.
 pay_confirm_threshold = "10000"
+# Allow paying known offline players via /pay (never creates phantom accounts).
 allow_offline_pay = true
 # Cache duration in seconds for async /baltop leaderboard.
 baltop_cache_seconds = 60
+# Entries displayed per /baltop page.
 baltop_entries_per_page = 10
+# Hide accounts with balance <= 0 from /baltop.
 baltop_exclude_zero = true
+# Hide vanished staff from public /baltop output.
 baltop_respect_vanish = true
 
 [command_costs]
@@ -32,21 +44,26 @@ enabled = false
 # Example: heal = "500"
 [command_costs.commands]
 
+# Interactive Essentials signs (requires modules.signs = true in config/core.toml).
 [signs]
-# See docs/signs-and-economy.md for exact 4-line sign syntax for all 16 types.
+# Enabled sign types (docs/signs-and-economy.md documents exact 4-line syntax for all 16).
 enabled_signs = [
   "buy", "sell", "balance", "free", "disposal", "kit", "warp",
   "heal", "repair", "time", "weather", "gamemode", "enchant",
   "mail", "spawnmob", "trade"
 ]
+# Minimum milliseconds between repeated right-clicks on a sign per player.
 use_cooldown_millis = 300
+# Prevent explosions from destroying registered signs and supporting blocks.
 protect_from_explosions = true
 # Require sneaking to break registered signs and their supporting block.
 require_sneak_to_break = true
 
+# /worth, /sell, and /sellgui behavior.
 [worth_and_sell]
 # Skip renamed, enchanted, or custom-component items during /sell and /sellgui.
 sell_protect_custom_items = true
+# Enable the /sellgui visual deposit-and-sell chest menu.
 sell_gui_enabled = true
 
 # Item sell prices ("modid:item_id" = "price"). Edit live with /setworth <hand|item> <price>.

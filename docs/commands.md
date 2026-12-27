@@ -25,7 +25,7 @@ Quick index of commands provided by `RareCandyEssentials` grouped by toggleable 
 
 - `/back`, `/rtp [world]` (`/tpr`), `/settpr <minRadius> <maxRadius>`
 - `/tpa <player>`, `/tpahere <player>`, `/tpaall`, `/tpaccept [player]`, `/tpdeny [player]`, `/tpcancel` (`/tpacancel`), `/tptoggle`, `/tpauto`
-- `/etp` (`/tp` if overridden), `/tpo`, `/tphere`, `/tpohere`, `/tppos <x> <y> <z> [yaw] [pitch] [world]`, `/tpall`, `/tpoff` (`/tpoffline`)
+- `/etp` (`/tp` if overridden), `/tpo`, `/tphere`, `/tpohere` (supports `@s`, `@p`, `@a`, `@r`, `@e[type=player]` selectors), `/tppos <x> <y> <z> [yaw] [pitch] [world]`, `/tpall`, `/tpoff` (`/tpoffline`)
 - `/top`, `/jump` (`/j`), `/thru`, `/ascend` (`/asc`), `/descend` (`/desc`)
 - `/sethome [name]`, `/home [name\|bed]`, `/renamehome <old> <new>`, `/delhome <name>`, `/homes [gui\|list\|player]`
 - `/setwarp <name>`, `/warp <name> [player]`, `/delwarp <name>`, `/warps [gui\|list]`
@@ -51,13 +51,13 @@ Quick index of commands provided by `RareCandyEssentials` grouped by toggleable 
 
 ## Kits (`kits`)
 
-- `/kit [name\|preview <name>]`, `/kits [category\|list]`, `/showkit <name>`
-- Admin: `/kit create|setitems|setcategory|setcooldown|setcost|setonetime|setfirstjoin|seticon|addcmd|clearcmds|edit|delete|give|reset|category`, `/createkit`, `/delkit`
+- `/kit [name|preview <name>]`, `/kits [category|list]`, `/showkit <name>`
+- Admin: `/kit create <id> [--empty] [category]`, `/kit setitems <id>`, `/kit addhand <id>`, `/kit seticon <id> [state]`, `/kit edit [id]`, `/kit setcategory|setcooldown|setcost|setonetime|setfirstjoin|addcmd|clearcmds|delete|give|reset|category`, `/createkit`, `/delkit`
 
 ## Utility, Items, and Workstations (`utility`)
 
-- `/heal`, `/feed`, `/fly`, `/god`, `/speed`, `/walkspeed`, `/flyspeed`, `/egamemode` (`/gms`, `/gmc`, `/gma`, `/gmsp`), `/ext`, `/burn`, `/eexp`, `/rest`, `/nv` (`/nightvision`)
-- `/repair`, `/hat`, `/rename`, `/lore`, `/eenchant`, `/egive`, `/item` (`/i`), `/more`, `/skull` (`/head`), `/condense`, `/book`, `/break`, `/powertool` (`/pt`), `/unlimited`
+- `/heal`, `/feed`, `/fly`, `/god` (all support player selectors on target argument), `/speed`, `/walkspeed`, `/flyspeed`, `/egamemode` (`/gms`, `/gmc`, `/gma`, `/gmsp`), `/ext`, `/burn`, `/eexp`, `/rest`, `/nv` (`/nightvision`)
+- `/repair`, `/hat`, `/rename`, `/lore`, `/eenchant`, `/egive` (`/give` if overridden; supports `@s`/`@p`/`@a`/`@r`/`@e[type=player]`, bracket components, SNBT, and `@item:<id>`), `/item` (`/i`), `/more`, `/skull` (`/head`), `/condense`, `/book`, `/break`, `/powertool` (`/pt`), `/unlimited`
 - `/workbench` (`/wb`, `/craft`), `/anvil`, `/cartography`, `/grindstone`, `/loom`, `/smithingtable`, `/stonecutter`, `/disposal` (`/trash`)
 - `/compass`, `/depth`, `/getpos`, `/recipe`
 
