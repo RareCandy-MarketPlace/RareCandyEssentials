@@ -10,3 +10,4 @@ run-smoke/
 bin/
 ROADMAP.md
 Testing.md
+.github/workflows/
