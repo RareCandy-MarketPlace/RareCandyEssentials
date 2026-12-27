@@ -102,6 +102,14 @@ public final class HomeService {
         });
     }
 
+    public static int getCachedHomeCount(UUID uuid) {
+        if (uuid == null) {
+            return 0;
+        }
+        ConcurrentHashMap<String, StoredLocation> cached = CACHE.get(uuid);
+        return cached != null ? cached.size() : 0;
+    }
+
     public static Map<String, StoredLocation> getHomes(UUID uuid) {
         if (uuid == null) {
             return Map.of();

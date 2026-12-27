@@ -39,10 +39,11 @@ final class SplitTomlConfigs {
         Path backupsDir = TomlConfigLoader.backupsDir(baseDir);
         final EssentialsConfig.RawConfig target = EssentialsConfig.RawConfig.defaults();
 
-        loadFile(baseDir, backupsDir, CORE_FILE, Set.of("modules"), cfg -> readCore(cfg, target), issuesOut);
-        loadFile(baseDir, backupsDir, GAMEPLAY_FILE, Set.of("rtp.centers"), cfg -> readGameplay(cfg, target), issuesOut);
-        loadFile(baseDir, backupsDir, SOCIAL_FILE, Set.of("chat_formatting.group_formats", "command_cooldowns.commands"), cfg -> readSocial(cfg, target), issuesOut);
-        loadFile(baseDir, backupsDir, ECONOMY_FILE, Set.of("command_costs.commands", "worth_prices"), cfg -> readEconomy(cfg, target), issuesOut);
+        loadFile(baseDir, backupsDir, CORE_FILE, Set.of("modules"), true, cfg -> readCore(cfg, target), issuesOut);
+        boolean autoUpgrade = target.automaticConfigurationUpgrade == null || target.automaticConfigurationUpgrade;
+        loadFile(baseDir, backupsDir, GAMEPLAY_FILE, Set.of("rtp.centers"), autoUpgrade, cfg -> readGameplay(cfg, target), issuesOut);
+        loadFile(baseDir, backupsDir, SOCIAL_FILE, Set.of("chat_formatting.group_formats", "command_cooldowns.commands"), autoUpgrade, cfg -> readSocial(cfg, target), issuesOut);
+        loadFile(baseDir, backupsDir, ECONOMY_FILE, Set.of("command_costs.commands", "worth_prices"), autoUpgrade, cfg -> readEconomy(cfg, target), issuesOut);
 
         return target;
     }
@@ -53,6 +54,10 @@ final class SplitTomlConfigs {
         Path file = TomlConfigLoader.configDir(baseDir).resolve(CORE_FILE);
         CommentedConfig cfg = TomlConfigLoader.load(file, "config/" + CORE_FILE, TomlConfigLoader.backupsDir(baseDir), Set.of("modules"));
         cfg.set(List.of("debug"), s.debug());
+        cfg.set(List.of("automatic_configuration_upgrade"), s.automaticConfigurationUpgrade());
+        cfg.set(List.of("libraries", "auto_download_libraries"), s.autoDownloadLibraries());
+        cfg.set(List.of("libraries", "maven_repository"), s.librariesMavenRepository());
+        cfg.set(List.of("libraries", "download_timeout_seconds"), s.librariesDownloadTimeoutSeconds());
         for (Map.Entry<String, Boolean> entry : s.modules().entrySet()) {
             cfg.set(List.of("modules", entry.getKey()), Boolean.TRUE.equals(entry.getValue()));
         }
@@ -111,12 +116,14 @@ final class SplitTomlConfigs {
             Path backupsDir,
             String fileName,
             Set<String> skipMergeSections,
+            boolean autoUpgrade,
             ConfigReader reader,
             List<String> issuesOut
     ) {
         Path file = TomlConfigLoader.configDir(baseDir).resolve(fileName);
         try {
-            CommentedConfig cfg = TomlConfigLoader.load(file, "config/" + fileName, backupsDir, skipMergeSections);
+            CommentedConfig cfg = TomlConfigLoader.load(
+                    file, "config/" + fileName, backupsDir, skipMergeSections, List.of(), autoUpgrade);
             reader.read(cfg);
         } catch (Exception ex) {
             LOGGER.error("[RareCandyEssentials] Failed loading 'config/{}': {}", fileName, ex.getMessage(), ex);
@@ -128,6 +135,10 @@ final class SplitTomlConfigs {
 
     private static void readCore(CommentedConfig cfg, EssentialsConfig.RawConfig t) {
         t.debug = TomlConfigLoader.getBool(cfg, List.of("debug"), t.debug);
+        t.automaticConfigurationUpgrade = TomlConfigLoader.getBool(cfg, List.of("automatic_configuration_upgrade"), t.automaticConfigurationUpgrade);
+        t.autoDownloadLibraries = TomlConfigLoader.getBool(cfg, List.of("libraries", "auto_download_libraries"), t.autoDownloadLibraries);
+        t.librariesMavenRepository = TomlConfigLoader.getString(cfg, List.of("libraries", "maven_repository"), t.librariesMavenRepository);
+        t.librariesDownloadTimeoutSeconds = TomlConfigLoader.getInt(cfg, List.of("libraries", "download_timeout_seconds"), t.librariesDownloadTimeoutSeconds);
         Map<String, Boolean> mods = TomlConfigLoader.getBooleanMap(cfg, List.of("modules"), t.modules);
         Map<String, Boolean> normalized = new LinkedHashMap<>();
         for (Map.Entry<String, Boolean> entry : mods.entrySet()) {

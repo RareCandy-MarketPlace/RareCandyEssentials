@@ -362,6 +362,10 @@ public final class EssentialsConfig {
         public List<String> tablistAutoDisableModIds;
         public String tablistFormat;
         public String tablistAfkTag;
+        public Boolean automaticConfigurationUpgrade;
+        public Boolean autoDownloadLibraries;
+        public String librariesMavenRepository;
+        public Integer librariesDownloadTimeoutSeconds;
 
         public static RawConfig defaults() {
             return fromSnapshot(ConfigSnapshot.defaults());
@@ -534,6 +538,10 @@ public final class EssentialsConfig {
             raw.tablistAutoDisableModIds = new ArrayList<>(s.tablistAutoDisableModIds());
             raw.tablistFormat = s.tablistFormat();
             raw.tablistAfkTag = s.tablistAfkTag();
+            raw.automaticConfigurationUpgrade = s.automaticConfigurationUpgrade();
+            raw.autoDownloadLibraries = s.autoDownloadLibraries();
+            raw.librariesMavenRepository = s.librariesMavenRepository();
+            raw.librariesDownloadTimeoutSeconds = s.librariesDownloadTimeoutSeconds();
             return raw;
         }
     }
@@ -703,7 +711,11 @@ public final class EssentialsConfig {
             boolean enableTablistFormatting,
             List<String> tablistAutoDisableModIds,
             String tablistFormat,
-            String tablistAfkTag
+            String tablistAfkTag,
+            boolean automaticConfigurationUpgrade,
+            boolean autoDownloadLibraries,
+            String librariesMavenRepository,
+            int librariesDownloadTimeoutSeconds
     ) {
         public ConfigSnapshot {
             Map<String, Boolean> normalized = defaultModules();
@@ -813,6 +825,8 @@ public final class EssentialsConfig {
             tablistAutoDisableModIds = normalizeList(tablistAutoDisableModIds, List.of("tab"));
             tablistFormat = nonBlank(tablistFormat, "{rank}&r&f{displayname}{afk_tag}");
             tablistAfkTag = tablistAfkTag == null ? "" : tablistAfkTag;
+            librariesMavenRepository = nonBlank(librariesMavenRepository, "https://repo1.maven.org/maven2");
+            librariesDownloadTimeoutSeconds = Math.max(5, Math.min(120, librariesDownloadTimeoutSeconds));
         }
 
         public static ConfigSnapshot defaults() {
@@ -937,7 +951,11 @@ public final class EssentialsConfig {
                     false,
                     List.of("tab"),
                     "{rank}&r&f{displayname}{afk_tag}",
-                    " &7[AFK]"
+                    " &7[AFK]",
+                    true,
+                    true,
+                    "https://repo1.maven.org/maven2",
+                    30
             );
         }
 
@@ -1111,7 +1129,11 @@ public final class EssentialsConfig {
                     raw.enableTablistFormatting != null ? raw.enableTablistFormatting : d.enableTablistFormatting,
                     raw.tablistAutoDisableModIds != null ? raw.tablistAutoDisableModIds : d.tablistAutoDisableModIds,
                     raw.tablistFormat != null ? raw.tablistFormat : d.tablistFormat,
-                    raw.tablistAfkTag != null ? raw.tablistAfkTag : d.tablistAfkTag
+                    raw.tablistAfkTag != null ? raw.tablistAfkTag : d.tablistAfkTag,
+                    raw.automaticConfigurationUpgrade != null ? raw.automaticConfigurationUpgrade : d.automaticConfigurationUpgrade,
+                    raw.autoDownloadLibraries != null ? raw.autoDownloadLibraries : d.autoDownloadLibraries,
+                    raw.librariesMavenRepository != null ? raw.librariesMavenRepository : d.librariesMavenRepository,
+                    raw.librariesDownloadTimeoutSeconds != null ? raw.librariesDownloadTimeoutSeconds : d.librariesDownloadTimeoutSeconds
             );
         }
 
@@ -1173,7 +1195,8 @@ public final class EssentialsConfig {
                     strictLuckPermsMode, strictLuckPermsOpBypass, overrideVanillaTell, overrideVanillaSay,
                     spawnWarmupSeconds, blockUnsafeSetHome, blockUnsafeHomeTeleport,
                     staffChatTriggerPrefix, sayFormat, relaySayToDiscord,
-                    enableTablistFormatting, tablistAutoDisableModIds, tablistFormat, tablistAfkTag
+                    enableTablistFormatting, tablistAutoDisableModIds, tablistFormat, tablistAfkTag,
+                    automaticConfigurationUpgrade, autoDownloadLibraries, librariesMavenRepository, librariesDownloadTimeoutSeconds
             );
         }
 
@@ -1221,7 +1244,8 @@ public final class EssentialsConfig {
                     strictLuckPermsMode, strictLuckPermsOpBypass, overrideVanillaTell, overrideVanillaSay,
                     spawnWarmupSeconds, blockUnsafeSetHome, blockUnsafeHomeTeleport,
                     staffChatTriggerPrefix, sayFormat, relaySayToDiscord,
-                    enableTablistFormatting, tablistAutoDisableModIds, tablistFormat, tablistAfkTag
+                    enableTablistFormatting, tablistAutoDisableModIds, tablistFormat, tablistAfkTag,
+                    automaticConfigurationUpgrade, autoDownloadLibraries, librariesMavenRepository, librariesDownloadTimeoutSeconds
             );
         }
 
@@ -1273,7 +1297,8 @@ public final class EssentialsConfig {
                     strictLuckPermsMode, strictLuckPermsOpBypass, overrideVanillaTell, overrideVanillaSay,
                     spawnWarmupSeconds, blockUnsafeSetHome, blockUnsafeHomeTeleport,
                     staffChatTriggerPrefix, sayFormat, relaySayToDiscord,
-                    enableTablistFormatting, tablistAutoDisableModIds, tablistFormat, tablistAfkTag
+                    enableTablistFormatting, tablistAutoDisableModIds, tablistFormat, tablistAfkTag,
+                    automaticConfigurationUpgrade, autoDownloadLibraries, librariesMavenRepository, librariesDownloadTimeoutSeconds
             );
         }
 

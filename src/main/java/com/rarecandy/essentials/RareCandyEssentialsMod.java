@@ -13,6 +13,8 @@ import com.rarecandy.essentials.config.WorthConfig;
 import com.rarecandy.essentials.customcmd.CustomCommandConfig;
 import com.rarecandy.essentials.customcmd.CustomCommandService;
 import com.rarecandy.essentials.discord.DiscordBridgeService;
+import com.rarecandy.essentials.libs.MiniMessageRuntimeAdapter;
+import com.rarecandy.essentials.libs.RuntimeLibraryManager;
 import com.rarecandy.essentials.listener.ChatAndActivityListener;
 import com.rarecandy.essentials.listener.DiscordBridgeListener;
 import com.rarecandy.essentials.listener.EconomyAndSignListener;
@@ -114,6 +116,15 @@ public class RareCandyEssentialsMod {
         WorthConfig.load(configRoot);
         DiscordConfig.load(configRoot);
         CustomCommandConfig.load(configRoot);
+        EssentialsConfig.ConfigSnapshot coreCfg = EssentialsConfig.get();
+        if (RuntimeLibraryManager.initialize(
+                configRoot,
+                coreCfg.autoDownloadLibraries(),
+                coreCfg.librariesMavenRepository(),
+                coreCfg.librariesDownloadTimeoutSeconds()
+        )) {
+            MiniMessageRuntimeAdapter.bind(RuntimeLibraryManager.getClassLoader());
+        }
 
         if (!DatabaseManager.isInitialized()) {
             DatabaseManager.initStandalone(configRoot.resolve("rarecandyapi"));
@@ -139,13 +150,15 @@ public class RareCandyEssentialsMod {
     private void onServerStarted(ServerStartedEvent event) {
         TablistService.evaluateState(EssentialsConfig.get());
         LuckPermsTablistBridge.register();
+        EssentialsPlaceholders.registerRareCandyPlaceholders();
         DiscordBridgeService.start();
-        LOGGER.info("[RareCandyEssentials] Started v{} (respectEcoBridge={}, enableRootEcoCommands={}, enableChatFormatting={}, tablist={}, discordActive={}).",
+        LOGGER.info("[RareCandyEssentials] Started v{} (respectEcoBridge={}, enableRootEcoCommands={}, enableChatFormatting={}, tablist={}, libs={}, discordActive={}).",
                 VERSION,
                 EssentialsConfig.get().respectEcoBridge(),
                 EssentialsConfig.get().enableRootEcoCommands(),
                 EssentialsConfig.get().enableChatFormatting(),
                 TablistService.getStatusSummary(),
+                RuntimeLibraryManager.getSummary(),
                 DiscordBridgeService.isBridgeEnabled());
     }
 
@@ -166,11 +179,15 @@ public class RareCandyEssentialsMod {
         PlayerUtilityService.flushAllSync();
         LOGGER.info("[RareCandyEssentials] Flushed {} user record(s) before shutdown.", flushed);
         clearRuntimeCaches();
+        MiniMessageRuntimeAdapter.clear();
+        RuntimeLibraryManager.shutdown();
     }
 
     private void onServerStopped(ServerStoppedEvent event) {
         EssentialsDatabase.resetState();
         clearRuntimeCaches();
+        MiniMessageRuntimeAdapter.clear();
+        RuntimeLibraryManager.shutdown();
     }
 
     private static void clearRuntimeCaches() {

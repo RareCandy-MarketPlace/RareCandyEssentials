@@ -1,5 +1,14 @@
-# Categorized kit system settings. Docs: docs/kits.md
-# Individual kits live in config/rarecandyessentials/kits/<id>.toml.
+# =============================================================================
+# RareCandyEssentials - Categorized Kit System
+# =============================================================================
+# Purpose:
+#   Configures global kit delivery rules and GUI category tabs.
+#   Individual kits live in config/rarecandyessentials/kits/<id>.toml.
+#
+# Reload Behavior:
+#   Run /ess reload after editing this file or any kits/<id>.toml file.
+# Documentation: docs/kits.md
+# =============================================================================
 config_version = 1
 
 [settings]

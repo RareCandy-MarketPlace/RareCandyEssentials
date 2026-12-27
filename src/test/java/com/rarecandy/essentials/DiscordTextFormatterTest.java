@@ -148,8 +148,42 @@ class DiscordTextFormatterTest {
 
         String persisted = Files.readString(file, StandardCharsets.UTF_8);
         assertTrue(persisted.contains("log_discord_chat_to_console = true"));
-        assertTrue(persisted.contains("SECRET_TOKEN_KEEP"));
+        assertFalse(persisted.contains("SECRET_TOKEN_KEEP"));
+        String conn = Files.readString(tempDir.resolve("rarecandyessentials").resolve("connections.toml"), StandardCharsets.UTF_8);
+        assertTrue(conn.contains("SECRET_TOKEN_KEEP"));
         assertTrue(persisted.contains("333444"));
         assertTrue(persisted.contains("555666"));
+    }
+
+    @Test
+    void ensuresCleanSpacingBetweenNameAndNonEmptySuffixWithoutExtraSpaceWhenEmpty() {
+        assertEquals(
+                "Dhan [OG]: hi",
+                DiscordTextFormatter.formatOutboundText("{displayname}{suffix}: {message}", "", "[OG]", "default", "Dhan", "Dhan", "hi")
+        );
+        assertEquals(
+                "Dhan: hi",
+                DiscordTextFormatter.formatOutboundText("{displayname}{suffix}: {message}", "", "", "default", "Dhan", "Dhan", "hi")
+        );
+        assertEquals(
+                "[Owner] Dhan [OG]: hi",
+                DiscordTextFormatter.formatOutboundText("{prefix}{displayname}{suffix}: {message}", "&c[Owner]", "&7[OG]", "owner", "Dhan", "Dhan", "hi")
+        );
+        assertEquals(
+                "Dhan [VIP]",
+                DiscordTextFormatter.formatWebhookUsername("{displayname}{suffix}", "", "&6[VIP]", "vip", "Dhan", "Dhan")
+        );
+        assertEquals(
+                "Dhan",
+                DiscordTextFormatter.formatWebhookUsername("{displayname}{suffix}", "", "", "default", "Dhan", "Dhan")
+        );
+        assertEquals(
+                "Dhan [VIP]",
+                DiscordTextFormatter.formatDiscordNickname("{displayname}{suffix}", "", "&6[VIP]", "vip", "Dhan", "Dhan")
+        );
+        assertEquals(
+                "Dhan",
+                DiscordTextFormatter.formatDiscordNickname("{displayname}{suffix}", "", "", "default", "Dhan", "Dhan")
+        );
     }
 }

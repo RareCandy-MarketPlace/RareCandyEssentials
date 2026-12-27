@@ -7,13 +7,13 @@
 - Minecraft: `1.21.1`
 - NeoForge: `21.1.248`
 - Java: `21`
-- `RareCandyAPI`: `>= 2.2.6` (required; owns shared HikariCP, SQLite, and MySQL drivers)
-- `Pixelmon`: `9.4.4` (required by `RareCandyAPI`)
+- `RareCandyAPI`: `>= 1.0.0` (required; owns shared HikariCP, SQLite, and MySQL drivers)
+- `Pixelmon`: `9.4.4` (optional for `RareCandyAPI`)
 - Optional: `LuckPerms` (permissions/groups), `Impactor` (economy), `RareCandyEcoBridge` (`/eco` bridge)
 
 ## Installation
 
-1. Install `RareCandy API-Neoforge-1.21.1-2.2.6.jar` in your server's `mods/` folder.
+1. Install `RareCandy API-Neoforge-1.21.1-1.0.0.jar` in your server's `mods/` folder.
 2. Install `RareCandyEssentials-NeoForge-1.21.1-1.2.0-rc.4.jar` in `mods/`.
 3. Start the server once to generate the folder-separated TOML layout under `config/rarecandyessentials/`.
 

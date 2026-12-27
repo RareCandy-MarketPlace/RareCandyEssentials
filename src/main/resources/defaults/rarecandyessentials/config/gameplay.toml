@@ -1,5 +1,14 @@
-# RareCandyEssentials teleport, homes, warps, RTP, utilities, and world rules.
-# Full documentation: docs/configuration.md
+# =============================================================================
+# RareCandyEssentials - Teleport, Homes, Warps, RTP, Utility & World Rules
+# =============================================================================
+# Purpose:
+#   Configures warmups, cooldowns, home safety, /back, /rtp, utility limits,
+#   Pixelmon-safe entity controls, world tools, and death/respawn priority.
+#
+# Reload Behavior:
+#   Run /ess reload after editing this file.
+# Documentation: docs/configuration.md
+# =============================================================================
 config_version = 1
 
 [teleport]
@@ -29,11 +38,11 @@ max_jump_distance = 100
 max_thru_distance = 32
 
 [homes_and_warps]
-# Default home limit. Grant more via rarecandyessentials.sethome.multiple.<N>.
+# Default home limit. Scale higher via rarecandyessentials.sethome.multiple.<N>.
 default_max_homes = 3
 # Block /sethome inside lava, hazards, mid-air (>3 blocks), or over open void.
 block_unsafe_sethome = true
-# Cancel /home teleport if saved destination is now unsafe (lava, hazard, or void).
+# Cancel /home teleport if saved destination is now unsafe (lava, hazard, void).
 block_unsafe_home_teleport = true
 # Require rarecandyessentials.warps.<name> for each warp.
 per_warp_permission = false
@@ -51,7 +60,7 @@ first_join_spawn_group = "default"
 save_on_teleport = true
 # Save death location when dying.
 save_on_death = true
-# When true, separates rarecandyessentials.back.onteleport (OP 0) and .ondeath (OP 2).
+# Separates rarecandyessentials.back.onteleport (OP 0) and .ondeath (OP 2).
 split_back_permissions = true
 
 [rtp]

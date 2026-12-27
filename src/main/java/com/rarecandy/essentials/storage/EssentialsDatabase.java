@@ -41,6 +41,7 @@ public final class EssentialsDatabase {
     public static final String SIGNS_TABLE = "rce_signs";
     public static final String DISCORD_LINKS_TABLE = "rce_discord_links";
     public static final String DISCORD_LINK_REWARDS_TABLE = "rce_discord_link_rewards";
+    public static final String DISCORD_PENDING_REWARDS_TABLE = "rce_discord_pending_rewards";
     public static final String USER_CI_CONFIRM_TABLE = "rce_user_ci_confirm";
 
     private static final AtomicBoolean MIGRATIONS_REGISTERED = new AtomicBoolean(false);
@@ -257,6 +258,25 @@ public final class EssentialsDatabase {
             + "claimed_at_ms BIGINT NOT NULL"
             + ");";
 
+    private static final String DDL_DISCORD_PENDING_REWARDS = "CREATE TABLE IF NOT EXISTS " + DISCORD_PENDING_REWARDS_TABLE + " ("
+            + "uuid VARCHAR(36) PRIMARY KEY, "
+            + "discord_id VARCHAR(32) NOT NULL, "
+            + "currency VARCHAR(64), "
+            + "amount VARCHAR(64), "
+            + "kit_name VARCHAR(64), "
+            + "queued_at_ms BIGINT NOT NULL"
+            + ");";
+
+    public record DiscordPendingRewardRow(
+            UUID uuid,
+            String discordId,
+            String currency,
+            String amount,
+            String kitName,
+            long queuedAtMs
+    ) {
+    }
+
     private static final String DDL_USER_CI_CONFIRM = "CREATE TABLE IF NOT EXISTS " + USER_CI_CONFIRM_TABLE + " ("
             + "uuid VARCHAR(36) PRIMARY KEY, "
             + "ci_confirm INT NOT NULL DEFAULT 0, "
@@ -334,6 +354,7 @@ public final class EssentialsDatabase {
             DatabaseManager.registerMigration(MOD_ID, 17, "create_rce_discord_link_rewards", DDL_DISCORD_LINK_REWARDS);
             DatabaseManager.registerMigration(MOD_ID, 18, "create_rce_user_ci_confirm", DDL_USER_CI_CONFIRM);
             DatabaseManager.registerMigration(MOD_ID, 19, "ensure_rce_users_last_location", "SELECT 1;");
+            DatabaseManager.registerMigration(MOD_ID, 20, "create_rce_discord_pending_rewards", DDL_DISCORD_PENDING_REWARDS);
         }
         try {
             boolean applied = DatabaseManager.applyMigrations(MOD_ID);
@@ -2336,6 +2357,125 @@ public final class EssentialsDatabase {
                     uuid, discordId, ex.getMessage());
             return false;
         }
+    }
+
+    public static boolean hasClaimedDiscordRewardByUuidSync(UUID uuid) {
+        if (uuid == null || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String sql = "SELECT 1 FROM " + DISCORD_LINK_REWARDS_TABLE + " WHERE uuid = ? LIMIT 1";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, uuid.toString());
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to check discord reward claim by uuid {}: {}", uuid, ex.getMessage());
+            return true;
+        }
+    }
+
+    public static boolean hasClaimedDiscordRewardByDiscordIdSync(String discordId) {
+        if (discordId == null || discordId.isBlank() || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String sql = "SELECT 1 FROM " + DISCORD_LINK_REWARDS_TABLE + " WHERE discord_id = ? LIMIT 1";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, discordId.trim());
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to check discord reward claim by discordId {}: {}", discordId, ex.getMessage());
+            return true;
+        }
+    }
+
+    public static boolean recordDiscordLinkRewardSync(UUID uuid, String discordId, long claimedAtMs) {
+        if (uuid == null || discordId == null || discordId.isBlank() || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String sql = DatabaseManager.isSQLite()
+                ? "INSERT OR IGNORE INTO " + DISCORD_LINK_REWARDS_TABLE + " (uuid, discord_id, claimed_at_ms) VALUES (?,?,?)"
+                : "INSERT IGNORE INTO " + DISCORD_LINK_REWARDS_TABLE + " (uuid, discord_id, claimed_at_ms) VALUES (?,?,?)";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, uuid.toString());
+            stmt.setString(2, truncate(discordId.trim(), 32));
+            stmt.setLong(3, claimedAtMs);
+            return stmt.executeUpdate() > 0;
+        } catch (SQLException ex) {
+            LOGGER.debug("[RareCandyEssentials] Discord link reward record skipped for {} ({}): {}",
+                    uuid, discordId, ex.getMessage());
+            return false;
+        }
+    }
+
+    public static boolean enqueueDiscordPendingRewardSync(DiscordPendingRewardRow row) {
+        if (row == null || row.uuid() == null || row.discordId() == null || row.discordId().isBlank()
+                || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String sql = DatabaseManager.isSQLite()
+                ? "INSERT INTO " + DISCORD_PENDING_REWARDS_TABLE
+                + " (uuid, discord_id, currency, amount, kit_name, queued_at_ms) VALUES (?,?,?,?,?,?) "
+                + "ON CONFLICT(uuid) DO UPDATE SET discord_id=excluded.discord_id, currency=excluded.currency, "
+                + "amount=excluded.amount, kit_name=excluded.kit_name, queued_at_ms=excluded.queued_at_ms"
+                : "INSERT INTO " + DISCORD_PENDING_REWARDS_TABLE
+                + " (uuid, discord_id, currency, amount, kit_name, queued_at_ms) VALUES (?,?,?,?,?,?) "
+                + "ON DUPLICATE KEY UPDATE discord_id=VALUES(discord_id), currency=VALUES(currency), "
+                + "amount=VALUES(amount), kit_name=VALUES(kit_name), queued_at_ms=VALUES(queued_at_ms)";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, row.uuid().toString());
+            stmt.setString(2, truncate(row.discordId().trim(), 32));
+            stmt.setString(3, truncate(row.currency() != null ? row.currency() : "", 64));
+            stmt.setString(4, truncate(row.amount() != null ? row.amount() : "0", 64));
+            stmt.setString(5, truncate(row.kitName() != null ? row.kitName() : "", 64));
+            stmt.setLong(6, row.queuedAtMs());
+            return stmt.executeUpdate() > 0;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed queuing pending discord reward for {}: {}", row.uuid(), ex.getMessage());
+            return false;
+        }
+    }
+
+    public static Optional<DiscordPendingRewardRow> popDiscordPendingRewardSync(UUID uuid) {
+        if (uuid == null || !DatabaseManager.isAvailable()) {
+            return Optional.empty();
+        }
+        String selectSql = "SELECT uuid, discord_id, currency, amount, kit_name, queued_at_ms FROM "
+                + DISCORD_PENDING_REWARDS_TABLE + " WHERE uuid = ?";
+        String deleteSql = "DELETE FROM " + DISCORD_PENDING_REWARDS_TABLE + " WHERE uuid = ?";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement select = conn.prepareStatement(selectSql)) {
+            select.setString(1, uuid.toString());
+            DiscordPendingRewardRow found = null;
+            try (ResultSet rs = select.executeQuery()) {
+                if (rs.next()) {
+                    found = new DiscordPendingRewardRow(
+                            UUID.fromString(rs.getString("uuid")),
+                            rs.getString("discord_id"),
+                            rs.getString("currency"),
+                            rs.getString("amount"),
+                            rs.getString("kit_name"),
+                            rs.getLong("queued_at_ms")
+                    );
+                }
+            }
+            if (found != null) {
+                try (PreparedStatement del = conn.prepareStatement(deleteSql)) {
+                    del.setString(1, uuid.toString());
+                    del.executeUpdate();
+                }
+                return Optional.of(found);
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed popping pending discord reward for {}: {}", uuid, ex.getMessage());
+        }
+        return Optional.empty();
     }
 
     public static boolean loadCiConfirmSync(UUID uuid) {

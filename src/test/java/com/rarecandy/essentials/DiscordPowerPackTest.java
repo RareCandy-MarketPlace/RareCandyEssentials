@@ -224,7 +224,9 @@ class DiscordPowerPackTest {
         assertTrue(merged.contains("[console_commands.role_permissions]"), "Missing [console_commands.role_permissions] in:\n" + merged);
         assertTrue(merged.contains("global_blocked_commands"), "Missing global_blocked_commands in:\n" + merged);
         assertTrue(merged.contains("allow_chat_commands_in_staff_channel"), "Missing allow_chat_commands_in_staff_channel in:\n" + merged);
-        assertTrue(merged.contains("MTIzNDU2Nzg5.keep.me"), "Missing preserved bot_token in:\n" + merged);
+        assertFalse(merged.contains("MTIzNDU2Nzg5.keep.me"), "Secret token should be migrated out of discord.toml:\n" + merged);
+        String conn = Files.readString(tempDir.resolve("rarecandyessentials").resolve("connections.toml"), StandardCharsets.UTF_8);
+        assertTrue(conn.contains("MTIzNDU2Nzg5.keep.me"), "Missing migrated bot_token in connections.toml:\n" + conn);
     }
 
     @Test
@@ -321,7 +323,9 @@ class DiscordPowerPackTest {
 
         String merged = Files.readString(file, StandardCharsets.UTF_8);
         assertTrue(merged.contains("offline_topic_template = \"Server Offline | Total Joined: {total_joined_server}\""));
-        assertTrue(merged.contains("KEEP_BOT_SECRET"));
+        assertFalse(merged.contains("KEEP_BOT_SECRET"));
+        String conn = Files.readString(tempDir.resolve("rarecandyessentials").resolve("connections.toml"), StandardCharsets.UTF_8);
+        assertTrue(conn.contains("KEEP_BOT_SECRET"));
         assertTrue(merged.contains("777"));
         assertTrue(merged.contains("888"));
     }

@@ -42,6 +42,9 @@ public final class DiscordGatewayClient implements WebSocket.Listener {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Gson GSON = new GsonBuilder().serializeNulls().create();
 
+    public record AttachmentInfo(String fileName, String url, long sizeBytes) {
+    }
+
     public record InboundMessage(
             String channelId,
             String guildId,
@@ -49,7 +52,9 @@ public final class DiscordGatewayClient implements WebSocket.Listener {
             String authorName,
             String content,
             List<String> roleIds,
-            String messageId
+            String messageId,
+            String replyToAuthor,
+            List<AttachmentInfo> attachments
     ) {
         public InboundMessage(
                 String channelId,
@@ -59,7 +64,19 @@ public final class DiscordGatewayClient implements WebSocket.Listener {
                 String content,
                 List<String> roleIds
         ) {
-            this(channelId, guildId, authorId, authorName, content, roleIds, "");
+            this(channelId, guildId, authorId, authorName, content, roleIds, "", "", List.of());
+        }
+
+        public InboundMessage(
+                String channelId,
+                String guildId,
+                String authorId,
+                String authorName,
+                String content,
+                List<String> roleIds,
+                String messageId
+        ) {
+            this(channelId, guildId, authorId, authorName, content, roleIds, messageId, "", List.of());
         }
     }
 
@@ -67,6 +84,15 @@ public final class DiscordGatewayClient implements WebSocket.Listener {
         void onReady(String botUserId, String botTag);
 
         void onMessageCreate(InboundMessage message);
+
+        default void onMessageDelete(String channelId, String messageId) {
+        }
+
+        default void onGuildBanAdd(String guildId, String discordUserId) {
+        }
+
+        default void onGuildBanRemove(String guildId, String discordUserId) {
+        }
     }
 
     private final HttpClient httpClient;
@@ -631,10 +657,74 @@ public final class DiscordGatewayClient implements WebSocket.Listener {
                     }
                 }
             }
+            String replyToAuthor = "";
+            if (d.has("referenced_message") && d.get("referenced_message").isJsonObject()) {
+                JsonObject ref = d.getAsJsonObject("referenced_message");
+                if (ref.has("author") && ref.get("author").isJsonObject()) {
+                    JsonObject refAuthor = ref.getAsJsonObject("author");
+                    replyToAuthor = refAuthor.has("global_name") && !refAuthor.get("global_name").isJsonNull()
+                            ? refAuthor.get("global_name").getAsString()
+                            : (refAuthor.has("username") && !refAuthor.get("username").isJsonNull()
+                            ? refAuthor.get("username").getAsString() : "");
+                }
+            }
+            List<AttachmentInfo> attachments = new ArrayList<>();
+            if (d.has("attachments") && d.get("attachments").isJsonArray()) {
+                for (JsonElement attEl : d.getAsJsonArray("attachments")) {
+                    if (!attEl.isJsonObject()) {
+                        continue;
+                    }
+                    JsonObject att = attEl.getAsJsonObject();
+                    String fname = att.has("filename") && !att.get("filename").isJsonNull()
+                            ? att.get("filename").getAsString() : "attachment";
+                    String url = att.has("url") && !att.get("url").isJsonNull()
+                            ? att.get("url").getAsString() : "";
+                    long size = att.has("size") && !att.get("size").isJsonNull()
+                            ? att.get("size").getAsLong() : 0L;
+                    if (!url.isBlank()) {
+                        attachments.add(new AttachmentInfo(fname, url, size));
+                    }
+                }
+            }
             if (handler != null) {
-                handler.onMessageCreate(new InboundMessage(channelId, guildId, authorId, authorName, content, roleIds, messageId));
+                handler.onMessageCreate(new InboundMessage(
+                        channelId, guildId, authorId, authorName, content, roleIds, messageId, replyToAuthor, attachments));
+            }
+            return;
+        }
+        if ("MESSAGE_DELETE".equals(type)) {
+            String channelId = d.has("channel_id") && !d.get("channel_id").isJsonNull() ? d.get("channel_id").getAsString() : "";
+            String messageId = d.has("id") && !d.get("id").isJsonNull() ? d.get("id").getAsString() : "";
+            if (handler != null && !messageId.isBlank()) {
+                handler.onMessageDelete(channelId, messageId);
+            }
+            return;
+        }
+        if ("GUILD_BAN_ADD".equals(type)) {
+            String guildId = d.has("guild_id") && !d.get("guild_id").isJsonNull() ? d.get("guild_id").getAsString() : "";
+            String userId = extractBanUserId(d);
+            if (handler != null && !userId.isBlank()) {
+                handler.onGuildBanAdd(guildId, userId);
+            }
+            return;
+        }
+        if ("GUILD_BAN_REMOVE".equals(type)) {
+            String guildId = d.has("guild_id") && !d.get("guild_id").isJsonNull() ? d.get("guild_id").getAsString() : "";
+            String userId = extractBanUserId(d);
+            if (handler != null && !userId.isBlank()) {
+                handler.onGuildBanRemove(guildId, userId);
             }
         }
+    }
+
+    private static String extractBanUserId(JsonObject d) {
+        if (d != null && d.has("user") && d.get("user").isJsonObject()) {
+            JsonObject user = d.getAsJsonObject("user");
+            if (user.has("id") && !user.get("id").isJsonNull()) {
+                return user.get("id").getAsString();
+            }
+        }
+        return "";
     }
 
     private void scheduleReconnect(String targetUrl) {

@@ -1,0 +1,41 @@
+# =============================================================================
+# RareCandyEssentials - Sensitive Credentials & Connections (DO NOT SHARE!)
+# =============================================================================
+# SECURITY WARNING:
+#   This file contains private secrets (Discord bot token, webhook URLs, and
+#   optional remote database credentials).
+#   - NEVER paste this file into public Discord channels, GitHub, or pastebins.
+#   - You can safely zip/share config/rarecandyessentials/config/*.toml with
+#     other staff or support because all secrets are isolated in this file.
+#
+# Reload Behavior:
+#   Run /ess discord reload (or /ess reload) after editing Discord fields.
+#   Database credential overrides apply on server restart.
+# =============================================================================
+config_version = 1
+
+[discord]
+# Required Discord Developer Portal setup:
+#   1. Open https://discord.com/developers/applications >> Bot >> Reset Token
+#   2. Enable Privileged Gateway Intents:
+#        - Message Content Intent  (REQUIRED; else close code 4014)
+#        - Server Members Intent   (REQUIRED for role sync, nick sync, mute sync)
+#   3. Keep this token private at all times.
+bot_token = ""
+
+# Optional HTTPS webhooks for player skins and custom usernames in chat.
+# Required Discord bot permission to manage webhooks manually: Manage Webhooks.
+# Leave blank to send normal bot messages into chat_channel_id instead.
+chat_webhook_url = ""
+staff_webhook_url = ""
+moderation_webhook_url = ""
+
+[database]
+# Optional remote database credentials (RareCandyAPI owns the shared HikariCP
+# pool). Leave these blank to inherit RareCandyAPI's SQLite/MySQL configuration.
+host = ""
+port = 3306
+database = ""
+username = ""
+password = ""
+jdbc_params = ""

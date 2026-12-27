@@ -1,5 +1,20 @@
-# Wrap Pixelmon or third-party commands behind LuckPerms nodes, cooldowns, battle guards, and costs. Docs: docs/custom-commands.md
-# Args: "name:player", "name:int(min..max)", "name:word", "name:greedy". Placeholders: {player}, {uuid}, {world}, {x}, {y}, {z}, {arg1}..{argN}, {args}.
+# =============================================================================
+# RareCandyEssentials - Custom Commands & Permission Bridge
+# =============================================================================
+# Purpose:
+#   Wraps Pixelmon or third-party commands behind LuckPerms nodes, cooldowns,
+#   battle guards, and economy costs with strict argument sanitization.
+#
+# Argument Types:
+#   "name:player", "name:int(min..max)", "name:word", "name:greedy"
+# Placeholders:
+#   {player}, {uuid}, {world}, {x}, {y}, {z}, {arg1}..{argN}, {args}
+#
+# Reload Behavior:
+#   Existing command settings reload via /ess reload.
+#   Adding or enabling a brand-new root command name requires a server restart.
+# Documentation: docs/custom-commands.md
+# =============================================================================
 config_version = 1
 
 [settings]

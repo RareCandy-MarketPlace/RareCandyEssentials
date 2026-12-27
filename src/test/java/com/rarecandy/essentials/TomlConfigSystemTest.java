@@ -41,9 +41,11 @@ class TomlConfigSystemTest {
 
         Path modDir = EssentialsConfig.resolveModDir(tempDir);
         try (Stream<Path> rootFiles = Files.list(modDir)) {
-            List<String> loose = rootFiles.filter(Files::isRegularFile).map(p -> p.getFileName().toString()).toList();
-            assertTrue(loose.isEmpty(), "Expected zero loose files at baseDir root, found: " + loose);
+            List<String> loose = rootFiles.filter(Files::isRegularFile).map(p -> p.getFileName().toString()).sorted().toList();
+            assertEquals(List.of("connections.toml"), loose,
+                    "Expected only connections.toml at baseDir root, found: " + loose);
         }
+        verifyTomlFile(modDir.resolve("connections.toml"), "connections.toml");
 
         assertTrue(Files.isDirectory(EssentialsConfig.resolveConfigDir(tempDir)));
         assertTrue(Files.isDirectory(EssentialsConfig.resolveLangDir(tempDir)));
@@ -160,6 +162,12 @@ class TomlConfigSystemTest {
         }
         assertTrue(raw.contains("#"), "Expected concise '#' comments in " + name);
         CommentedConfig parsed = TomlConfigLoader.parseString(raw, name);
-        assertEquals(1, TomlConfigLoader.getInt(parsed, List.of("config_version"), 0), "Expected config_version = 1 in " + name);
+        int expectedVersion = switch (name) {
+            case "discord.toml" -> 3;
+            case "core.toml" -> 2;
+            default -> 1;
+        };
+        assertEquals(expectedVersion, TomlConfigLoader.getInt(parsed, List.of("config_version"), 0),
+                "Expected config_version = " + expectedVersion + " in " + name);
     }
 }

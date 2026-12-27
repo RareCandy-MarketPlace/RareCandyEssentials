@@ -31,11 +31,15 @@ public final class DiscordConsoleAppender extends AbstractAppender {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     private final DiscordRestClient restClient;
+    private final DiscordExceptionDeduplicator deduplicator = new DiscordExceptionDeduplicator();
     private final ConcurrentLinkedQueue<String> queue = new ConcurrentLinkedQueue<>();
     private final AtomicInteger queueSize = new AtomicInteger(0);
     private final ScheduledExecutorService flusher;
     private volatile ScheduledFuture<?> flushTask;
     private volatile boolean attached = false;
+    private volatile String lastMessageId = "";
+    private volatile String lastMessageBody = "";
+    private volatile long lastMessageSentAtMs = 0L;
 
     public DiscordConsoleAppender(DiscordRestClient restClient) {
         super(APPENDER_NAME, null, null, true, Property.EMPTY_ARRAY);
@@ -88,6 +92,10 @@ public final class DiscordConsoleAppender extends AbstractAppender {
         }
         queue.clear();
         queueSize.set(0);
+        deduplicator.clear();
+        lastMessageId = "";
+        lastMessageBody = "";
+        lastMessageSentAtMs = 0L;
     }
 
     public void shutdown() {
@@ -114,15 +122,24 @@ public final class DiscordConsoleAppender extends AbstractAppender {
         if (DiscordSanitizer.matchesAnyFilterPattern(raw, cfg.consoleFilterPatterns())) {
             return;
         }
+        String level = event.getLevel() != null ? event.getLevel().name() : "INFO";
+        DiscordExceptionDeduplicator.Decision dedup = deduplicator.evaluate(
+                level, raw, cfg.consoleDuplicateExceptionMinutes(), event.getTimeMillis());
+        if (!dedup.allow()) {
+            return;
+        }
         String sanitized = DiscordSanitizer.redactSecrets(
                 raw,
                 cfg.botToken(),
                 cfg.chatWebhookUrl(),
+                cfg.staffWebhookUrl(),
                 cfg.moderationWebhookUrl()
         );
         sanitized = sanitized.replace("```", "'''");
+        if (dedup.previouslySuppressed() > 0) {
+            sanitized = sanitized + " (suppressed " + dedup.previouslySuppressed() + " duplicate occurrence(s))";
+        }
         String ts = TIME_FMT.format(Instant.ofEpochMilli(event.getTimeMillis()));
-        String level = event.getLevel() != null ? event.getLevel().name() : "INFO";
         String line = "[" + ts + " " + level + "] " + DiscordSanitizer.truncate(sanitized, 380);
         queue.offer(line);
         while (queueSize.incrementAndGet() > MAX_QUEUE_SIZE) {
@@ -163,9 +180,33 @@ public final class DiscordConsoleAppender extends AbstractAppender {
     }
 
     private void sendCodeBlock(String channelId, String text) {
+        DiscordConfig.DiscordSnapshot cfg = DiscordConfig.get();
         List<String> chunks = DiscordSanitizer.chunkMessage(text, MAX_BATCH_CHARS);
+        long now = System.currentTimeMillis();
         for (String chunk : chunks) {
+            if (cfg.consoleEditLastMessage()
+                    && !lastMessageId.isEmpty()
+                    && (now - lastMessageSentAtMs) <= 30_000L
+                    && (lastMessageBody.length() + chunk.length() + 1) <= MAX_BATCH_CHARS) {
+                String combined = lastMessageBody + "\n" + chunk;
+                if (restClient.editMessage(channelId, lastMessageId, "```text\n" + combined + "\n```", true)) {
+                    lastMessageBody = combined;
+                    continue;
+                }
+            }
+            if (cfg.consoleEditLastMessage()) {
+                String newId = restClient.sendChannelMessageReturningId(channelId, "```text\n" + chunk + "\n```", true);
+                if (!newId.isEmpty()) {
+                    lastMessageId = newId;
+                    lastMessageBody = chunk;
+                    lastMessageSentAtMs = now;
+                    continue;
+                }
+            }
             restClient.sendChannelMessage(channelId, "```text\n" + chunk + "\n```", true);
+            lastMessageId = "";
+            lastMessageBody = "";
+            lastMessageSentAtMs = 0L;
         }
     }
 }

@@ -2,6 +2,15 @@
 
 All notable changes to `RareCandyEssentials` are documented here.
 
+## 1.2.0-rc.4 - Ascension-Grade Configs, Isolated Runtime Libraries & Discord Bridge Polish
+
+- Added `com.rarecandy.essentials.libs.RuntimeLibraryManager`, `LibraryArtifact`, and `MiniMessageRuntimeAdapter` managing 7 pinned, SHA-256-verified pure-Java Kyori Adventure `4.17.0` JARs (`648,026` bytes total) under `config/rarecandyessentials/libraries/` with a `libraries.toml` manifest, offline cache reuse, tamper deletion/rejection, forbidden-artifact guard (blocking HikariCP, sqlite-jdbc, mysql-connector-j, SLF4J, Gson, Guava, NightConfig, and kotlin-stdlib), and clean `URLClassLoader.close()` on shutdown.
+- Isolated secrets into `config/rarecandyessentials/connections.toml` (`bot_token`, `chat_webhook_url`, `staff_webhook_url`, `moderation_webhook_url`, optional remote DB credentials) with automatic backup-first migration from legacy `config/discord.toml` (`config_version = 3`).
+- Upgraded all 7 bundled TOML templates under `config/` (`core.toml` `config_version = 2`, `discord.toml` `config_version = 3`, plus `connections.toml` and `libraries/libraries.toml`) with DiscordSRV Ascension-grade ASCII `#` documentation blocks covering exact Discord bot permissions, Privileged Intents, placeholders, and reload behavior.
+- Added `automatic_configuration_upgrade = true` and `[libraries]` (`auto_download_libraries`, `maven_repository`, `download_timeout_seconds`) in `core.toml` with backup-first upgrades in `TomlConfigLoader`.
+- Added DiscordSRV Ascension features: multi-fallback `[avatar_provider]` (online UUID v4 -> offline username -> default URL), distinct gold first-join / green join / red leave embeds, `ignore_if_left_within_ms = 250` cancellation window, `send_fake_join_leave_on_vanish = true`, `send_for_vanished_players = false`, reply tags, clickable HTTPS attachment badges, `delay_millis` delete-cancellation window, regex `content_filters`, `grant_type = "once_per_both"` + `needs_online` reward queue (`rce_discord_pending_rewards` migration `v20`), `online_role_id` with vanish guard, `[linking_pestering]`, `[punishment_sync.mute_sync]` (28-day Discord Timeout vs `muted_role_id` fallback), `[punishment_sync.ban_sync]` (`mc_to_discord` / `discord_to_mc` / `bidirectional`), `[channel_updater]` multi-channel text topics & voice names (`>= 600`s with HTTP 429 backoff), and console duplicate-exception suppression (`filter_duplicate_exceptions_minutes = 5`) plus message edit batching.
+- Added `docs/libraries.md`, updated `docs/configuration.md` and `docs/discord-setup.md`, and added `RuntimeLibraryManagerTest` and `DiscordAscensionFeaturesTest`.
+
 ## 1.2.0-rc.4 - Batch 2 Categorized Kits & Custom Commands Pixelmon Bridge
 
 - Added PlayerKits 2-style categorized kit system (`config/kits.toml` + `kits/<id>.toml`) with 4 default categories (`starter`, `rank`, `gym`, `event`) and 3 starter example kits (`starter.toml`, `rank_vip.toml`, `gym_badge_1.toml`) seeded only when `kits/` is empty and no legacy database kits exist.

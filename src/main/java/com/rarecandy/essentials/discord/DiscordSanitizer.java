@@ -36,7 +36,7 @@ public final class DiscordSanitizer {
 
     public static String describeCloseCode(int closeCode) {
         return switch (closeCode) {
-            case CLOSE_AUTH_FAILED -> "4004 Authentication failed: verify botToken in discord.json.";
+            case CLOSE_AUTH_FAILED -> "4004 Authentication failed: verify bot_token in connections.toml.";
             case CLOSE_INVALID_SHARD -> "4010 Invalid shard configuration.";
             case CLOSE_INVALID_INTENTS -> "4013 Invalid gateway intents requested.";
             case CLOSE_DISALLOWED_INTENTS -> "4014 Disallowed intents: enable Message Content Intent in Discord Developer Portal.";

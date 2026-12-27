@@ -1,11 +1,43 @@
-# RareCandyEssentials core modules, database, coexistence, and GUI defaults.
-# Full documentation: docs/configuration.md
-config_version = 1
+# =============================================================================
+# RareCandyEssentials - Core Modules, Runtime Libraries & Coexistence
+# =============================================================================
+# Purpose:
+#   Controls module toggles, automatic config upgrades, isolated runtime
+#   library downloads, LuckPerms strict mode, coexistence overrides, and GUIs.
+#
+# Reload Behavior:
+#   - Most flags apply via /ess reload.
+#   - [modules], [database], and [libraries] require a full server restart.
+#
+# Secrets Note:
+#   Sensitive credentials live in config/rarecandyessentials/connections.toml.
+# Documentation: docs/configuration.md | docs/libraries.md
+# =============================================================================
+config_version = 2
 
 # Enable verbose troubleshooting logs in logs/latest.log.
 debug = false
 
-# Shared HikariCP pool is owned by RareCandyAPI (MySQL overrides live there).
+# Automatically back up modified TOML files to backups/, merge new defaults
+# with their "#" comments, and prune explicitly deprecated legacy keys.
+# Set false only if you manage config diffs externally in Git.
+automatic_configuration_upgrade = true
+
+# Runtime library downloader for isolated optional JARs (MiniMessage).
+# NEVER downloads HikariCP, sqlite-jdbc, mysql-connector-j (RareCandyAPI),
+# or Gson, Guava, NightConfig, SLF4J, or kotlin-stdlib (NeoForge).
+# Requires restart to apply changes.
+[libraries]
+# Download missing pinned SHA-256-verified JARs into libraries/.
+# Set false on air-gapped servers and pre-populate libraries/ manually.
+auto_download_libraries = true
+# Base Maven repository URL (default: Maven Central).
+maven_repository = "https://repo1.maven.org/maven2"
+# Per-JAR connect and request timeout in seconds (clamped 5..120).
+download_timeout_seconds = 30
+
+# Shared HikariCP pool is owned by RareCandyAPI (remote credential overrides
+# live in config/rarecandyessentials/connections.toml).
 [database]
 # Backend hint: SQLITE or MYSQL.
 type = "SQLITE"
@@ -44,14 +76,14 @@ world = true
 economy = true
 # All 16 interactive Essentials signs including [Buy], [Sell], and [Trade].
 signs = true
-# Built-in Discord bot bridge. Configure config/discord.toml before enabling.
+# Built-in Discord bot bridge. Configure connections.toml + config/discord.toml.
 discord = false
 
 # Strict permission behavior when LuckPerms is installed.
 [permissions]
-# When true and LuckPerms is loaded, UNDEFINED nodes deny non-OP players by default.
+# When true and LuckPerms is loaded, UNDEFINED nodes deny non-OP players.
 strict_luckperms_mode = true
-# Keeps console and server OPs able to run commands without explicit LuckPerms grants.
+# Keeps console and server OPs able to run commands without explicit LP grants.
 strict_luckperms_op_bypass = true
 
 # Keep overrides false to protect command blocks and vanilla selectors (@p).

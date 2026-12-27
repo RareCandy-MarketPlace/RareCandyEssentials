@@ -1,5 +1,14 @@
-# RareCandyEssentials economy, command costs, signs, and item worth prices.
-# Full documentation and sign examples: docs/signs-and-economy.md
+# =============================================================================
+# RareCandyEssentials - Economy, Command Costs, Signs & Worth Prices
+# =============================================================================
+# Purpose:
+#   Configures player /pay limits, /baltop caching, per-command costs,
+#   all 16 interactive Essentials signs, and /sell / /worth pricing.
+#
+# Reload Behavior:
+#   Run /ess reload after editing this file. /setworth edits [worth_prices] live.
+# Documentation: docs/signs-and-economy.md
+# =============================================================================
 config_version = 1
 
 [economy]

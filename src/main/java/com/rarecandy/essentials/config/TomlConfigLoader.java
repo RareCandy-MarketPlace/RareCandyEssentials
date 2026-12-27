@@ -85,6 +85,27 @@ public final class TomlConfigLoader {
             Path backupsDir,
             Set<String> skipMergeSections
     ) {
+        return load(targetFile, relativeResourcePath, backupsDir, skipMergeSections, List.of());
+    }
+
+    public static CommentedConfig load(
+            Path targetFile,
+            String relativeResourcePath,
+            Path backupsDir,
+            Set<String> skipMergeSections,
+            List<String> deprecatedPaths
+    ) {
+        return load(targetFile, relativeResourcePath, backupsDir, skipMergeSections, deprecatedPaths, true);
+    }
+
+    public static CommentedConfig load(
+            Path targetFile,
+            String relativeResourcePath,
+            Path backupsDir,
+            Set<String> skipMergeSections,
+            List<String> deprecatedPaths,
+            boolean automaticUpgrade
+    ) {
         String resourceText = readDefaultResource(relativeResourcePath);
         CommentedConfig defaults = parseString(resourceText, relativeResourcePath + " (bundled default)");
 
@@ -107,12 +128,35 @@ public final class TomlConfigLoader {
                 return defaults;
             }
             CommentedConfig loaded = parseString(userText, targetFile.toString());
-            boolean changed = mergeMissingDefaults(loaded, defaults, new ArrayList<>(), skipMergeSections);
-            if (changed) {
-                save(targetFile, loaded);
-                LOGGER.info("[RareCandyEssentials] Merged new default keys into '{}'.", targetFile.getFileName());
+            if (!automaticUpgrade) {
+                return loaded;
             }
-            return loaded;
+            List<String> prunedKeys = findPresentPaths(loaded, deprecatedPaths);
+            boolean needsMigration = !prunedKeys.isEmpty();
+            CommentedConfig working = needsMigration ? loaded : parseString(userText, targetFile.toString());
+            boolean changed = mergeMissingDefaults(working, defaults, new ArrayList<>(), skipMergeSections);
+            int targetVersion = getInt(defaults, List.of("config_version"), 1);
+            int currentVersion = getInt(working, List.of("config_version"), 0);
+            boolean versionChanged = currentVersion < targetVersion;
+            if (needsMigration || changed || versionChanged) {
+                Path backupPath = backupMigrationCopy(targetFile, backupsDir);
+                if (needsMigration) {
+                    for (String dotted : prunedKeys) {
+                        removeDottedPath(working, dotted);
+                    }
+                    LOGGER.info("[RareCandyEssentials] Pruned deprecated key(s) {} from '{}' (backup: '{}').",
+                            prunedKeys, targetFile.getFileName(), backupPath);
+                }
+                if (versionChanged) {
+                    working.set(List.of("config_version"), targetVersion);
+                }
+                save(targetFile, working);
+                if (changed) {
+                    LOGGER.info("[RareCandyEssentials] Merged new default keys into '{}' (backup: '{}').",
+                            targetFile.getFileName(), backupPath);
+                }
+            }
+            return working;
         } catch (Exception ex) {
             LOGGER.error("[RareCandyEssentials] Failed to parse TOML config '{}': {}. Backing up to '{}' and restoring default template.",
                     targetFile, ex.getMessage(), backupsDir);
@@ -120,6 +164,49 @@ public final class TomlConfigLoader {
             restoreTemplate(targetFile, resourceText, defaults);
             return defaults;
         }
+    }
+
+    public static Path backupMigrationCopy(Path file, Path backupsDir) {
+        if (file == null || !Files.exists(file)) {
+            return null;
+        }
+        Path targetDir = backupsDir != null ? backupsDir : file.getParent();
+        String backupName = file.getFileName().toString() + ".pre-migration-" + System.currentTimeMillis() + ".bak";
+        try {
+            if (targetDir != null) {
+                Files.createDirectories(targetDir);
+            }
+            Path backupPath = targetDir != null ? targetDir.resolve(backupName) : file.resolveSibling(backupName);
+            return Files.copy(file, backupPath, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException ex) {
+            LOGGER.warn("[RareCandyEssentials] Failed to create migration backup for '{}': {}", file, ex.getMessage());
+            return null;
+        }
+    }
+
+    private static List<String> findPresentPaths(CommentedConfig cfg, List<String> deprecatedPaths) {
+        List<String> present = new ArrayList<>();
+        if (cfg == null || deprecatedPaths == null || deprecatedPaths.isEmpty()) {
+            return present;
+        }
+        for (String dotted : deprecatedPaths) {
+            if (dotted == null || dotted.isBlank()) {
+                continue;
+            }
+            List<String> path = List.of(dotted.split("\\."));
+            if (cfg.contains(path)) {
+                present.add(dotted);
+            }
+        }
+        return present;
+    }
+
+    private static void removeDottedPath(CommentedConfig cfg, String dotted) {
+        if (cfg == null || dotted == null || dotted.isBlank()) {
+            return;
+        }
+        List<String> path = List.of(dotted.split("\\."));
+        cfg.remove(path);
     }
 
     public static boolean save(Path targetFile, CommentedConfig config) {

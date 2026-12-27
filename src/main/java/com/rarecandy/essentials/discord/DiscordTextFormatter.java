@@ -22,6 +22,7 @@ public final class DiscordTextFormatter {
     private static final Pattern FORBIDDEN_WEBHOOK_DISCORD = Pattern.compile("(?i)discord");
     private static final Pattern FORBIDDEN_WEBHOOK_CLYDE = Pattern.compile("(?i)clyde");
     private static final Pattern TOKEN_BEFORE_NAME = Pattern.compile("(\\{(?:rank|prefix|suffix)\\})(\\{(?:displayname|player)\\})");
+    private static final Pattern NAME_BEFORE_SUFFIX = Pattern.compile("(\\{(?:displayname|player)\\})(\\{suffix\\})");
 
     private DiscordTextFormatter() {
     }
@@ -63,7 +64,7 @@ public final class DiscordTextFormatter {
         }
         String safeMessage = message != null ? message.trim() : "";
 
-        String spaced = ensureSpaceBeforeName(tpl, safeRank, safePrefix, safeSuffix);
+        String spaced = ensureTokenSpacing(tpl, safeRank, safePrefix, safeSuffix);
         String rendered = spaced
                 .replace("{rank}", safeRank)
                 .replace("{prefix}", safePrefix)
@@ -100,7 +101,7 @@ public final class DiscordTextFormatter {
             safeDisplay = stripMinecraftFormatting(player);
         }
 
-        String spaced = ensureSpaceBeforeName(tpl, safeRank, safePrefix, safeSuffix);
+        String spaced = ensureTokenSpacing(tpl, safeRank, safePrefix, safeSuffix);
         String rendered = spaced
                 .replace("{rank}", safeRank)
                 .replace("{prefix}", safePrefix)
@@ -137,7 +138,7 @@ public final class DiscordTextFormatter {
             safeDisplay = safePlayer;
         }
 
-        String spaced = ensureSpaceBeforeName(tpl, safeRank, safePrefix, safeSuffix);
+        String spaced = ensureTokenSpacing(tpl, safeRank, safePrefix, safeSuffix);
         String rendered = spaced
                 .replace("{rank}", safeRank)
                 .replace("{prefix}", safePrefix)
@@ -153,12 +154,12 @@ public final class DiscordTextFormatter {
         return clamp(rendered, MAX_GUILD_NICKNAME_LENGTH);
     }
 
-    private static String ensureSpaceBeforeName(String tpl, String rank, String prefix, String suffix) {
-        Matcher matcher = TOKEN_BEFORE_NAME.matcher(tpl);
+    private static String ensureTokenSpacing(String tpl, String rank, String prefix, String suffix) {
+        Matcher beforeMatcher = TOKEN_BEFORE_NAME.matcher(tpl);
         StringBuffer sb = new StringBuffer();
-        while (matcher.find()) {
-            String token = matcher.group(1);
-            String nameToken = matcher.group(2);
+        while (beforeMatcher.find()) {
+            String token = beforeMatcher.group(1);
+            String nameToken = beforeMatcher.group(2);
             String value = switch (token) {
                 case "{rank}" -> rank;
                 case "{prefix}" -> prefix;
@@ -168,10 +169,22 @@ public final class DiscordTextFormatter {
             String replacement = (!value.isEmpty() && !Character.isWhitespace(value.charAt(value.length() - 1)))
                     ? token + " " + nameToken
                     : token + nameToken;
-            matcher.appendReplacement(sb, Matcher.quoteReplacement(replacement));
+            beforeMatcher.appendReplacement(sb, Matcher.quoteReplacement(replacement));
         }
-        matcher.appendTail(sb);
-        return sb.toString();
+        beforeMatcher.appendTail(sb);
+
+        Matcher afterMatcher = NAME_BEFORE_SUFFIX.matcher(sb.toString());
+        StringBuffer result = new StringBuffer();
+        while (afterMatcher.find()) {
+            String nameToken = afterMatcher.group(1);
+            String suffixToken = afterMatcher.group(2);
+            String replacement = (!suffix.isEmpty() && !Character.isWhitespace(suffix.charAt(0)))
+                    ? nameToken + " " + suffixToken
+                    : nameToken + suffixToken;
+            afterMatcher.appendReplacement(result, Matcher.quoteReplacement(replacement));
+        }
+        afterMatcher.appendTail(result);
+        return result.toString();
     }
 
     private static String cleanPartWithTrailingSpace(String raw) {

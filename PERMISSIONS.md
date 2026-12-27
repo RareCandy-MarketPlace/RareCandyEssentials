@@ -1,6 +1,6 @@
 # RareCandyEssentials Permissions Guide
 
-Complete permission reference and LuckPerms NeoForge setup guide for `RareCandyEssentials` (`1.2.0-rc.1`) backed by `RareCandyAPI` (`2.2.6`).
+Complete permission reference and LuckPerms NeoForge setup guide for `RareCandyEssentials` (`1.2.0-rc.1`) backed by `RareCandyAPI` (`1.0.0`).
 
 ## How Permission Resolution Works
 

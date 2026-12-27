@@ -15,8 +15,10 @@ import com.rarecandy.essentials.customcmd.CustomCommandConfig;
 import com.rarecandy.essentials.customcmd.CustomCommandService;
 import com.rarecandy.essentials.discord.DiscordBridgeService;
 import com.rarecandy.essentials.discord.DiscordRestClient;
+import com.rarecandy.essentials.libs.RuntimeLibraryManager;
 import com.rarecandy.essentials.migration.FtbEssentialsImporter;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
+import com.rarecandy.essentials.placeholder.EssentialsPlaceholders;
 import com.rarecandy.essentials.service.DiagnosticsDumpService;
 import com.rarecandy.essentials.service.EssentialsSignService;
 import com.rarecandy.essentials.service.JailService;
@@ -31,6 +33,7 @@ import com.rarecandy.essentials.storage.UserRepository;
 import com.rarecandy.rarecandyapi.bridge.OptionalMods;
 import com.rarecandy.rarecandyapi.command.CommandHelper;
 import com.rarecandy.rarecandyapi.database.DatabaseManager;
+import com.rarecandy.rarecandyapi.economy.EconomyHelper;
 import com.rarecandy.rarecandyapi.scheduler.Scheduler;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -146,6 +149,10 @@ public final class EssentialsAdminCommand {
         CommandHelper.sendSuccess(source, locale.infoHeader());
         CommandHelper.sendSuccess(source, "&7Version: &f" + RareCandyEssentialsMod.VERSION);
         CommandHelper.sendSuccess(source, "&7RareCandyAPI: &f" + apiVersion);
+        CommandHelper.sendSuccess(source, "&7Economy Provider: &f" + resolveEconomyProviderId());
+        CommandHelper.sendSuccess(source, "&7Placeholders: &f" + EssentialsPlaceholders.getTotalRegisteredCount()
+                + " &7(ess=" + EssentialsPlaceholders.getEssKeyCount()
+                + ", rc=" + EssentialsPlaceholders.getRcRegisteredCount() + ")");
         CommandHelper.sendSuccess(source, "&7Database: &f" + dbState);
         CommandHelper.sendSuccess(source, "&7Loaded Users: &f" + UserRepository.getLoadedCount());
         CommandHelper.sendSuccess(source, "&7Loaded Spawns: &f" + SpawnService.size());
@@ -164,6 +171,7 @@ public final class EssentialsAdminCommand {
         CommandHelper.sendSuccess(source, "&7Active Modules: &f" + String.join(", ", enabledModules));
         CommandHelper.sendSuccess(source, "&7Integrations: &f" + integrations);
         CommandHelper.sendSuccess(source, "&7Tablist: &f" + TablistService.getStatusSummary());
+        CommandHelper.sendSuccess(source, "&7Runtime Libraries: &f" + RuntimeLibraryManager.getSummary());
         CommandHelper.sendSuccess(source, "&7EcoBridge Coexistence: &frespectEcoBridge=" + config.respectEcoBridge()
                 + ", enableRootEcoCommands=" + config.enableRootEcoCommands());
         CommandHelper.sendSuccess(source, "&7Debug: &f" + (config.debug() ? "on" : "off"));
@@ -444,6 +452,16 @@ public final class EssentialsAdminCommand {
         } catch (Exception ex) {
             LOGGER.warn("[RareCandyEssentials] Could not resolve version for mod '{}': {}", modId, ex.getMessage());
             return "unknown";
+        }
+    }
+
+    private static String resolveEconomyProviderId() {
+        try {
+            String provider = EconomyHelper.getActivePrimaryProviderId();
+            return (provider == null || provider.isBlank()) ? "none" : provider;
+        } catch (Throwable ex) {
+            LOGGER.debug("[RareCandyEssentials] Could not resolve EconomyHelper primary provider ID: {}", ex.getMessage());
+            return "unavailable";
         }
     }
 

@@ -7,12 +7,12 @@ Server-side EssentialsX-parity core utility mod for the RareCandy Mod Suite.
 - Minecraft: `1.21.1`
 - NeoForge: `21.1.248`
 - Java: `21`
-- RareCandyAPI: `>= 2.2.6` (required)
-- Pixelmon: `9.4.4` (required by `RareCandyAPI` runtime classpath)
+- RareCandyAPI: `>= 1.0.0` (required)
+- Pixelmon: `9.4.4` (optional for `RareCandyAPI` runtime classpath)
 
 ## Installation & Zero-JarJar Architecture
 
-1. Install `RareCandy API-Neoforge-1.21.1-2.2.6.jar` (owns shared `HikariCP`, `sqlite-jdbc`, and `mysql-connector-j`; zero `org.slf4j` embeds).
+1. Install `RareCandy API-Neoforge-1.21.1-1.0.0.jar` (owns shared `HikariCP`, `sqlite-jdbc`, and `mysql-connector-j`; zero `org.slf4j` embeds).
 2. Drop `RareCandyEssentials-NeoForge-1.21.1-1.2.0-rc.4.jar` into `mods/`.
 3. `RareCandyEssentials` contains zero embedded `META-INF/jarjar/` dependencies and uses NeoForge's built-in NightConfig TOML parser.
 4. Configure database backend (SQLite default or MySQL) via `RareCandyAPI`.

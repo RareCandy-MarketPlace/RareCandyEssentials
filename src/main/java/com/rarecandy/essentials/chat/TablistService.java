@@ -5,6 +5,7 @@ import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.service.AfkService;
 import com.rarecandy.essentials.service.NicknameService;
 import com.rarecandy.rarecandyapi.permission.PermissionHelper;
+import com.rarecandy.rarecandyapi.placeholder.RareCandyPlaceholders;
 import com.rarecandy.rarecandyapi.util.ColorUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -120,6 +121,7 @@ public final class TablistService {
                 isAfk,
                 config.tablistAfkTag()
         );
+        formatted = RareCandyPlaceholders.parse(player, formatted);
         return ColorUtils.format(formatted, player);
     }
 

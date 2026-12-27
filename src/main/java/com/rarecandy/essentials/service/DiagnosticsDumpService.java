@@ -1,17 +1,23 @@
 package com.rarecandy.essentials.service;
 
 import com.rarecandy.essentials.chat.TablistService;
+import com.rarecandy.essentials.config.ConnectionsConfig;
 import com.rarecandy.essentials.config.DiscordConfig;
 import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.discord.DiscordBridgeService;
 import com.rarecandy.essentials.discord.DiscordSanitizer;
+import com.rarecandy.essentials.libs.RuntimeLibraryManager;
+import com.rarecandy.essentials.placeholder.EssentialsPlaceholders;
 import com.rarecandy.essentials.storage.EssentialsDatabase;
 import com.rarecandy.essentials.storage.SpawnService;
 import com.rarecandy.essentials.storage.UserRepository;
 import com.rarecandy.rarecandyapi.bridge.OptionalMods;
+import com.rarecandy.rarecandyapi.economy.EconomyHelper;
 import com.rarecandy.rarecandyapi.util.TimeUtil;
 import net.minecraft.server.MinecraftServer;
 import net.neoforged.fml.ModList;
+import org.slf4j.Logger;
+import com.mojang.logging.LogUtils;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -25,6 +31,7 @@ import java.util.Map;
 
 public final class DiagnosticsDumpService {
 
+    private static final Logger LOGGER = LogUtils.getLogger();
     private static final DateTimeFormatter FILE_TS = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").withZone(ZoneOffset.UTC);
 
     private DiagnosticsDumpService() {
@@ -35,12 +42,15 @@ public final class DiagnosticsDumpService {
             return "";
         }
         DiscordConfig.DiscordSnapshot discord = DiscordConfig.get();
+        ConnectionsConfig.ConnectionsSnapshot conn = ConnectionsConfig.get();
         EssentialsConfig.ConfigSnapshot main = EssentialsConfig.get();
         String out = DiscordSanitizer.redactSecrets(
                 rawText,
                 discord.botToken(),
                 discord.chatWebhookUrl(),
+                discord.staffWebhookUrl(),
                 discord.moderationWebhookUrl(),
+                conn.dbPassword(),
                 main.moderationWebhookUrl()
         );
         return out.replaceAll("(?i)(password|passwd|secret|token|bot_token)\\s*[=:]\\s*\\S+", "$1=[REDACTED]");
@@ -81,6 +91,11 @@ public final class DiagnosticsDumpService {
                 .append(" ecobridge=").append(OptionalMods.isEcoBridgePresent())
                 .append(" pixelmon=").append(OptionalMods.isPixelmonPresent()).append('\n');
         sb.append("Tablist: ").append(TablistService.getStatusSummary()).append('\n');
+        sb.append("Runtime Libraries: ").append(RuntimeLibraryManager.getSummary()).append('\n');
+        sb.append("Economy Provider: ").append(resolveEconomyProviderId()).append('\n');
+        sb.append("Placeholders: ").append(EssentialsPlaceholders.getTotalRegisteredCount())
+                .append(" (ess=").append(EssentialsPlaceholders.getEssKeyCount())
+                .append(", rc=").append(EssentialsPlaceholders.getRcRegisteredCount()).append(")\n");
         sb.append("Counts: users=").append(UserRepository.getLoadedCount())
                 .append(" spawns=").append(SpawnService.size())
                 .append(" warps=").append(WarpService.size())
@@ -95,9 +110,11 @@ public final class DiagnosticsDumpService {
                 .append(" consoleAttached=").append(ds.consoleAttached()).append('\n');
         sb.append("Discord Diagnostic: ").append(ds.lastDiagnostic()).append('\n');
         sb.append("Discord NickSync=").append(discord.syncDiscordNicknames())
-                .append(" BanSync=").append(discord.syncBansToDiscord())
+                .append(" BanSync=").append(discord.isBanSyncMcToDiscord())
+                .append(" MuteSync=").append(discord.muteSyncEnabled())
                 .append(" LinkToJoin=").append(discord.requireLinkToJoin())
-                .append(" TopicUpdater=").append(discord.channelTopicUpdaterEnabled()).append('\n');
+                .append(" TopicUpdater=").append(discord.channelTopicUpdaterEnabled())
+                .append(" VoiceUpdaters=").append(discord.voiceChannelUpdaters().size()).append('\n');
         return redactDumpText(sb.toString());
     }
 
@@ -107,6 +124,16 @@ public final class DiagnosticsDumpService {
         Path dumpFile = dumpDir.resolve("dump-" + FILE_TS.format(Instant.now()) + ".txt");
         Files.writeString(dumpFile, redactDumpText(content), StandardCharsets.UTF_8);
         return dumpFile;
+    }
+
+    private static String resolveEconomyProviderId() {
+        try {
+            String provider = EconomyHelper.getActivePrimaryProviderId();
+            return (provider == null || provider.isBlank()) ? "none" : provider;
+        } catch (Throwable ex) {
+            LOGGER.debug("[RareCandyEssentials] Could not resolve EconomyHelper primary provider ID: {}", ex.getMessage());
+            return "unavailable";
+        }
     }
 
     private static String resolveModVersion(String modId) {

@@ -1,5 +1,6 @@
 package com.rarecandy.essentials.placeholder;
 
+import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.discord.DiscordBridgeService;
 import com.rarecandy.essentials.service.AfkService;
 import com.rarecandy.essentials.service.EconomyService;
@@ -14,6 +15,7 @@ import com.rarecandy.essentials.service.WarpService;
 import com.rarecandy.essentials.storage.UserData;
 import com.rarecandy.essentials.storage.UserRepository;
 import com.rarecandy.rarecandyapi.placeholder.PlaceholderRegistry;
+import com.rarecandy.rarecandyapi.placeholder.RareCandyPlaceholders;
 import com.rarecandy.rarecandyapi.util.ColorUtils;
 import com.rarecandy.rarecandyapi.util.TimeUtil;
 import net.minecraft.server.MinecraftServer;
@@ -21,6 +23,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
@@ -28,12 +31,85 @@ import java.util.UUID;
 public final class EssentialsPlaceholders {
 
     public static final String PREFIX = "ess";
+    public static final List<String> ESS_KEYS = List.of(
+            "warps_count", "online_visible",
+            "nick", "nick_stripped", "realname", "homes_used", "homes_max",
+            "afk", "afk_tag", "vanished", "playtime", "playtime_hours",
+            "mail_unread", "bal", "bal_formatted", "world", "jail",
+            "muted", "god", "fly", "discord_linked"
+    );
+    public static final List<String> RC_PLACEHOLDER_IDS = List.of(
+            "rc_nickname",
+            "rc_afk",
+            "rc_vanished",
+            "rc_homes",
+            "rc_playtime",
+            "rc_total_joined"
+    );
 
     private EssentialsPlaceholders() {
     }
 
     public static void register() {
         PlaceholderRegistry.register(PREFIX, EssentialsPlaceholders::resolve);
+        registerRareCandyPlaceholders();
+    }
+
+    public static void registerRareCandyPlaceholders() {
+        RareCandyPlaceholders.registerPlayer("rc_nickname", 500, EssentialsPlaceholders::resolveRcNickname);
+        RareCandyPlaceholders.registerPlayer("rc_afk", 500, EssentialsPlaceholders::resolveRcAfk);
+        RareCandyPlaceholders.registerPlayer("rc_vanished", 500, uuid -> String.valueOf(VanishService.isVanished(uuid)));
+        RareCandyPlaceholders.registerPlayer("rc_homes", 1000, uuid -> String.valueOf(HomeService.getCachedHomeCount(uuid)));
+        RareCandyPlaceholders.registerPlayer("rc_playtime", 1000, EssentialsPlaceholders::resolveRcPlaytime);
+        RareCandyPlaceholders.registerServer("rc_total_joined", 5000,
+                () -> String.valueOf(Math.max(0, DiscordBridgeService.getCachedTotalJoinedUsers())));
+    }
+
+    public static void unregisterRareCandyPlaceholders() {
+        for (String id : RC_PLACEHOLDER_IDS) {
+            RareCandyPlaceholders.unregister(id);
+        }
+    }
+
+    public static int getEssKeyCount() {
+        return ESS_KEYS.size();
+    }
+
+    public static int getRcRegisteredCount() {
+        return RC_PLACEHOLDER_IDS.size();
+    }
+
+    public static int getTotalRegisteredCount() {
+        return ESS_KEYS.size() + RC_PLACEHOLDER_IDS.size();
+    }
+
+    public static String resolveRcNickname(UUID uuid) {
+        if (uuid == null) {
+            return "";
+        }
+        String fallback = UserRepository.getCached(uuid)
+                .map(UserData::getUsername)
+                .orElse("");
+        String display = NicknameService.getFormattedDisplayName(uuid, fallback);
+        return ColorUtils.stripColors(display);
+    }
+
+    public static String resolveRcAfk(UUID uuid) {
+        if (uuid == null || !AfkService.isAfk(uuid)) {
+            return "";
+        }
+        String configured = ColorUtils.stripColors(EssentialsConfig.get().tablistAfkTag()).trim();
+        return configured.isEmpty() ? "AFK" : configured;
+    }
+
+    public static String resolveRcPlaytime(UUID uuid) {
+        if (uuid == null) {
+            return "0s";
+        }
+        long ms = UserRepository.getCached(uuid)
+                .map(u -> u.computeTotalPlaytimeMs(System.currentTimeMillis()))
+                .orElse(0L);
+        return TimeUtil.formatCompact(ms);
     }
 
     public static String resolve(ServerPlayer player, String rawKey) {
@@ -69,7 +145,7 @@ public final class EssentialsPlaceholders {
             case "nick" -> NicknameService.getFormattedDisplayName(uuid, realName);
             case "nick_stripped" -> ColorUtils.stripColors(NicknameService.getFormattedDisplayName(uuid, realName));
             case "realname" -> realName;
-            case "homes_used" -> String.valueOf(HomeService.getHomes(uuid).size());
+            case "homes_used" -> String.valueOf(HomeService.getCachedHomeCount(uuid));
             case "homes_max" -> {
                 int max = HomeService.resolveMaxHomes(player);
                 yield max == Integer.MAX_VALUE ? "Unlimited" : String.valueOf(max);

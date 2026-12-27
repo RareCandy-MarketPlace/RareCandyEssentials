@@ -409,6 +409,7 @@ public final class PunishmentService {
         );
         applyMuteCache(targetUuid, expiresAtMs, safeReason);
         sendWebhookAudit("MUTE", targetName, actorName, safeReason, expiresAtMs, now, 0xFFFF55);
+        DiscordBridgeService.syncMuteToDiscord(targetUuid, expiresAtMs, safeReason);
     }
 
     public static void unmutePlayer(UUID targetUuid, String targetName, String actorName) {
@@ -416,6 +417,7 @@ public final class PunishmentService {
         EssentialsDatabase.revokeActivePunishmentsByUuidSync(targetUuid, actorName, now, "MUTE");
         removeMuteCache(targetUuid);
         sendWebhookAudit("UNMUTE", targetName, actorName, "Unmuted", 0L, now, 0x55FF55);
+        DiscordBridgeService.syncUnmuteToDiscord(targetUuid);
     }
 
     public static Optional<String> checkLoginBan(ServerPlayer player, long nowMs) {

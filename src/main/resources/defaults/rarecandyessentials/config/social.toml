@@ -1,11 +1,22 @@
-# RareCandyEssentials chat, broadcasts, AFK, mail, moderation, and cooldowns.
-# Full documentation: docs/configuration.md
+# =============================================================================
+# RareCandyEssentials - Chat, Broadcasts, Tablist, AFK, Mail & Moderation
+# =============================================================================
+# Purpose:
+#   Configures chat formatting, custom join/quit messages, staff chat,
+#   optional server-side tablist, auto-broadcasts, nicknames, AFK, mail,
+#   moderation defaults, vanish protections, and per-command cooldowns.
+#
+# Reload Behavior:
+#   Run /ess reload after editing this file.
+# Documentation: docs/configuration.md
+# =============================================================================
 config_version = 1
 
 [chat_formatting]
 # Set true when replacing FlectonePulse or another chat formatter.
 enable_chat_formatting = false
 # Placeholders: {rank} {prefix} {suffix} {group} {displayname} {player} {message}
+# Example: "{rank}&r&f{displayname}&7: &f{message}"
 chat_format = "{rank}&r&f{displayname}&7: &f{message}"
 # 0 = global chat; >0 = local block radius ("!" shouts globally).
 chat_radius = 0
@@ -20,6 +31,7 @@ relay_say_to_discord = true
 
 [join_and_quit]
 # Enable custom join, quit, and first-join messages (vanished staff stay hidden).
+# Placeholders: {player}, {displayname}
 enable_custom_messages = false
 join_message = "&8[&a+&8] &7{displayname}"
 quit_message = "&8[&c-&8] &7{displayname}"
@@ -98,7 +110,7 @@ vanish_prevent_mob_aggro = true
 # Open read-only chest/barrel/shulker copies silently while vanished.
 vanish_silent_container_peek = true
 vanish_persist_across_relog = true
-# Standalone HTTPS moderation webhook (ignored if discord.toml webhook is set).
+# Standalone HTTPS moderation webhook (ignored if connections.toml sets one).
 moderation_webhook_enabled = false
 moderation_webhook_url = ""
 broadcast_punishments = true

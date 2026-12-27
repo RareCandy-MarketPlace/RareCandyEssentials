@@ -18,20 +18,35 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Pattern;
 
 public final class DiscordRestClient {
 
     public static final String API_BASE = "https://discord.com/api/v10";
     private static final Duration TIMEOUT = Duration.ofSeconds(5);
+    private static final long MIN_BACKOFF_MS = 1_000L;
+    private static final long MAX_BACKOFF_MS = 900_000L;
+    private static final long SAFETY_BUFFER_MS = 500L;
+    private static final long DEFAULT_BACKOFF_MS = 2_000L;
+    private static final long MAX_INLINE_RETRY_MS = 5_000L;
+    private static final String USER_AGENT = "RareCandyEssentials/1.2.0-rc.4";
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Gson GSON = new Gson();
     private static final Pattern WEBHOOK_PATH_PATTERN = Pattern.compile("(?i)(/webhooks/\\d+/)([^/\\s?]+)");
+    private static final Pattern SNOWFLAKE_SEGMENT_PATTERN = Pattern.compile("/\\d{15,22}");
 
     private final HttpClient httpClient;
+    private final AtomicLong globalBackoffUntilMs = new AtomicLong(0L);
+    private final ConcurrentHashMap<String, Long> routeBackoffUntilMs = new ConcurrentHashMap<>();
+
+    public record RateLimitInfo(long backoffMs, boolean global, String scope) {
+    }
 
     public record RestCheckResult(boolean ok, String label, int statusCode, String detail) {
     }
@@ -87,6 +102,84 @@ public final class DiscordRestClient {
             }
             sendBotRequestAsync("POST", "/channels/" + channelId.trim() + "/messages", cfg.botToken(), GSON.toJson(payload), 0);
         }
+    }
+
+    public String sendChannelMessageReturningId(String channelId, String content, boolean sanitizeMentions) {
+        DiscordConfig.DiscordSnapshot cfg = DiscordConfig.get();
+        if (!cfg.isConnectable() || isBlank(channelId) || isBlank(content)) {
+            return "";
+        }
+        String path = "/channels/" + channelId.trim() + "/messages";
+        String bucket = normalizeRouteBucket("POST", path);
+        if (isBackedOff(bucket, System.currentTimeMillis())) {
+            LOGGER.debug("[RareCandyEssentials] Skipping Discord REST {} due to active rate-limit backoff.", bucket);
+            return "";
+        }
+        String sanitized = DiscordSanitizer.sanitizeMcToDiscord(content, sanitizeMentions);
+        String chunk = DiscordSanitizer.truncate(sanitized, DiscordSanitizer.MAX_DISCORD_MESSAGE_LENGTH);
+        JsonObject payload = new JsonObject();
+        payload.addProperty("content", chunk);
+        if (sanitizeMentions) {
+            JsonObject allowed = new JsonObject();
+            allowed.add("parse", new JsonArray());
+            payload.add("allowed_mentions", allowed);
+        }
+        HttpResponse<String> resp = executeSync("POST", API_BASE + path, cfg.botToken(), GSON.toJson(payload));
+        if (resp == null) {
+            return "";
+        }
+        if (resp.statusCode() == 429) {
+            RateLimitInfo info = parseRateLimitInfo(
+                    resp.headers().firstValue("Retry-After").orElse(null),
+                    resp.headers().firstValue("X-RateLimit-Scope").orElse(null),
+                    resp.body()
+            );
+            recordRateLimit(bucket, info, System.currentTimeMillis());
+            LOGGER.warn("[RareCandyEssentials] Discord HTTP 429 on {} (scope={}, global={}); backing off for {}ms.",
+                    bucket, info.scope(), info.global(), info.backoffMs());
+            return "";
+        }
+        if (resp.statusCode() >= 200 && resp.statusCode() < 300 && resp.body() != null && !resp.body().isBlank()) {
+            try {
+                JsonObject obj = JsonParser.parseString(resp.body()).getAsJsonObject();
+                return obj.has("id") && !obj.get("id").isJsonNull() ? obj.get("id").getAsString() : "";
+            } catch (Exception ex) {
+                LOGGER.debug("[RareCandyEssentials] Failed parsing created message ID: {}", ex.getMessage());
+            }
+        }
+        return "";
+    }
+
+    public boolean editMessage(String channelId, String messageId, String content, boolean sanitizeMentions) {
+        DiscordConfig.DiscordSnapshot cfg = DiscordConfig.get();
+        if (!cfg.isConnectable() || isBlank(channelId) || isBlank(messageId) || isBlank(content)) {
+            return false;
+        }
+        String path = "/channels/" + channelId.trim() + "/messages/" + messageId.trim();
+        String bucket = normalizeRouteBucket("PATCH", path);
+        if (isBackedOff(bucket, System.currentTimeMillis())) {
+            LOGGER.debug("[RareCandyEssentials] Skipping Discord message PATCH due to active rate-limit backoff ({}).", bucket);
+            return false;
+        }
+        String sanitized = DiscordSanitizer.sanitizeMcToDiscord(content, sanitizeMentions);
+        JsonObject payload = new JsonObject();
+        payload.addProperty("content", DiscordSanitizer.truncate(sanitized, DiscordSanitizer.MAX_DISCORD_MESSAGE_LENGTH));
+        HttpResponse<String> resp = executeSync("PATCH", API_BASE + path, cfg.botToken(), GSON.toJson(payload));
+        if (resp == null) {
+            return false;
+        }
+        if (resp.statusCode() == 429) {
+            RateLimitInfo info = parseRateLimitInfo(
+                    resp.headers().firstValue("Retry-After").orElse(null),
+                    resp.headers().firstValue("X-RateLimit-Scope").orElse(null),
+                    resp.body()
+            );
+            recordRateLimit(bucket, info, System.currentTimeMillis());
+            LOGGER.warn("[RareCandyEssentials] Discord HTTP 429 on {} (scope={}, global={}); backing off for {}ms.",
+                    bucket, info.scope(), info.global(), info.backoffMs());
+            return false;
+        }
+        return resp.statusCode() >= 200 && resp.statusCode() < 300;
     }
 
     public void deleteMessage(String channelId, String messageId) {
@@ -172,15 +265,22 @@ public final class DiscordRestClient {
         sendBotRequestAsync("PATCH", path, cfg.botToken(), GSON.toJson(payload), 0);
     }
 
-    public void updateChannelTopic(String channelId, String topic) {
+    public boolean updateChannelTopic(String channelId, String topic) {
         DiscordConfig.DiscordSnapshot cfg = DiscordConfig.get();
         if (!cfg.isConnectable() || isBlank(channelId)) {
-            return;
+            return false;
+        }
+        String path = "/channels/" + channelId.trim();
+        String bucket = normalizeRouteBucket("PATCH", path);
+        if (isBackedOff(bucket, System.currentTimeMillis())) {
+            LOGGER.debug("[RareCandyEssentials] Skipping Discord topic PATCH due to active rate-limit backoff ({}).", bucket);
+            return false;
         }
         JsonObject payload = new JsonObject();
         String safeTopic = topic != null ? DiscordSanitizer.truncate(topic.trim(), 1024) : "";
         payload.addProperty("topic", safeTopic);
-        sendBotRequestAsync("PATCH", "/channels/" + channelId.trim(), cfg.botToken(), GSON.toJson(payload), 0);
+        sendBotRequestAsync("PATCH", path, cfg.botToken(), GSON.toJson(payload), 0);
+        return true;
     }
 
     public boolean updateChannelTopicSync(String channelId, String topic, long timeoutMillis) {
@@ -188,16 +288,23 @@ public final class DiscordRestClient {
         if (!cfg.isConnectable() || isBlank(channelId)) {
             return false;
         }
+        String path = "/channels/" + channelId.trim();
+        String bucket = normalizeRouteBucket("PATCH", path);
+        long now = System.currentTimeMillis();
+        if (isBackedOff(bucket, now)) {
+            LOGGER.debug("[RareCandyEssentials] Skipping shutdown Discord topic PATCH due to active rate-limit backoff ({}).", bucket);
+            return false;
+        }
         long boundedMs = Math.max(250L, Math.min(3000L, timeoutMillis));
         JsonObject payload = new JsonObject();
         String safeTopic = topic != null ? DiscordSanitizer.truncate(topic.trim(), 1024) : "";
         payload.addProperty("topic", safeTopic);
-        String fullUrl = API_BASE + "/channels/" + channelId.trim();
+        String fullUrl = API_BASE + path;
         try {
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(fullUrl))
                     .timeout(Duration.ofMillis(boundedMs))
-                    .header("User-Agent", "RareCandyEssentials/1.2.0-rc.4")
+                    .header("User-Agent", USER_AGENT)
                     .header("Authorization", "Bot " + cfg.botToken().trim())
                     .header("Content-Type", "application/json")
                     .method("PATCH", HttpRequest.BodyPublishers.ofString(GSON.toJson(payload)))
@@ -205,6 +312,17 @@ public final class DiscordRestClient {
             HttpResponse<String> resp = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
             if (resp.statusCode() >= 200 && resp.statusCode() < 300) {
                 return true;
+            }
+            if (resp.statusCode() == 429) {
+                RateLimitInfo info = parseRateLimitInfo(
+                        resp.headers().firstValue("Retry-After").orElse(null),
+                        resp.headers().firstValue("X-RateLimit-Scope").orElse(null),
+                        resp.body()
+                );
+                recordRateLimit(bucket, info, System.currentTimeMillis());
+                LOGGER.warn("[RareCandyEssentials] Discord HTTP 429 on {} (scope={}, global={}); backing off for {}ms.",
+                        bucket, info.scope(), info.global(), info.backoffMs());
+                return false;
             }
             LOGGER.warn("[RareCandyEssentials] Shutdown topic update returned {}",
                     parseDiscordError(resp.statusCode(), resp.body()));
@@ -214,6 +332,87 @@ public final class DiscordRestClient {
                     boundedMs, ex.getMessage());
             return false;
         }
+    }
+
+    public boolean editChannelName(String channelId, String name) {
+        DiscordConfig.DiscordSnapshot cfg = DiscordConfig.get();
+        if (!cfg.isConnectable() || isBlank(channelId) || isBlank(name)) {
+            return false;
+        }
+        String path = "/channels/" + channelId.trim();
+        String bucket = normalizeRouteBucket("PATCH", path);
+        if (isBackedOff(bucket, System.currentTimeMillis())) {
+            LOGGER.debug("[RareCandyEssentials] Skipping Discord channel rename PATCH due to active rate-limit backoff ({}).", bucket);
+            return false;
+        }
+        JsonObject payload = new JsonObject();
+        payload.addProperty("name", DiscordSanitizer.truncate(name.trim(), 100));
+        sendBotRequestAsync("PATCH", path, cfg.botToken(), GSON.toJson(payload), 0);
+        return true;
+    }
+
+    public boolean editChannelNameSync(String channelId, String name, long timeoutMillis) {
+        DiscordConfig.DiscordSnapshot cfg = DiscordConfig.get();
+        if (!cfg.isConnectable() || isBlank(channelId) || isBlank(name)) {
+            return false;
+        }
+        String path = "/channels/" + channelId.trim();
+        String bucket = normalizeRouteBucket("PATCH", path);
+        if (isBackedOff(bucket, System.currentTimeMillis())) {
+            LOGGER.debug("[RareCandyEssentials] Skipping shutdown Discord channel rename PATCH due to active rate-limit backoff ({}).", bucket);
+            return false;
+        }
+        long boundedMs = Math.max(250L, Math.min(3000L, timeoutMillis));
+        JsonObject payload = new JsonObject();
+        payload.addProperty("name", DiscordSanitizer.truncate(name.trim(), 100));
+        String fullUrl = API_BASE + path;
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(fullUrl))
+                    .timeout(Duration.ofMillis(boundedMs))
+                    .header("User-Agent", USER_AGENT)
+                    .header("Authorization", "Bot " + cfg.botToken().trim())
+                    .header("Content-Type", "application/json")
+                    .method("PATCH", HttpRequest.BodyPublishers.ofString(GSON.toJson(payload)))
+                    .build();
+            HttpResponse<String> resp = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            if (resp.statusCode() >= 200 && resp.statusCode() < 300) {
+                return true;
+            }
+            if (resp.statusCode() == 429) {
+                RateLimitInfo info = parseRateLimitInfo(
+                        resp.headers().firstValue("Retry-After").orElse(null),
+                        resp.headers().firstValue("X-RateLimit-Scope").orElse(null),
+                        resp.body()
+                );
+                recordRateLimit(bucket, info, System.currentTimeMillis());
+                LOGGER.warn("[RareCandyEssentials] Discord HTTP 429 on {} (scope={}, global={}); backing off for {}ms.",
+                        bucket, info.scope(), info.global(), info.backoffMs());
+                return false;
+            }
+            LOGGER.warn("[RareCandyEssentials] Shutdown voice channel rename returned {}",
+                    parseDiscordError(resp.statusCode(), resp.body()));
+            return false;
+        } catch (Exception ex) {
+            LOGGER.warn("[RareCandyEssentials] Shutdown voice channel rename timed out or failed ({}ms): {}",
+                    boundedMs, ex.getMessage());
+            return false;
+        }
+    }
+
+    public void timeoutGuildMember(String guildId, String discordUserId, String untilIsoOrNull) {
+        DiscordConfig.DiscordSnapshot cfg = DiscordConfig.get();
+        if (!cfg.isConnectable() || isBlank(guildId) || isBlank(discordUserId)) {
+            return;
+        }
+        JsonObject payload = new JsonObject();
+        if (untilIsoOrNull == null || untilIsoOrNull.isBlank()) {
+            payload.add("communication_disabled_until", com.google.gson.JsonNull.INSTANCE);
+        } else {
+            payload.addProperty("communication_disabled_until", untilIsoOrNull.trim());
+        }
+        String path = "/guilds/" + guildId.trim() + "/members/" + discordUserId.trim();
+        sendBotRequestAsync("PATCH", path, cfg.botToken(), GSON.toJson(payload), 0);
     }
 
     public void banGuildMember(String guildId, String discordUserId, String reason) {
@@ -325,17 +524,144 @@ public final class DiscordRestClient {
         out.add(new RestCheckResult(ok, label, status, detail));
     }
 
+    public static String normalizeRouteBucket(String method, String pathOrUrl) {
+        String verb = (method == null || method.isBlank()) ? "GET" : method.trim().toUpperCase(Locale.ROOT);
+        if (pathOrUrl == null || pathOrUrl.isBlank()) {
+            return verb + ":/";
+        }
+        String path = pathOrUrl.trim();
+        if (path.startsWith(API_BASE)) {
+            path = path.substring(API_BASE.length());
+        } else if (path.startsWith("http://") || path.startsWith("https://")) {
+            int schemeEnd = path.indexOf("://") + 3;
+            int slash = path.indexOf('/', schemeEnd);
+            path = slash >= 0 ? path.substring(slash) : "/";
+            if (path.startsWith("/api/v10")) {
+                path = path.substring("/api/v10".length());
+            }
+        }
+        int qIdx = path.indexOf('?');
+        if (qIdx >= 0) {
+            path = path.substring(0, qIdx);
+        }
+        if (path.startsWith("/webhooks/")) {
+            path = WEBHOOK_PATH_PATTERN.matcher(path).replaceAll("$1");
+            if (path.endsWith("/")) {
+                path = path.substring(0, path.length() - 1);
+            }
+            return verb + ":" + SNOWFLAKE_SEGMENT_PATTERN.matcher(path).replaceAll("/{id}");
+        }
+        String normalized = SNOWFLAKE_SEGMENT_PATTERN.matcher(path).replaceAll("/{id}");
+        if (!normalized.startsWith("/")) {
+            normalized = "/" + normalized;
+        }
+        return verb + ":" + normalized;
+    }
+
+    public static RateLimitInfo parseRateLimitInfo(String retryAfterHeader, String scopeHeader, String body) {
+        double headerSeconds = parsePositiveSeconds(retryAfterHeader);
+        double bodySeconds = -1.0;
+        boolean global = scopeHeader != null && "global".equalsIgnoreCase(scopeHeader.trim());
+        if (body != null && !body.isBlank()) {
+            try {
+                JsonObject obj = JsonParser.parseString(body).getAsJsonObject();
+                if (obj.has("retry_after") && !obj.get("retry_after").isJsonNull()) {
+                    double parsed = obj.get("retry_after").getAsDouble();
+                    if (Double.isFinite(parsed) && parsed > 0.0) {
+                        bodySeconds = parsed;
+                    }
+                }
+                if (obj.has("global") && !obj.get("global").isJsonNull() && obj.get("global").getAsBoolean()) {
+                    global = true;
+                }
+            } catch (Exception ex) {
+                LOGGER.debug("[RareCandyEssentials] Failed parsing Discord 429 payload: {}", ex.getMessage());
+            }
+        }
+        double chosen = Math.max(headerSeconds, bodySeconds);
+        long backoffMs;
+        if (chosen > 0.0) {
+            backoffMs = Math.min(MAX_BACKOFF_MS, Math.max(MIN_BACKOFF_MS, (long) Math.ceil(chosen * 1000.0) + SAFETY_BUFFER_MS));
+        } else {
+            backoffMs = DEFAULT_BACKOFF_MS;
+        }
+        String scope = (scopeHeader != null && !scopeHeader.isBlank())
+                ? scopeHeader.trim().toLowerCase(Locale.ROOT)
+                : (global ? "global" : "route");
+        return new RateLimitInfo(backoffMs, global, scope);
+    }
+
+    private static double parsePositiveSeconds(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return -1.0;
+        }
+        try {
+            double val = Double.parseDouble(raw.trim());
+            return (Double.isFinite(val) && val > 0.0) ? val : -1.0;
+        } catch (NumberFormatException ex) {
+            return -1.0;
+        }
+    }
+
+    public boolean isBackedOff(String bucket, long nowMs) {
+        if (nowMs < globalBackoffUntilMs.get()) {
+            return true;
+        }
+        if (bucket == null || bucket.isEmpty()) {
+            return false;
+        }
+        Long until = routeBackoffUntilMs.get(bucket);
+        return until != null && nowMs < until;
+    }
+
+    public void recordRateLimit(String bucket, RateLimitInfo info, long nowMs) {
+        if (info == null) {
+            return;
+        }
+        long until = nowMs + Math.max(MIN_BACKOFF_MS, info.backoffMs());
+        if (info.global()) {
+            globalBackoffUntilMs.accumulateAndGet(until, Math::max);
+            return;
+        }
+        if (bucket != null && !bucket.isEmpty()) {
+            routeBackoffUntilMs.merge(bucket, until, Math::max);
+        }
+    }
+
+    public void clearBackoffState() {
+        globalBackoffUntilMs.set(0L);
+        routeBackoffUntilMs.clear();
+    }
+
     private void sendBotRequestAsync(String method, String path, String botToken, String jsonBody, int attempt) {
+        String bucket = normalizeRouteBucket(method, path);
+        if (isBackedOff(bucket, System.currentTimeMillis())) {
+            LOGGER.debug("[RareCandyEssentials] Skipping Discord REST {} due to active rate-limit backoff.", bucket);
+            return;
+        }
         Scheduler.async(() -> {
+            if (isBackedOff(bucket, System.currentTimeMillis())) {
+                LOGGER.debug("[RareCandyEssentials] Skipping queued Discord REST {} due to active rate-limit backoff.", bucket);
+                return;
+            }
             HttpResponse<String> resp = executeSync(method, API_BASE + path, botToken, jsonBody);
             if (resp == null) {
                 return;
             }
             int status = resp.statusCode();
-            if (status == 429 && attempt < 2) {
-                long retryMs = parseRetryAfterMillis(resp.body());
-                Executor delayed = CompletableFuture.delayedExecutor(retryMs, TimeUnit.MILLISECONDS);
-                CompletableFuture.runAsync(() -> sendBotRequestAsync(method, path, botToken, jsonBody, attempt + 1), delayed);
+            if (status == 429) {
+                RateLimitInfo info = parseRateLimitInfo(
+                        resp.headers().firstValue("Retry-After").orElse(null),
+                        resp.headers().firstValue("X-RateLimit-Scope").orElse(null),
+                        resp.body()
+                );
+                recordRateLimit(bucket, info, System.currentTimeMillis());
+                LOGGER.warn("[RareCandyEssentials] Discord HTTP 429 on {} (scope={}, global={}); backing off for {}ms.",
+                        bucket, info.scope(), info.global(), info.backoffMs());
+                if (!info.global() && info.backoffMs() <= MAX_INLINE_RETRY_MS && attempt < 1) {
+                    Executor delayed = CompletableFuture.delayedExecutor(info.backoffMs(), TimeUnit.MILLISECONDS);
+                    CompletableFuture.runAsync(() -> sendBotRequestAsync(method, path, botToken, jsonBody, attempt + 1), delayed);
+                }
                 return;
             }
             if (status < 200 || status >= 300) {
@@ -347,16 +673,34 @@ public final class DiscordRestClient {
     }
 
     private void sendWebhookRequestAsync(String webhookUrl, String jsonBody, int attempt) {
+        String bucket = normalizeRouteBucket("POST", webhookUrl);
+        if (isBackedOff(bucket, System.currentTimeMillis())) {
+            LOGGER.debug("[RareCandyEssentials] Skipping Discord webhook POST due to active rate-limit backoff ({}).", bucket);
+            return;
+        }
         Scheduler.async(() -> {
+            if (isBackedOff(bucket, System.currentTimeMillis())) {
+                LOGGER.debug("[RareCandyEssentials] Skipping queued Discord webhook POST due to active rate-limit backoff ({}).", bucket);
+                return;
+            }
             HttpResponse<String> resp = executeSync("POST", webhookUrl, null, jsonBody);
             if (resp == null) {
                 return;
             }
             int status = resp.statusCode();
-            if (status == 429 && attempt < 2) {
-                long retryMs = parseRetryAfterMillis(resp.body());
-                Executor delayed = CompletableFuture.delayedExecutor(retryMs, TimeUnit.MILLISECONDS);
-                CompletableFuture.runAsync(() -> sendWebhookRequestAsync(webhookUrl, jsonBody, attempt + 1), delayed);
+            if (status == 429) {
+                RateLimitInfo info = parseRateLimitInfo(
+                        resp.headers().firstValue("Retry-After").orElse(null),
+                        resp.headers().firstValue("X-RateLimit-Scope").orElse(null),
+                        resp.body()
+                );
+                recordRateLimit(bucket, info, System.currentTimeMillis());
+                LOGGER.warn("[RareCandyEssentials] Discord HTTP 429 on {} (scope={}, global={}); backing off for {}ms.",
+                        bucket, info.scope(), info.global(), info.backoffMs());
+                if (!info.global() && info.backoffMs() <= MAX_INLINE_RETRY_MS && attempt < 1) {
+                    Executor delayed = CompletableFuture.delayedExecutor(info.backoffMs(), TimeUnit.MILLISECONDS);
+                    CompletableFuture.runAsync(() -> sendWebhookRequestAsync(webhookUrl, jsonBody, attempt + 1), delayed);
+                }
                 return;
             }
             if (status < 200 || status >= 300) {
@@ -416,7 +760,7 @@ public final class DiscordRestClient {
             HttpRequest.Builder builder = HttpRequest.newBuilder()
                     .uri(URI.create(fullUrl))
                     .timeout(TIMEOUT)
-                    .header("User-Agent", "RareCandyEssentials/1.2.0-rc.3");
+                    .header("User-Agent", USER_AGENT);
             if (botToken != null && !botToken.isBlank()) {
                 builder.header("Authorization", "Bot " + botToken.trim());
             }
@@ -448,21 +792,7 @@ public final class DiscordRestClient {
     }
 
     static long parseRetryAfterMillis(String body) {
-        if (body == null || body.isBlank()) {
-            return 1500L;
-        }
-        try {
-            JsonObject obj = JsonParser.parseString(body).getAsJsonObject();
-            if (obj.has("retry_after")) {
-                double seconds = obj.get("retry_after").getAsDouble();
-                if (Double.isFinite(seconds) && seconds > 0.0) {
-                    return Math.min(15_000L, Math.max(250L, (long) Math.ceil(seconds * 1000.0)));
-                }
-            }
-        } catch (Exception ex) {
-            LOGGER.debug("[RareCandyEssentials] Failed parsing retry_after payload: {}", ex.getMessage());
-        }
-        return 1500L;
+        return parseRateLimitInfo(null, null, body).backoffMs();
     }
 
     private static boolean isBlank(String value) {

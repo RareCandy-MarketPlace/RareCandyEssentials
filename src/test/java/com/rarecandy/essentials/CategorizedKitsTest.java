@@ -158,12 +158,12 @@ class CategorizedKitsTest {
                 "donator", "&dDonator Kits", "minecraft:diamond", 5, List.of("&7Supporter packs."), "", false
         )));
         String afterAdd = Files.readString(file, StandardCharsets.UTF_8);
-        assertTrue(afterAdd.contains("# Categorized kit system settings."));
+        assertTrue(afterAdd.contains("# RareCandyEssentials - Categorized Kit System"));
         assertTrue(afterAdd.contains("donator"));
 
         assertTrue(KitConfigStore.deleteCategory(tempDir, "donator"));
         String afterDelete = Files.readString(file, StandardCharsets.UTF_8);
-        assertTrue(afterDelete.contains("# Categorized kit system settings."));
+        assertTrue(afterDelete.contains("# RareCandyEssentials - Categorized Kit System"));
         assertFalse(afterDelete.contains("[categories.donator]"));
     }
 }

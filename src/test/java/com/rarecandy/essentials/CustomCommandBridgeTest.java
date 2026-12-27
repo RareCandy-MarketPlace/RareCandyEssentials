@@ -96,10 +96,10 @@ class CustomCommandBridgeTest {
         EssentialsConfig.load(tempDir);
         DiscordConfig.load(tempDir);
 
-        Path discordFile = DiscordConfig.resolveDiscordFile(tempDir);
-        String customDiscord = Files.readString(discordFile, StandardCharsets.UTF_8)
+        Path connectionsFile = com.rarecandy.essentials.config.ConnectionsConfig.resolveConnectionsFile(tempDir);
+        String customConnections = Files.readString(connectionsFile, StandardCharsets.UTF_8)
                 .replace("bot_token = \"\"", "bot_token = \"KEEP_THIS_SECRET\"");
-        Files.writeString(discordFile, customDiscord, StandardCharsets.UTF_8);
+        Files.writeString(connectionsFile, customConnections, StandardCharsets.UTF_8);
 
         Path coreFile = EssentialsConfig.resolveSectionFile(tempDir, "core.toml");
         String customCore = Files.readString(coreFile, StandardCharsets.UTF_8)
@@ -119,7 +119,7 @@ class CustomCommandBridgeTest {
         assertFalse(custom.commands().get("endbattle").blockInBattle());
         assertTrue(custom.commands().get("pokehealme").blockInBattle());
 
-        assertTrue(Files.readString(discordFile, StandardCharsets.UTF_8).contains("KEEP_THIS_SECRET"));
+        assertTrue(Files.readString(connectionsFile, StandardCharsets.UTF_8).contains("KEEP_THIS_SECRET"));
         assertTrue(Files.readString(coreFile, StandardCharsets.UTF_8).contains("debug = true"));
     }
 }
