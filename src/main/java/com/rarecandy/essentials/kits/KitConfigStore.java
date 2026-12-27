@@ -37,10 +37,23 @@ public final class KitConfigStore {
             boolean skipCategoryMenuWhenSingle,
             boolean defaultRequireInventorySpace,
             boolean dropOverflowItems,
-            String defaultCurrency
+            String defaultCurrency,
+            boolean dropOnFullInventory,
+            boolean claimKitShortCommand
     ) {
+        public Settings(
+                boolean enabled,
+                boolean skipCategoryMenuWhenSingle,
+                boolean defaultRequireInventorySpace,
+                boolean dropOverflowItems,
+                String defaultCurrency
+        ) {
+            this(enabled, skipCategoryMenuWhenSingle, defaultRequireInventorySpace, dropOverflowItems,
+                    defaultCurrency, false, true);
+        }
+
         public static Settings defaults() {
-            return new Settings(true, false, true, false, "dollars");
+            return new Settings(true, false, true, false, "dollars", false, true);
         }
     }
 
@@ -103,11 +116,14 @@ public final class KitConfigStore {
         boolean skipSingle = TomlConfigLoader.getBool(cfg, List.of("settings", "skip_category_menu_when_single"), false);
         boolean reqSpace = TomlConfigLoader.getBool(cfg, List.of("settings", "default_require_inventory_space"), true);
         boolean dropOverflow = TomlConfigLoader.getBool(cfg, List.of("settings", "drop_overflow_items"), false);
+        boolean dropOnFull = TomlConfigLoader.getBool(cfg, List.of("settings", "drop_on_full_inventory"), false);
+        boolean shortClaim = TomlConfigLoader.getBool(cfg, List.of("settings", "claim_kit_short_command"), true);
         String defaultCurrency = TomlConfigLoader.getString(cfg, List.of("settings", "default_currency"), "dollars");
         if (defaultCurrency == null || defaultCurrency.isBlank()) {
             defaultCurrency = "dollars";
         }
-        return new Settings(enabled, skipSingle, reqSpace, dropOverflow, defaultCurrency.trim().toLowerCase(Locale.ROOT));
+        return new Settings(enabled, skipSingle, reqSpace, dropOverflow,
+                defaultCurrency.trim().toLowerCase(Locale.ROOT), dropOnFull, shortClaim);
     }
 
     private static Map<String, KitCategory> readCategories(CommentedConfig cfg) {
@@ -126,7 +142,12 @@ public final class KitConfigStore {
                 List<String> description = readStringListFromUnmodifiable(sub, "description");
                 String permission = sub.get("permission") instanceof String s ? s : "";
                 boolean hideLocked = sub.get("hide_locked_kits") instanceof Boolean b && b;
-                list.add(new KitCategory(id, displayName, icon, order, description, permission, hideLocked));
+                String iconSnbt = readFallbackString(sub, "icon_snbt", "snbt");
+                String iconComponents = readFallbackString(sub, "icon_components", "components");
+                Integer iconCmd = readFallbackPositiveInt(sub, "icon_custom_model_data", "custom_model_data");
+                Boolean iconGlint = readFallbackBoolean(sub, "icon_glint", "glint");
+                list.add(new KitCategory(id, displayName, icon, order, description, permission, hideLocked,
+                        iconSnbt, iconComponents, iconCmd, iconGlint));
             }
             list.sort(Comparator.comparingInt(KitCategory::order).thenComparing(KitCategory::id));
             for (KitCategory cat : list) {
@@ -325,6 +346,24 @@ public final class KitConfigStore {
         String createdBy = TomlConfigLoader.getString(cfg, List.of("created_by"), "Console");
         long updatedAtMs = TomlConfigLoader.getLong(cfg, List.of("updated_at_ms"), System.currentTimeMillis());
 
+        boolean autoArmor = TomlConfigLoader.getBool(cfg, List.of("auto_armor"), false);
+        boolean autoOffhand = TomlConfigLoader.getBool(cfg, List.of("auto_offhand"), false);
+        boolean dropOnFull = TomlConfigLoader.getBool(cfg, List.of("drop_on_full_inventory"), settings.dropOnFullInventory());
+        List<String> conditions = TomlConfigLoader.getStringList(cfg, List.of("requirements", "placeholder_conditions"), List.of());
+        boolean oneTimeReq = TomlConfigLoader.getBool(cfg, List.of("requirements", "one_time_requirements"), false);
+        Map<String, String> stateIcons = TomlConfigLoader.getStringMap(cfg, List.of("display_icons"), Map.of());
+        List<String> onClaim = TomlConfigLoader.getStringList(cfg, List.of("on_claim"), List.of());
+        List<String> onError = TomlConfigLoader.getStringList(cfg, List.of("on_error"), List.of());
+        String iconSnbt = readFallbackString(cfg, "icon_snbt", "snbt");
+        String iconComponents = readFallbackString(cfg, "icon_components", "components");
+        Integer iconCmd = readFallbackPositiveInt(cfg, "icon_custom_model_data", "custom_model_data");
+        Boolean iconGlint = readFallbackBoolean(cfg, "icon_glint", "glint");
+        List<com.rarecandy.rarecandyapi.item.ItemSpec> itemSpecs = KitItemSerializer.readItemSpecs(cfg, "item_specs");
+        KitDefinition.KitExtras extras = new KitDefinition.KitExtras(
+                autoArmor, autoOffhand, conditions, oneTimeReq, stateIcons, onClaim, onError, dropOnFull,
+                iconSnbt, iconComponents, iconCmd, iconGlint, itemSpecs
+        );
+
         return new KitDefinition(
                 id,
                 displayName,
@@ -344,7 +383,8 @@ public final class KitConfigStore {
                 commands,
                 commandDescriptions,
                 createdBy,
-                updatedAtMs
+                updatedAtMs,
+                extras
         );
     }
 
@@ -373,6 +413,39 @@ public final class KitConfigStore {
         cfg.set(List.of("command_descriptions"), new ArrayList<>(def.commandDescriptions()));
         cfg.set(List.of("created_by"), def.createdBy());
         cfg.set(List.of("updated_at_ms"), def.updatedAtMs());
+        cfg.set(List.of("auto_armor"), def.autoArmor());
+        cfg.set(List.of("auto_offhand"), def.autoOffhand());
+        cfg.set(List.of("drop_on_full_inventory"), def.dropOnFullInventory());
+        if (!def.placeholderConditions().isEmpty() || def.oneTimeRequirements()) {
+            cfg.set(List.of("requirements", "placeholder_conditions"), new ArrayList<>(def.placeholderConditions()));
+            cfg.set(List.of("requirements", "one_time_requirements"), def.oneTimeRequirements());
+        }
+        if (!def.stateIcons().isEmpty()) {
+            CommentedConfig iconsCfg = TomlConfigLoader.newOrderedConfig();
+            for (Map.Entry<String, String> entry : def.stateIcons().entrySet()) {
+                iconsCfg.set(List.of(entry.getKey()), entry.getValue());
+            }
+            cfg.set(List.of("display_icons"), iconsCfg);
+        }
+        if (!def.onClaimActions().isEmpty()) {
+            cfg.set(List.of("on_claim"), new ArrayList<>(def.onClaimActions()));
+        }
+        if (!def.onErrorActions().isEmpty()) {
+            cfg.set(List.of("on_error"), new ArrayList<>(def.onErrorActions()));
+        }
+        if (!def.iconSnbt().isEmpty()) {
+            cfg.set(List.of("icon_snbt"), def.iconSnbt());
+        }
+        if (!def.iconComponents().isEmpty()) {
+            cfg.set(List.of("icon_components"), def.iconComponents());
+        }
+        if (def.iconCustomModelData() != null && def.iconCustomModelData() > 0) {
+            cfg.set(List.of("icon_custom_model_data"), def.iconCustomModelData());
+        }
+        if (def.iconGlint() != null) {
+            cfg.set(List.of("icon_glint"), def.iconGlint());
+        }
+        KitItemSerializer.writeItemSpecs(cfg, "item_specs", def.itemSpecs());
         return TomlConfigLoader.save(file, cfg);
     }
 
@@ -408,6 +481,18 @@ public final class KitConfigStore {
         catCfg.set(List.of("description"), new ArrayList<>(category.description()));
         catCfg.set(List.of("permission"), category.permission());
         catCfg.set(List.of("hide_locked_kits"), category.hideLockedKits());
+        if (!category.iconSnbt().isEmpty()) {
+            catCfg.set(List.of("icon_snbt"), category.iconSnbt());
+        }
+        if (!category.iconComponents().isEmpty()) {
+            catCfg.set(List.of("icon_components"), category.iconComponents());
+        }
+        if (category.iconCustomModelData() != null && category.iconCustomModelData() > 0) {
+            catCfg.set(List.of("icon_custom_model_data"), category.iconCustomModelData());
+        }
+        if (category.iconGlint() != null) {
+            catCfg.set(List.of("icon_glint"), category.iconGlint());
+        }
         cfg.set(List.of("categories", category.id()), catCfg);
         return TomlConfigLoader.save(cfgFile, cfg);
     }
@@ -457,5 +542,32 @@ public final class KitConfigStore {
         } catch (NumberFormatException ex) {
             return BigDecimal.ZERO;
         }
+    }
+
+    private static String readFallbackString(UnmodifiableConfig cfg, String primary, String fallback) {
+        Object val = cfg.get(primary);
+        if (val == null) {
+            val = cfg.get(fallback);
+        }
+        return val != null ? String.valueOf(val).trim() : "";
+    }
+
+    private static Integer readFallbackPositiveInt(UnmodifiableConfig cfg, String primary, String fallback) {
+        Object val = cfg.get(primary);
+        if (val == null) {
+            val = cfg.get(fallback);
+        }
+        if (val instanceof Number n && n.intValue() > 0) {
+            return n.intValue();
+        }
+        return null;
+    }
+
+    private static Boolean readFallbackBoolean(UnmodifiableConfig cfg, String primary, String fallback) {
+        Object val = cfg.get(primary);
+        if (val == null) {
+            val = cfg.get(fallback);
+        }
+        return val instanceof Boolean b ? b : null;
     }
 }

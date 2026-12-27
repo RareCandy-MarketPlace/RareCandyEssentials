@@ -1,0 +1,105 @@
+# =============================================================================
+# RareCandyEssentials - Legendary Crate
+# =============================================================================
+config_version = 1
+
+id = "legendary"
+display_name = "&6&lLegendary Crate"
+enabled = true
+permission = ""
+animation_type = "COSMIC"
+
+[key]
+mode = "BOTH"
+material = "minecraft:nether_star"
+custom_model_data = 0
+display_name = "&6&lLegendary Crate Key"
+lore = ["&7Unlocks cosmic-tier treasures!"]
+glint = true
+
+[hologram]
+enabled = true
+lines = ["{crate_name}", "&eKeys Owned: &6{keys_owned}", "&7Total Opens: &f{total_opens}"]
+
+[effects]
+spin_sound = "minecraft:block.note_block.chime"
+win_sound = "minecraft:ui.toast.challenge_complete"
+particle_type = "minecraft:totem_of_undying"
+firework_on_rare_win = true
+
+[mechanics]
+pity_threshold = 10
+cooldown_seconds = 0
+cost_currency = "dollars"
+cost_amount = "0"
+preview_rows = 4
+
+[[rewards]]
+id = "diamond_blocks_big"
+display_name = "&b4x Diamond Blocks"
+rarity_tier = "RARE"
+weight = 40.0
+broadcast = false
+give_display_item = false
+icon = "minecraft:diamond_block"
+lore = ["&bPure luxury."]
+items = ["minecraft:diamond_block x4"]
+commands = []
+max_wins_per_player = 0
+fallback_commands = []
+
+[[rewards]]
+id = "netherite_bundle"
+display_name = "&d2x Netherite Ingots"
+rarity_tier = "EPIC"
+weight = 30.0
+broadcast = true
+give_display_item = false
+icon = "minecraft:netherite_ingot"
+lore = ["&dEpic forging bundle!"]
+items = ["minecraft:netherite_ingot x2"]
+commands = []
+max_wins_per_player = 0
+fallback_commands = []
+
+[[rewards]]
+id = "notch_pack"
+display_name = "&d4x Enchanted Golden Apples"
+rarity_tier = "EPIC"
+weight = 18.0
+broadcast = true
+give_display_item = false
+icon = "minecraft:enchanted_golden_apple"
+lore = ["&dUltimate survival pack!"]
+items = ["minecraft:enchanted_golden_apple x4"]
+commands = []
+max_wins_per_player = 0
+fallback_commands = []
+
+[[rewards]]
+id = "beacon_grand"
+display_name = "&6&lGrand Beacon Prize"
+rarity_tier = "LEGENDARY"
+weight = 10.0
+broadcast = true
+give_display_item = false
+icon = "minecraft:beacon"
+lore = ["&6Legendary jackpot!"]
+items = ["minecraft:beacon x1", "minecraft:netherite_ingot x2", "minecraft:totem_of_undying x1"]
+commands = []
+max_wins_per_player = 0
+fallback_commands = []
+
+[[rewards]]
+id = "mythic_stash"
+display_name = "&6&lMythic Royal Stash"
+rarity_tier = "LEGENDARY"
+weight = 2.0
+broadcast = true
+give_display_item = false
+icon = "minecraft:nether_star"
+lore = ["&6Ultra-rare server jackpot!"]
+items = ["minecraft:nether_star x2", "minecraft:beacon x1", "minecraft:diamond_block x8", "minecraft:enchanted_golden_apple x6"]
+commands = []
+max_wins_per_player = 0
+fallback_commands = []

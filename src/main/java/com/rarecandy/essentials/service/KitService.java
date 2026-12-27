@@ -6,15 +6,19 @@ import com.rarecandy.essentials.kits.KitCategory;
 import com.rarecandy.essentials.kits.KitClaimState;
 import com.rarecandy.essentials.kits.KitConfigStore;
 import com.rarecandy.essentials.kits.KitDefinition;
+import com.rarecandy.essentials.kits.KitEquipmentHelper;
 import com.rarecandy.essentials.kits.KitItemSerializer;
+import com.rarecandy.essentials.kits.KitRequirementsEvaluator;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.storage.EssentialsDatabase;
+import com.rarecandy.rarecandyapi.database.DatabaseManager;
 import com.rarecandy.rarecandyapi.economy.EconomyHelper;
 import com.rarecandy.rarecandyapi.item.ItemUtil;
 import com.rarecandy.rarecandyapi.scheduler.Scheduler;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.fml.loading.FMLPaths;
 import org.slf4j.Logger;
@@ -54,6 +58,7 @@ public final class KitService {
         ON_COOLDOWN,
         NO_INVENTORY_SPACE,
         INSUFFICIENT_FUNDS,
+        REQUIREMENTS_NOT_MET,
         PAYMENT_FAILED,
         DELIVERY_FAILED
     }
@@ -72,6 +77,8 @@ public final class KitService {
     private static final ConcurrentHashMap<String, KitDefinition> DEFINITIONS = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<String, EssentialsDatabase.KitRow> KITS = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<UUID, ConcurrentHashMap<String, EssentialsDatabase.KitClaimRow>> CLAIMS = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<UUID, java.util.Set<String>> UNLOCKS = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<UUID, Boolean> CLAIM_LOCKS = new ConcurrentHashMap<>();
     private static volatile Path lastConfigRoot;
 
     private KitService() {
@@ -185,13 +192,29 @@ public final class KitService {
         if (uuid == null) {
             return CompletableFuture.completedFuture(null);
         }
-        return EssentialsDatabase.loadKitClaimsAsync(uuid).thenAccept(map -> {
+        CompletableFuture<Void> claimsFuture = EssentialsDatabase.loadKitClaimsAsync(uuid).thenAccept(map -> {
             ConcurrentHashMap<String, EssentialsDatabase.KitClaimRow> entry = new ConcurrentHashMap<>();
             if (map != null) {
                 entry.putAll(map);
             }
             CLAIMS.put(uuid, entry);
         });
+        CompletableFuture<Void> unlocksFuture = DatabaseManager.runAsyncDbTask(() -> {
+            java.util.Set<String> loaded = EssentialsDatabase.loadKitUnlocksForUuidSync(uuid);
+            UNLOCKS.put(uuid, ConcurrentHashMap.newKeySet());
+            UNLOCKS.get(uuid).addAll(loaded);
+        });
+        return CompletableFuture.allOf(claimsFuture, unlocksFuture);
+    }
+
+    public static boolean tryAcquireClaimLock(UUID uuid) {
+        return uuid != null && CLAIM_LOCKS.putIfAbsent(uuid, Boolean.TRUE) == null;
+    }
+
+    public static void releaseClaimLock(UUID uuid) {
+        if (uuid != null) {
+            CLAIM_LOCKS.remove(uuid);
+        }
     }
 
     public static Optional<KitDefinition> getDefinition(String name) {
@@ -328,66 +351,101 @@ public final class KitService {
         if (!SETTINGS.get().enabled()) {
             return new ClaimResult(ClaimOutcome.DISABLED, 0L, kit.cost(), kit.currency());
         }
-        boolean hasPerm = bypassPerm || hasAccess(player, kit);
-        boolean charge = kit.hasCost() && !bypassCost;
-        BigDecimal balance = charge ? safeBalance(player.getUUID(), kit.currency()) : BigDecimal.ZERO;
-        KitClaimState.Evaluation eval = evaluateClaimState(
-                kit,
-                getClaim(player.getUUID(), kit.id()).orElse(null),
-                System.currentTimeMillis(),
-                hasPerm,
-                bypassOneTime,
-                bypassCooldown,
-                bypassCost,
-                balance
-        );
-        if (!eval.isAvailable()) {
-            ClaimOutcome outcome = switch (eval.state()) {
-                case LOCKED_PERMISSION -> ClaimOutcome.LOCKED_PERMISSION;
-                case ONE_TIME_CLAIMED -> ClaimOutcome.ONE_TIME_CLAIMED;
-                case ON_COOLDOWN -> ClaimOutcome.ON_COOLDOWN;
-                case INSUFFICIENT_FUNDS -> ClaimOutcome.INSUFFICIENT_FUNDS;
-                default -> ClaimOutcome.DELIVERY_FAILED;
-            };
-            return new ClaimResult(outcome, eval.remainingSeconds(), kit.cost(), kit.currency());
+        UUID uuid = player.getUUID();
+        if (!tryAcquireClaimLock(uuid)) {
+            return new ClaimResult(ClaimOutcome.DELIVERY_FAILED, 0L, kit.cost(), kit.currency());
         }
-
-        List<ItemStack> items = KitItemSerializer.deserializeItems(kit.itemsRaw(), player.registryAccess());
-        boolean mustFit = kit.requireInventorySpace() && !kit.dropOverflowItems();
-        if (mustFit && !KitItemSerializer.hasInventorySpace(player, items)) {
-            return new ClaimResult(ClaimOutcome.NO_INVENTORY_SPACE, 0L, kit.cost(), kit.currency());
-        }
-
-        boolean withdrew = false;
-        if (charge) {
-            try {
-                withdrew = EconomyHelper.withdraw(player.getUUID(), kit.currency(), kit.cost());
-            } catch (Exception ex) {
-                LOGGER.error("[RareCandyEssentials] Economy withdraw error for kit '{}' player {}: {}",
-                        kit.id(), player.getGameProfile().getName(), ex.getMessage());
-                return new ClaimResult(ClaimOutcome.PAYMENT_FAILED, 0L, kit.cost(), kit.currency());
-            }
-            if (!withdrew) {
-                return new ClaimResult(ClaimOutcome.INSUFFICIENT_FUNDS, 0L, kit.cost(), kit.currency());
-            }
-        }
-
         try {
-            recordClaim(player.getUUID(), kit.id());
-            deliverDecodedItemsAndCommands(player, kit, items);
-            return new ClaimResult(ClaimOutcome.SUCCESS, 0L, kit.cost(), kit.currency());
-        } catch (Exception ex) {
-            LOGGER.error("[RareCandyEssentials] Failed delivering kit '{}' to {}: {}",
-                    kit.id(), player.getGameProfile().getName(), ex.getMessage(), ex);
-            if (withdrew) {
-                try {
-                    EconomyHelper.deposit(player.getUUID(), kit.currency(), kit.cost());
-                } catch (Exception refundEx) {
-                    LOGGER.error("[RareCandyEssentials] Failed refunding {} {} for kit '{}' to {}: {}",
-                            kit.cost(), kit.currency(), kit.id(), player.getGameProfile().getName(), refundEx.getMessage());
+            boolean hasPerm = bypassPerm || hasAccess(player, kit);
+            boolean charge = kit.hasCost() && !bypassCost;
+            BigDecimal balance = charge ? safeBalance(uuid, kit.currency()) : BigDecimal.ZERO;
+            KitClaimState.Evaluation eval = evaluateClaimState(
+                    kit,
+                    getClaim(uuid, kit.id()).orElse(null),
+                    System.currentTimeMillis(),
+                    hasPerm,
+                    bypassOneTime,
+                    bypassCooldown,
+                    bypassCost,
+                    balance
+            );
+            if (!eval.isAvailable()) {
+                executeActionCommands(player, kit, kit.onErrorActions());
+                ClaimOutcome outcome = switch (eval.state()) {
+                    case LOCKED_PERMISSION -> ClaimOutcome.LOCKED_PERMISSION;
+                    case ONE_TIME_CLAIMED -> ClaimOutcome.ONE_TIME_CLAIMED;
+                    case ON_COOLDOWN -> ClaimOutcome.ON_COOLDOWN;
+                    case INSUFFICIENT_FUNDS -> ClaimOutcome.INSUFFICIENT_FUNDS;
+                    case REQUIREMENTS_NOT_MET -> ClaimOutcome.REQUIREMENTS_NOT_MET;
+                    default -> ClaimOutcome.DELIVERY_FAILED;
+                };
+                return new ClaimResult(outcome, eval.remainingSeconds(), kit.cost(), kit.currency());
+            }
+
+            if (!kit.placeholderConditions().isEmpty()) {
+                java.util.Set<String> unlocked = UNLOCKS.get(uuid);
+                boolean alreadyUnlocked = kit.oneTimeRequirements() && unlocked != null && unlocked.contains(kit.id());
+                if (!alreadyUnlocked) {
+                    KitRequirementsEvaluator.ConditionResult cond =
+                            KitRequirementsEvaluator.evaluateAll(uuid, kit.placeholderConditions());
+                    if (!cond.passed()) {
+                        executeActionCommands(player, kit, kit.onErrorActions());
+                        return new ClaimResult(ClaimOutcome.REQUIREMENTS_NOT_MET, 0L, kit.cost(), kit.currency());
+                    }
+                    if (kit.oneTimeRequirements()) {
+                        UNLOCKS.computeIfAbsent(uuid, k -> ConcurrentHashMap.newKeySet()).add(kit.id());
+                        if (DatabaseManager.isAvailable()) {
+                            long nowMs = System.currentTimeMillis();
+                            DatabaseManager.runAsyncDbTask(() -> EssentialsDatabase.recordKitUnlockSync(uuid, kit.id(), nowMs));
+                        }
+                    }
                 }
             }
-            return new ClaimResult(ClaimOutcome.DELIVERY_FAILED, 0L, kit.cost(), kit.currency());
+
+            List<ItemStack> items = KitItemSerializer.resolveAllItems(kit.itemsRaw(), kit.itemSpecs(), player.registryAccess());
+            boolean mustFit = (kit.requireInventorySpace() && !kit.dropOverflowItems() && !kit.dropOnFullInventory());
+            if (mustFit && !KitItemSerializer.hasInventorySpace(player, items)) {
+                executeActionCommands(player, kit, kit.onErrorActions());
+                return new ClaimResult(ClaimOutcome.NO_INVENTORY_SPACE, 0L, kit.cost(), kit.currency());
+            }
+
+            boolean withdrew = false;
+            if (charge) {
+                try {
+                    withdrew = EconomyHelper.withdraw(uuid, kit.currency(), kit.cost());
+                } catch (Exception ex) {
+                    LOGGER.error("[RareCandyEssentials] Economy withdraw error for kit '{}' player {}: {}",
+                            kit.id(), player.getGameProfile().getName(), ex.getMessage());
+                    executeActionCommands(player, kit, kit.onErrorActions());
+                    return new ClaimResult(ClaimOutcome.PAYMENT_FAILED, 0L, kit.cost(), kit.currency());
+                }
+                if (!withdrew) {
+                    executeActionCommands(player, kit, kit.onErrorActions());
+                    return new ClaimResult(ClaimOutcome.INSUFFICIENT_FUNDS, 0L, kit.cost(), kit.currency());
+                }
+            }
+
+            try {
+                recordClaim(uuid, kit.id());
+                deliverDecodedItemsAndCommands(player, kit, items);
+                executeActionCommands(player, kit, kit.onClaimActions());
+                return new ClaimResult(ClaimOutcome.SUCCESS, 0L, kit.cost(), kit.currency());
+            } catch (Exception ex) {
+                LOGGER.error("[RareCandyEssentials] Failed delivering kit '{}' to {}: {}",
+                        kit.id(), player.getGameProfile().getName(), ex.getMessage(), ex);
+                if (withdrew) {
+                    try {
+                        EconomyHelper.deposit(uuid, kit.currency(), kit.cost());
+                    } catch (Exception refundEx) {
+                        LOGGER.error("[RareCandyEssentials] Failed refunding {} {} for kit '{}' to {}: {}",
+                                kit.cost(), kit.currency(), kit.id(), player.getGameProfile().getName(), refundEx.getMessage());
+                    }
+                }
+                executeActionCommands(player, kit, kit.onErrorActions());
+                return new ClaimResult(ClaimOutcome.DELIVERY_FAILED, 0L, kit.cost(), kit.currency());
+            }
+        } finally {
+            releaseClaimLock(uuid);
         }
     }
 
@@ -395,7 +453,7 @@ public final class KitService {
         if (target == null || kit == null) {
             return false;
         }
-        List<ItemStack> items = KitItemSerializer.deserializeItems(kit.itemsRaw(), target.registryAccess());
+        List<ItemStack> items = KitItemSerializer.resolveAllItems(kit.itemsRaw(), kit.itemSpecs(), target.registryAccess());
         deliverDecodedItemsAndCommands(target, kit, items);
         return true;
     }
@@ -406,7 +464,7 @@ public final class KitService {
         }
         KitDefinition def = DEFINITIONS.get(normalizeName(kit.name()));
         if (def != null) {
-            List<ItemStack> items = KitItemSerializer.deserializeItems(def.itemsRaw(), target.registryAccess());
+            List<ItemStack> items = KitItemSerializer.resolveAllItems(def.itemsRaw(), def.itemSpecs(), target.registryAccess());
             if (recordClaim) {
                 recordClaim(target.getUUID(), def.id());
             }
@@ -425,35 +483,72 @@ public final class KitService {
     }
 
     private static void deliverDecodedItemsAndCommands(ServerPlayer target, KitDefinition kit, List<ItemStack> items) {
-        for (ItemStack stack : items) {
-            ItemUtil.giveOrDrop(target, stack.copy());
+        if (kit.autoArmor() || kit.autoOffhand()) {
+            KitEquipmentHelper.EquipmentPlan<ItemStack> plan = KitEquipmentHelper.planEquipment(
+                    items,
+                    KitItemSerializer::describeItemId,
+                    kit.autoArmor(),
+                    kit.autoOffhand(),
+                    target.getItemBySlot(EquipmentSlot.HEAD).isEmpty(),
+                    target.getItemBySlot(EquipmentSlot.CHEST).isEmpty(),
+                    target.getItemBySlot(EquipmentSlot.LEGS).isEmpty(),
+                    target.getItemBySlot(EquipmentSlot.FEET).isEmpty(),
+                    target.getItemBySlot(EquipmentSlot.OFFHAND).isEmpty()
+            );
+            for (Map.Entry<KitEquipmentHelper.SlotTarget, ItemStack> entry : plan.equipped().entrySet()) {
+                EquipmentSlot slot = switch (entry.getKey()) {
+                    case HEAD -> EquipmentSlot.HEAD;
+                    case CHEST -> EquipmentSlot.CHEST;
+                    case LEGS -> EquipmentSlot.LEGS;
+                    case FEET -> EquipmentSlot.FEET;
+                    case OFFHAND -> EquipmentSlot.OFFHAND;
+                    default -> null;
+                };
+                if (slot != null && target.getItemBySlot(slot).isEmpty()) {
+                    target.setItemSlot(slot, entry.getValue().copy());
+                } else {
+                    ItemUtil.giveOrDrop(target, entry.getValue().copy());
+                }
+            }
+            for (ItemStack stack : plan.inventory()) {
+                ItemUtil.giveOrDrop(target, stack.copy());
+            }
+        } else {
+            for (ItemStack stack : items) {
+                ItemUtil.giveOrDrop(target, stack.copy());
+            }
         }
         target.inventoryMenu.broadcastChanges();
+        executeActionCommands(target, kit, kit.commands());
+    }
+
+    private static void executeActionCommands(ServerPlayer target, KitDefinition kit, List<String> rawCommands) {
         MinecraftServer server = target.getServer();
-        if (server != null && !kit.commands().isEmpty()) {
-            String playerName = target.getGameProfile().getName();
-            UUID uuid = target.getUUID();
-            for (String rawCmd : kit.commands()) {
-                String formatted = KitItemSerializer.formatCommand(rawCmd, playerName, uuid, kit.id());
-                if (formatted.isBlank()) {
-                    continue;
+        if (server == null || rawCommands == null || rawCommands.isEmpty()) {
+            return;
+        }
+        String playerName = target.getGameProfile().getName();
+        UUID uuid = target.getUUID();
+        for (String rawCmd : rawCommands) {
+            String formatted = KitItemSerializer.formatCommand(rawCmd, playerName, uuid, kit.id());
+            if (formatted.isBlank()) {
+                continue;
+            }
+            Runnable exec = () -> {
+                try {
+                    server.getCommands().performPrefixedCommand(
+                            server.createCommandSourceStack().withPermission(4).withSuppressedOutput(),
+                            formatted
+                    );
+                } catch (Exception ex) {
+                    LOGGER.error("[RareCandyEssentials] Kit '{}' command '{}' failed for {}: {}",
+                            kit.id(), formatted, playerName, ex.getMessage());
                 }
-                Runnable exec = () -> {
-                    try {
-                        server.getCommands().performPrefixedCommand(
-                                server.createCommandSourceStack().withPermission(4).withSuppressedOutput(),
-                                formatted
-                        );
-                    } catch (Exception ex) {
-                        LOGGER.error("[RareCandyEssentials] Kit '{}' reward command '{}' failed for {}: {}",
-                                kit.id(), formatted, playerName, ex.getMessage());
-                    }
-                };
-                if (server.isSameThread()) {
-                    exec.run();
-                } else {
-                    Scheduler.sync(exec);
-                }
+            };
+            if (server.isSameThread()) {
+                exec.run();
+            } else {
+                Scheduler.sync(exec);
             }
         }
     }
@@ -600,7 +695,7 @@ public final class KitService {
         }
         KitDefinition def = DEFINITIONS.get(normalizeName(kit.name()));
         if (def != null) {
-            return KitItemSerializer.deserializeItems(def.itemsRaw(), registries);
+            return KitItemSerializer.resolveAllItems(def.itemsRaw(), def.itemSpecs(), registries);
         }
         return ItemUtil.deserializeItemList(kit.itemsSnbt(), registries);
     }
@@ -609,7 +704,7 @@ public final class KitService {
         if (kit == null || registries == null) {
             return List.of();
         }
-        return KitItemSerializer.deserializeItems(kit.itemsRaw(), registries);
+        return KitItemSerializer.resolveAllItems(kit.itemsRaw(), kit.itemSpecs(), registries);
     }
 
     public static void tryGiveFirstJoinKit(ServerPlayer player) {
@@ -626,7 +721,7 @@ public final class KitService {
                 continue;
             }
             recordClaim(uuid, def.id());
-            List<ItemStack> items = KitItemSerializer.deserializeItems(def.itemsRaw(), player.registryAccess());
+            List<ItemStack> items = KitItemSerializer.resolveAllItems(def.itemsRaw(), def.itemSpecs(), player.registryAccess());
             deliverDecodedItemsAndCommands(player, def, items);
         }
         String legacyFirstJoin = EssentialsConfig.get().firstJoinKit();
@@ -636,7 +731,7 @@ public final class KitService {
                 Optional<EssentialsDatabase.KitClaimRow> claim = getClaim(uuid, def.id());
                 if (claim.isEmpty() || claim.get().claimCount() == 0) {
                     recordClaim(uuid, def.id());
-                    List<ItemStack> items = KitItemSerializer.deserializeItems(def.itemsRaw(), player.registryAccess());
+                    List<ItemStack> items = KitItemSerializer.resolveAllItems(def.itemsRaw(), def.itemSpecs(), player.registryAccess());
                     deliverDecodedItemsAndCommands(player, def, items);
                 }
             }
@@ -668,6 +763,8 @@ public final class KitService {
     public static void unloadPlayer(UUID uuid) {
         if (uuid != null) {
             CLAIMS.remove(uuid);
+            UNLOCKS.remove(uuid);
+            CLAIM_LOCKS.remove(uuid);
         }
     }
 
@@ -676,5 +773,7 @@ public final class KitService {
         DEFINITIONS.clear();
         KITS.clear();
         CLAIMS.clear();
+        UNLOCKS.clear();
+        CLAIM_LOCKS.clear();
     }
 }

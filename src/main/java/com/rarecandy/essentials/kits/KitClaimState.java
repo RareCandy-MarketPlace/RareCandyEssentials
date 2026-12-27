@@ -7,7 +7,8 @@ public enum KitClaimState {
     ON_COOLDOWN,
     ONE_TIME_CLAIMED,
     LOCKED_PERMISSION,
-    INSUFFICIENT_FUNDS;
+    INSUFFICIENT_FUNDS,
+    REQUIREMENTS_NOT_MET;
 
     public record Evaluation(
             KitClaimState state,

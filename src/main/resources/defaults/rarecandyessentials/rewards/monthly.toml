@@ -1,0 +1,59 @@
+# =============================================================================
+# RareCandyEssentials - Monthly Reward Track
+# =============================================================================
+# Each [[tiers]] block defines one monthly reward tier in sequence.
+# Placeholders for commands: {player}, {uuid}, {day}, {streak}, {track}.
+# Use lossless 1.21.1 SNBT items or console commands for Pixelmon/crate keys.
+# =============================================================================
+config_version = 1
+
+[[tiers]]
+day = 1
+display_name = "&d&lMonth 1 Reward"
+icon = "minecraft:amethyst_block"
+lore = ["&7Thank you for playing this month!", "&a+$15,000 &7and premium loot."]
+milestone = false
+permission = ""
+currency = "dollars"
+economy_amount = "15000"
+items = ["minecraft:diamond_block x2", "minecraft:emerald_block x2", "minecraft:enchanted_golden_apple x2"]
+commands = []
+sound = "minecraft:ui.toast.challenge_complete"
+particle = "minecraft:firework"
+title = "&dMonthly Reward"
+subtitle = "&fMonth 1 Claimed!"
+broadcast = true
+
+[[tiers]]
+day = 2
+display_name = "&d&lMonth 2 Reward"
+icon = "minecraft:netherite_ingot"
+lore = ["&7Two loyal months in a row!", "&a+$25,000 &7and rare gear."]
+milestone = false
+permission = ""
+currency = "dollars"
+economy_amount = "25000"
+items = ["minecraft:diamond_block x3", "minecraft:netherite_ingot x1", "minecraft:totem_of_undying x1"]
+commands = []
+sound = "minecraft:ui.toast.challenge_complete"
+particle = "minecraft:totem_of_undying"
+title = "&dMonthly Reward"
+subtitle = "&fMonth 2 Claimed!"
+broadcast = true
+
+[[tiers]]
+day = 3
+display_name = "&6&lMonth 3 Grand Milestone"
+icon = "minecraft:beacon"
+lore = ["&eQuarterly loyalty milestone!", "&a+$40,000 &7and grand prize."]
+milestone = true
+permission = ""
+currency = "dollars"
+economy_amount = "40000"
+items = ["minecraft:beacon x1", "minecraft:netherite_ingot x2", "minecraft:enchanted_golden_apple x4"]
+commands = []
+sound = "minecraft:ui.toast.challenge_complete"
+particle = "minecraft:totem_of_undying"
+title = "&6Grand Milestone!"
+subtitle = "&eMonth 3 Loyalty Reward!"
+broadcast = true

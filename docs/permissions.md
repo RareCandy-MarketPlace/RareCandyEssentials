@@ -6,15 +6,15 @@ Complete permission reference and LuckPerms NeoForge setup guide for `RareCandyE
 
 1. Every command, bypass, exempt, kit, warp, sign, and Discord check in `RareCandyEssentials` routes through `EssentialsPermissions`, which delegates strictly to `RareCandyAPI` `PermissionHelper` and `CommandHelper.requirePermission`.
 2. `EssentialsPermissionNodes` registers every static `rarecandyessentials.*` node via NeoForge `PermissionGatherEvent.Nodes` so LuckPerms auto-discovers them in `/lp editor`.
-2. When LuckPerms is installed, `LuckPermsBridge` evaluates `user.getCachedData().getPermissionData().checkPermission(node)`:
+3. When LuckPerms is installed, `LuckPermsBridge` evaluates `user.getCachedData().getPermissionData().checkPermission(node)`:
    - `Tristate.TRUE` grants access immediately.
    - `Tristate.FALSE` denies access immediately and never falls back to OP level `0` or `2`.
    - `Tristate.UNDEFINED` falls back to the node's default OP level (`0` for regular player nodes, `2` for staff/admin/bypass/exempt nodes).
-3. Wildcard nodes such as `rarecandyessentials.*`, `rarecandyessentials.kits.*`, and `rarecandyessentials.warps.*` are resolved natively by LuckPerms while preserving explicit negations (`-rarecandyessentials.command.ban`, `-rarecandyessentials.warps.secret`, `-rarecandyessentials.kits.vip`).
-4. Full-access administrators using LuckPerms should be granted `rarecandyessentials.*` rather than only `rarecandyessentials.admin`. `EssentialsPermissions` intentionally does not fall back to `rarecandyessentials.admin` when checking specific nodes, so explicit per-node negations always work even on OP 2 accounts.
-5. Console and command blocks satisfy `CommandHelper.requirePermission(node, opLevel)` via `source.hasPermission(opLevel)`.
-6. Numeric home limits use `PermissionHelper.getHighestNumericPermission`, which reads LuckPerms' flattened cached permission map (including inherited group permissions and respecting `false` negations).
-7. Chat formatting resolves `PermissionHelper.getPrefix(player)`, `PermissionHelper.getSuffix(player)`, and `PermissionHelper.getPrimaryGroup(player)` (lowercased to match `groupChatFormats` keys, which are normalized to lowercase on load).
+4. Wildcard nodes such as `rarecandyessentials.*`, `rarecandyessentials.kits.*`, and `rarecandyessentials.warps.*` are resolved natively by LuckPerms while preserving explicit negations (`-rarecandyessentials.command.ban`, `-rarecandyessentials.warps.secret`, `-rarecandyessentials.kits.vip`).
+5. Full-access administrators using LuckPerms should be granted `rarecandyessentials.*` rather than only `rarecandyessentials.admin`. `EssentialsPermissions` intentionally does not fall back to `rarecandyessentials.admin` when checking specific nodes, so explicit per-node negations always work even on OP 2 accounts.
+6. Console and command blocks satisfy `CommandHelper.requirePermission(node, opLevel)` via `source.hasPermission(opLevel)`.
+7. Numeric home limits use `PermissionHelper.getHighestNumericPermission`, which reads LuckPerms' flattened cached permission map (including inherited group permissions and respecting `false` negations).
+8. Chat formatting resolves `PermissionHelper.getPrefix(player)`, `PermissionHelper.getSuffix(player)`, and `PermissionHelper.getPrimaryGroup(player)` (lowercased to match `groupChatFormats` keys, which are normalized to lowercase on load).
 
 ## Dynamic and Wildcard Nodes
 
@@ -182,11 +182,75 @@ Admin sign types (`signs.use.<type>` defaults to OP `2`):
 | `rarecandyessentials.clearinventory.others` | `2` | Clear another player's inventory. |
 | `rarecandyessentials.clearinventory.exempt` | `2` | Protected from others clearing inventory. |
 | `rarecandyessentials.command.sudo` | `2` | Force another player to run a command or chat. |
-| `rarecandyessentials.ban.exempt` | `2` | Exempt from `/ban`, `/tempban`, and `/banip`. |
-| `rarecandyessentials.kick.exempt` | `2` | Exempt from `/kick` and `/kickall`. |
-| `rarecandyessentials.mute.exempt` | `2` | Exempt from `/mute`. |
+| `rarecandyessentials.ban.exempt` | `2` | Legacy exempt node for `/ban`, `/tempban`, and `/banip`. |
+| `rarecandyessentials.kick.exempt` | `2` | Legacy exempt node for `/kick` and `/kickall`. |
+| `rarecandyessentials.mute.exempt` | `2` | Legacy exempt node for `/mute`. |
 | `rarecandyessentials.jail.exempt` | `2` | Exempt from `/jail`. |
 | `rarecandyessentials.sudo.exempt` | `2` | Exempt from `/sudo`. |
+| `rarecandyessentials.mod.notify.silent` | `2` | Receive `-s` silent punishment broadcasts. |
+| `rarecandyessentials.mod.hover_text` | `2` | See hover tooltips on punishment broadcasts and `/history`. |
+| `rarecandyessentials.mod.override` | `2` | Use `--override` to replace an active ban or mute. |
+| `rarecandyessentials.mod.unlimited` | `2` | Bypass per-group max ban, mute, and warn durations. |
+| `rarecandyessentials.mod.exempt` | `2` | Global exemption from all punishments. |
+| `rarecandyessentials.mod.exempt.ban` | `2` | Exempt from bans and IP bans. |
+| `rarecandyessentials.mod.exempt.mute` | `2` | Exempt from mutes and IP mutes. |
+| `rarecandyessentials.mod.exempt.warn` | `2` | Exempt from warnings. |
+| `rarecandyessentials.mod.exempt.kick` | `2` | Exempt from kicks and `/kickall`. |
+| `rarecandyessentials.mod.exempt.bypass` | `2` | Bypass exempt and weight checks when `allow_exempt_bypass = true`. |
+| `rarecandyessentials.mod.lockdown.bypass` | `2` | Join and stay connected during `/lockdown`. |
+| `rarecandyessentials.mod.mutechat.bypass` | `2` | Chat while `/mutechat` is enabled. |
+| `rarecandyessentials.mod.clearchat.bypass` | `2` | Skip blank lines sent by `/clearchat`. |
+| `rarecandyessentials.command.ipban` | `2` | Use `/ipban` (`/eipban`). |
+| `rarecandyessentials.command.tempipban` | `2` | Use `/tempipban` (`/etempipban`). |
+| `rarecandyessentials.command.tempmute` | `2` | Use `/tempmute` (`/etempmute`). |
+| `rarecandyessentials.command.ipmute` | `2` | Use `/ipmute` (`/eipmute`). |
+| `rarecandyessentials.command.tempipmute` | `2` | Use `/tempipmute` (`/etempipmute`). |
+| `rarecandyessentials.command.unmuteip` | `2` | Use `/unmuteip` (`/eunmuteip`). |
+| `rarecandyessentials.command.warn` | `2` | Use `/warn` (`/ewarn`). |
+| `rarecandyessentials.command.tempwarn` | `2` | Use `/tempwarn` (`/etempwarn`). |
+| `rarecandyessentials.command.unwarn` | `2` | Use `/unwarn` (`/eunwarn`). |
+| `rarecandyessentials.command.warnings` | `2` | Use `/warnings` (`/ewarnings`). |
+| `rarecandyessentials.command.staffhistory` | `2` | Use `/staffhistory`. |
+| `rarecandyessentials.command.checkban` | `2` | Use `/checkban`. |
+| `rarecandyessentials.command.checkmute` | `2` | Use `/checkmute`. |
+| `rarecandyessentials.command.banlist` | `2` | Use `/banlist`. |
+| `rarecandyessentials.command.dupeip` | `2` | Use `/dupeip` (`/alts`). |
+| `rarecandyessentials.command.iphistory` | `2` | Use `/iphistory`. |
+| `rarecandyessentials.command.prunehistory` | `2` | Use `/prunehistory`. |
+| `rarecandyessentials.command.staffrollback` | `2` | Use `/staffrollback`. |
+| `rarecandyessentials.command.lockdown` | `2` | Use `/lockdown [reason\|end]`. |
+| `rarecandyessentials.command.clearchat` | `2` | Use `/clearchat [-s]`. |
+| `rarecandyessentials.command.mutechat` | `2` | Use `/mutechat [reason]`. |
+| `rarecandyessentials.command.togglechat` | `0` | Use `/togglechat` to hide or show public chat. |
+| `rarecandyessentials.command.allow` | `2` | Allow players to bypass IP bans on shared networks (`/allow`). |
+| `rarecandyessentials.command.unlink` | `2` | Clear recorded IP associations for `/dupeip` (`/unlink`). |
+| `rarecandyessentials.command.ipreport` | `2` | Scan online players for shared IP addresses (`/ipreport`). |
+| `rarecandyessentials.command.namehistory` | `2` | View recorded usernames for a target (`/namehistory`). |
+| `rarecandyessentials.command.lastuuid` | `2` | Look up the latest UUID for a username (`/lastuuid`). |
+
+### Daily, Weekly, and Monthly Rewards
+
+| Node | Default OP | Description |
+| --- | --- | --- |
+| `rarecandyessentials.rewards.use` | `0` | Open `/rewards`, `/daily`, `/weekly`, `/monthly`, and claim rewards. |
+| `rarecandyessentials.rewards.top` | `0` | View `/daily top` streak leaderboard. |
+| `rarecandyessentials.rewards.resetbypass` | `2` | Keep streak even after exceeding `streak_reset_hours`. |
+| `rarecandyessentials.rewards.playtimebypass` | `2` | Bypass `min_playtime_minutes` claim requirement. |
+| `rarecandyessentials.rewards.ipbypass` | `2` | Bypass `max_claims_per_ip` alt-farming cap. |
+| `rarecandyessentials.rewards.autoclaim` | `2` | Auto-claim ready tracks on login when `auto_claim_on_join = true`. |
+| `rarecandyessentials.rewards.stats` | `2` | View `/daily stats` admin retention metrics. |
+| `rarecandyessentials.rewards.edit` | `2` | Use `/daily edit [track]` in-game reward editor GUI. |
+| `rarecandyessentials.rewards.chest` | `2` | Bind, unbind, or break physical Reward Chest blocks. |
+| `rarecandyessentials.rewards.admin` | `2` | Use `/daily resetstreak`, `reset`, `set`, `erasedata`, and `reload`. |
+
+### Server-Side Crates
+
+| Node | Default OP | Description |
+| --- | --- | --- |
+| `rarecandyessentials.crate.use` | `0` | Open `/crate` hub, preview, open crates, check own keys, and run `/crate claim`. |
+| `rarecandyessentials.crate.keys.others` | `2` | Check another player's virtual and physical crate keys. |
+| `rarecandyessentials.crate.edit` | `2` | Open `/crate edit <id>` in-game editor GUI and run `/crate addcmd`. |
+| `rarecandyessentials.crate.admin` | `2` | Create/delete crates, bind/unbind blocks, sneak+break, manage keys, view history, and reload crates. |
 
 ### Kits, Portable Workstations, Player Utility, and Item Tools
 
@@ -416,6 +480,10 @@ Run these commands in order from console after creating your groups. Adjust pref
 /lp group default permission set rarecandyessentials.signs.use.heal true
 /lp group default permission set rarecandyessentials.signs.use.repair true
 /lp group default permission set rarecandyessentials.signs.use.mail true
+/lp group default permission set rarecandyessentials.command.togglechat true
+/lp group default permission set rarecandyessentials.rewards.use true
+/lp group default permission set rarecandyessentials.rewards.top true
+/lp group default permission set rarecandyessentials.crate.use true
 /lp group default meta setprefix 10 "&7[Member] "
 ```
 

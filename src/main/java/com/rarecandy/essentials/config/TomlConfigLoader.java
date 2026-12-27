@@ -171,13 +171,21 @@ public final class TomlConfigLoader {
             return null;
         }
         Path targetDir = backupsDir != null ? backupsDir : file.getParent();
-        String backupName = file.getFileName().toString() + ".pre-migration-" + System.currentTimeMillis() + ".bak";
+        String basePrefix = file.getFileName().toString() + ".pre-migration-" + System.currentTimeMillis();
         try {
             if (targetDir != null) {
                 Files.createDirectories(targetDir);
             }
-            Path backupPath = targetDir != null ? targetDir.resolve(backupName) : file.resolveSibling(backupName);
-            return Files.copy(file, backupPath, StandardCopyOption.REPLACE_EXISTING);
+            Path backupPath = targetDir != null
+                    ? targetDir.resolve(basePrefix + ".bak")
+                    : file.resolveSibling(basePrefix + ".bak");
+            int seq = 1;
+            while (Files.exists(backupPath)) {
+                String candidate = basePrefix + "-" + seq + ".bak";
+                backupPath = targetDir != null ? targetDir.resolve(candidate) : file.resolveSibling(candidate);
+                seq++;
+            }
+            return Files.copy(file, backupPath, StandardCopyOption.COPY_ATTRIBUTES);
         } catch (IOException ex) {
             LOGGER.warn("[RareCandyEssentials] Failed to create migration backup for '{}': {}", file, ex.getMessage());
             return null;

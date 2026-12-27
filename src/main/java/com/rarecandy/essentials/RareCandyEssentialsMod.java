@@ -16,16 +16,19 @@ import com.rarecandy.essentials.discord.DiscordBridgeService;
 import com.rarecandy.essentials.libs.MiniMessageRuntimeAdapter;
 import com.rarecandy.essentials.libs.RuntimeLibraryManager;
 import com.rarecandy.essentials.listener.ChatAndActivityListener;
+import com.rarecandy.essentials.listener.CrateListener;
 import com.rarecandy.essentials.listener.DiscordBridgeListener;
 import com.rarecandy.essentials.listener.EconomyAndSignListener;
 import com.rarecandy.essentials.listener.ModerationListener;
 import com.rarecandy.essentials.listener.PlayerLifecycleListener;
+import com.rarecandy.essentials.listener.RewardListener;
 import com.rarecandy.essentials.listener.UtilityListener;
 import com.rarecandy.essentials.listener.WorldAndDeathListener;
 import com.rarecandy.essentials.permission.EssentialsPermissionNodes;
 import com.rarecandy.essentials.placeholder.EssentialsPlaceholders;
 import com.rarecandy.essentials.service.AfkService;
 import com.rarecandy.essentials.service.CommandCooldownService;
+import com.rarecandy.essentials.service.CrateService;
 import com.rarecandy.essentials.service.DeathAndRespawnService;
 import com.rarecandy.essentials.service.EconomyService;
 import com.rarecandy.essentials.service.EssentialsSignService;
@@ -39,6 +42,7 @@ import com.rarecandy.essentials.service.MessagingService;
 import com.rarecandy.essentials.service.NicknameService;
 import com.rarecandy.essentials.service.PlayerUtilityService;
 import com.rarecandy.essentials.service.PunishmentService;
+import com.rarecandy.essentials.service.RewardService;
 import com.rarecandy.essentials.service.StaffChatAndBroadcastService;
 import com.rarecandy.essentials.service.TeleportService;
 import com.rarecandy.essentials.service.TpaService;
@@ -64,13 +68,15 @@ import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import org.slf4j.Logger;
 
 import java.nio.file.Path;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 @Mod(RareCandyEssentialsMod.MOD_ID)
 public class RareCandyEssentialsMod {
 
     public static final String MOD_ID = "rarecandyessentials";
-    public static final String VERSION = "1.2.0-rc.4";
+    public static final String VERSION = "1.2.0-rc.5";
     private static final Logger LOGGER = LogUtils.getLogger();
+    private static final AtomicBoolean LISTENERS_REGISTERED = new AtomicBoolean(false);
 
     public RareCandyEssentialsMod(IEventBus modEventBus) {
         modEventBus.addListener(this::onCommonSetup);
@@ -80,14 +86,6 @@ public class RareCandyEssentialsMod {
         NeoForge.EVENT_BUS.addListener(this::onServerStarted);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, this::onServerStopping);
         NeoForge.EVENT_BUS.addListener(this::onServerStopped);
-        NeoForge.EVENT_BUS.register(new PlayerLifecycleListener());
-        NeoForge.EVENT_BUS.register(new ChatAndActivityListener());
-        NeoForge.EVENT_BUS.register(new TablistListener());
-        NeoForge.EVENT_BUS.register(new ModerationListener());
-        NeoForge.EVENT_BUS.register(new UtilityListener());
-        NeoForge.EVENT_BUS.register(new WorldAndDeathListener());
-        NeoForge.EVENT_BUS.register(new EconomyAndSignListener());
-        NeoForge.EVENT_BUS.register(new DiscordBridgeListener());
         AfkService.setVanishChecker(VanishService::isVanished);
         EssentialsPlaceholders.register();
     }
@@ -100,8 +98,36 @@ public class RareCandyEssentialsMod {
         WorthConfig.load(configRoot);
         DiscordConfig.load(configRoot);
         CustomCommandConfig.load(configRoot);
+        registerModuleListeners();
         LOGGER.info("[RareCandyEssentials] Common setup complete (v{}, {} permission nodes).",
                 VERSION, EssentialsPermissionNodes.size());
+    }
+
+    private void registerModuleListeners() {
+        if (!LISTENERS_REGISTERED.compareAndSet(false, true)) {
+            return;
+        }
+        EssentialsConfig.MasterModules master = EssentialsConfig.masterModules();
+        NeoForge.EVENT_BUS.register(new PlayerLifecycleListener());
+        if (master.essentialsCore()) {
+            NeoForge.EVENT_BUS.register(new ChatAndActivityListener());
+            NeoForge.EVENT_BUS.register(new TablistListener());
+            NeoForge.EVENT_BUS.register(new UtilityListener());
+            NeoForge.EVENT_BUS.register(new WorldAndDeathListener());
+            NeoForge.EVENT_BUS.register(new EconomyAndSignListener());
+        }
+        if (master.moderation()) {
+            NeoForge.EVENT_BUS.register(new ModerationListener());
+        }
+        if (master.rewards()) {
+            NeoForge.EVENT_BUS.register(new RewardListener());
+        }
+        if (master.crates()) {
+            NeoForge.EVENT_BUS.register(new CrateListener());
+        }
+        if (master.discord()) {
+            NeoForge.EVENT_BUS.register(new DiscordBridgeListener());
+        }
     }
 
     private void onRegisterCommands(RegisterCommandsEvent event) {
@@ -131,18 +157,31 @@ public class RareCandyEssentialsMod {
         }
         boolean dbReady = EssentialsDatabase.init();
         if (dbReady) {
-            int spawnCount = SpawnService.reloadFromDatabase();
-            int warpCount = WarpService.reloadFromDatabase();
-            int jailCount = JailService.reloadFromDatabase();
-            int kitCount = KitService.reload(configRoot);
-            int signCount = EssentialsSignService.reloadFromDatabase();
-            int discordLinks = DiscordBridgeService.reloadLinksFromDatabase();
-            LOGGER.info("[RareCandyEssentials] Database ready ({}), loaded {} spawn(s), {} warp(s), {} jail(s), {} kit(s) ({} categories), {} sign(s), {} custom command(s), and {} discord link(s).",
+            EssentialsConfig.MasterModules master = EssentialsConfig.masterModules();
+            int spawnCount = master.essentialsCore() ? SpawnService.reloadFromDatabase() : 0;
+            int warpCount = master.essentialsCore() ? WarpService.reloadFromDatabase() : 0;
+            int jailCount = master.moderation() ? JailService.reloadFromDatabase() : 0;
+            int kitCount = master.kits() ? KitService.reload(configRoot) : 0;
+            int signCount = master.essentialsCore() ? EssentialsSignService.reloadFromDatabase() : 0;
+            int discordLinks = master.discord() ? DiscordBridgeService.reloadLinksFromDatabase() : 0;
+            if (master.moderation()) {
+                PunishmentService.warmCachesFromDatabase(System.currentTimeMillis());
+            }
+            int rewardTiers = master.rewards() ? RewardService.reload(configRoot) : 0;
+            int rewardChests = master.rewards() ? RewardService.reloadChestsFromDatabase() : 0;
+            int crateCount = master.crates() ? CrateService.reload(configRoot) : 0;
+            int crateLocations = master.crates() ? CrateService.reloadLocationsFromDatabase() : 0;
+            LOGGER.info("[RareCandyEssentials] Database ready ({}), loaded {} spawn(s), {} warp(s), {} jail(s), {} kit(s) ({} categories), {} sign(s), {} custom command(s), {} discord link(s), {} reward tier(s), {} reward chest(s), {} crate(s), and {} crate block(s).",
                     EssentialsDatabase.getBackendName(), spawnCount, warpCount, jailCount, kitCount,
-                    KitService.categorySize(), signCount, CustomCommandConfig.get().commands().size(), discordLinks);
+                    KitService.categorySize(), signCount, CustomCommandConfig.get().commands().size(), discordLinks,
+                    rewardTiers, rewardChests, crateCount, crateLocations);
         } else {
-            int kitCount = KitService.reload(configRoot);
-            LOGGER.warn("[RareCandyEssentials] Running without active database persistence (loaded {} TOML kit(s)).", kitCount);
+            EssentialsConfig.MasterModules master = EssentialsConfig.masterModules();
+            int kitCount = master.kits() ? KitService.reload(configRoot) : 0;
+            int rewardTiers = master.rewards() ? RewardService.reload(configRoot) : 0;
+            int crateCount = master.crates() ? CrateService.reload(configRoot) : 0;
+            LOGGER.warn("[RareCandyEssentials] Running without active database persistence (loaded {} TOML kit(s), {} reward tier(s), {} crate(s)).",
+                    kitCount, rewardTiers, crateCount);
         }
         UserRepository.startPeriodicFlush();
     }
@@ -177,6 +216,7 @@ public class RareCandyEssentialsMod {
         }
         int flushed = UserRepository.flushAllSync(System.currentTimeMillis());
         PlayerUtilityService.flushAllSync();
+        CrateService.cleanupOnShutdown();
         LOGGER.info("[RareCandyEssentials] Flushed {} user record(s) before shutdown.", flushed);
         clearRuntimeCaches();
         MiniMessageRuntimeAdapter.clear();
@@ -216,6 +256,8 @@ public class RareCandyEssentialsMod {
         CommandCooldownService.clearAll();
         StaffChatAndBroadcastService.clearAll();
         InventoryInspectionService.clearAll();
+        RewardService.clearAll();
+        CrateService.clearAll();
         DiscordBridgeService.clearAll();
     }
 }

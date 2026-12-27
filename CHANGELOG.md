@@ -2,6 +2,15 @@
 
 All notable changes to `RareCandyEssentials` are documented here.
 
+## 1.2.0-rc.5 - Moderation Suite, Rewards, Crates, Hardening & RareCandyAPI 1.1.0 Item Codec
+
+- Upgraded dependency to `RareCandyAPI` `1.1.0` (`[1.1.0,2.0.0)`) and wired `KitItemSerializer`, Kits, Rewards, Crates, crate keys, and all 9 related GUIs to `ItemCodecHelper`, `ItemSpec`, and `CustomItemRegistry` (`@item:<id> x<count>`, inline bracket components, lossless 1.21.1 SNBT, optional `icon_snbt`/`icon_components`/`icon_custom_model_data`/`icon_glint`, crate `[key].snbt`/`[key].components`, and `[[item_specs]]`).
+- Added full LiteBans-style Moderation Suite (`config/moderation.toml`, duration/flag/template/IP policy engine, `/allow`, `/unlink`, `/ipreport`, `/namehistory`, `/lastuuid`, offline case-insensitive ban checks, loopback IP-ban guard, and `override_vanilla_moderation` toggle).
+- Added Daily, Weekly, and Monthly Rewards system (`config/rewards.toml`, `rewards/*.toml`, `cooldown`/`calendar` resets, streaks, playtime gating, `max_claims_per_ip`, `auto_claim_on_join`, physical reward chests with `TextDisplay` holograms, multi-page GUIs, and in-game editor).
+- Added full Server-Side Crates system (`config/crates.toml`, `crates/*.toml`, 7 vanilla-compatible animation modes `CSGO`/`ROULETTE`/`WHEEL`/`COSMIC`/`WONDER`/`QUICK`/`INSTANT`, bulk open, atomic key deduction, crash-safe `rce_crate_pending_claims`, `serial_keys` dupe detection, milestones, global caps, `grant_keys` crate-ception, portable crate items, radius-bounded particles/holograms, concurrent world animation cap, and in-game editor).
+- Added master `[modules]` gates (`enable_essentials_core`, `enable_moderation`, `enable_kits`, `enable_rewards`, `enable_crates`, `enable_discord`, `/ess modules`), SQLite WAL pragmas (`journal_mode=WAL`, `synchronous=NORMAL`, `busy_timeout=5000ms`), migrations `v23`-`v36`, PlayerKits 2 hardening (atomic pre-claim lock, smart `auto_armor`/`auto_offhand`, placeholder conditions, `rce_kit_unlocks`), Discord scoped `debug_categories`, and `MiniMessageRuntimeAdapter` public `LegacyComponentSerializer$Builder` fix.
+- Updated documentation (`docs/moderation.md`, `docs/rewards.md`, `docs/crates.md`, `docs/commands.md`, `docs/kits.md`, `docs/configuration.md`, `docs/permissions.md`, `docs/discord-setup.md`, `docs/getting-started.md`, `README.md`) and automated verification harness (`scripts/verify-preupload.ps1`, `RealServerCommandAndDefaultsTest`, `ItemCodecIntegrationTest`; `210/210` JUnit 5 tests passing).
+
 ## 1.2.0-rc.4 - Ascension-Grade Configs, Isolated Runtime Libraries & Discord Bridge Polish
 
 - Added `com.rarecandy.essentials.libs.RuntimeLibraryManager`, `LibraryArtifact`, and `MiniMessageRuntimeAdapter` managing 7 pinned, SHA-256-verified pure-Java Kyori Adventure `4.17.0` JARs (`648,026` bytes total) under `config/rarecandyessentials/libraries/` with a `libraries.toml` manifest, offline cache reuse, tamper deletion/rejection, forbidden-artifact guard (blocking HikariCP, sqlite-jdbc, mysql-connector-j, SLF4J, Gson, Guava, NightConfig, and kotlin-stdlib), and clean `URLClassLoader.close()` on shutdown.

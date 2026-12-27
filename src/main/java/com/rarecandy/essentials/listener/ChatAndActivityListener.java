@@ -10,6 +10,7 @@ import com.rarecandy.essentials.service.AfkService;
 import com.rarecandy.essentials.service.CommandCooldownService;
 import com.rarecandy.essentials.service.IgnoreService;
 import com.rarecandy.essentials.service.NicknameService;
+import com.rarecandy.essentials.service.PunishmentService;
 import com.rarecandy.essentials.service.StaffChatAndBroadcastService;
 import com.rarecandy.rarecandyapi.command.CommandHelper;
 import com.rarecandy.rarecandyapi.permission.PermissionHelper;
@@ -70,6 +71,21 @@ public final class ChatAndActivityListener {
         }
 
         if (!config.isModuleEnabled("chat") || !config.enableChatFormatting()) {
+            if (config.isModuleEnabled("moderation") && PunishmentService.hasAnyHiddenChatViewer()) {
+                MinecraftServer vanillaServer = player.getServer();
+                if (vanillaServer != null) {
+                    event.setCanceled(true);
+                    Component fallback = Component.literal("<" + player.getGameProfile().getName() + "> " + event.getRawText());
+                    for (ServerPlayer viewer : vanillaServer.getPlayerList().getPlayers()) {
+                        if (PunishmentService.isChatHidden(viewer.getUUID())) {
+                            continue;
+                        }
+                        MessageUtil.send(viewer, fallback);
+                    }
+                    vanillaServer.sendSystemMessage(fallback);
+                    DiscordBridgeService.relayChatMessage(player, event.getRawText());
+                }
+            }
             return;
         }
 
@@ -112,6 +128,9 @@ public final class ChatAndActivityListener {
         event.setCanceled(true);
         boolean senderIgnoreExempt = EssentialsPermissions.hasBypass(player, EssentialsPermissions.IGNORE_EXEMPT);
         for (ServerPlayer viewer : server.getPlayerList().getPlayers()) {
+            if (config.isModuleEnabled("moderation") && PunishmentService.isChatHidden(viewer.getUUID())) {
+                continue;
+            }
             if (!senderIgnoreExempt && IgnoreService.isIgnoring(viewer.getUUID(), player.getUUID())) {
                 continue;
             }

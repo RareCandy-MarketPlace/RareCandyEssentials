@@ -35,12 +35,12 @@ public final class MiniMessageRuntimeAdapter {
 
             Class<?> componentClass = Class.forName("net.kyori.adventure.text.Component", true, loader);
             Class<?> legacyClass = Class.forName("net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer", true, loader);
+            Class<?> builderInterface = Class.forName("net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer$Builder", true, loader);
             Method builderMethod = legacyClass.getMethod("builder");
             Object builder = builderMethod.invoke(null);
-            Class<?> builderClass = builder.getClass();
-            builderClass.getMethod("character", char.class).invoke(builder, '&');
-            builderClass.getMethod("hexColors").invoke(builder);
-            Object legacySerializer = builderClass.getMethod("build").invoke(builder);
+            builderInterface.getMethod("character", char.class).invoke(builder, '&');
+            builderInterface.getMethod("hexColors").invoke(builder);
+            Object legacySerializer = builderInterface.getMethod("build").invoke(builder);
             Method serialize = legacyClass.getMethod("serialize", componentClass);
 
             miniMessageInstance = mm;

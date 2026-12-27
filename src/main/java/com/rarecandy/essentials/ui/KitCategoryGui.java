@@ -44,7 +44,9 @@ public final class KitCategoryGui {
             List<String> lore = new ArrayList<>(cat.description());
             lore.add("");
             lore.add("&7Claimable now: &a" + claimable + "&7/&f" + totalKits);
-            ItemBuilder builder = ItemBuilder.of(KitItemSerializer.resolveIcon(cat.icon()))
+            ItemBuilder builder = ItemBuilder.of(KitItemSerializer.resolveIconStack(
+                            cat.icon(), cat.iconSnbt(), cat.iconComponents(),
+                            cat.iconCustomModelData(), cat.iconGlint(), viewer.registryAccess(), Items.CHEST))
                     .name(cat.displayName())
                     .lore(lore);
             gui.setItem(CENTER_SLOTS[i], GuiItem.of(builder.build(), ctx -> KitListGui.open(viewer, cat.id())));

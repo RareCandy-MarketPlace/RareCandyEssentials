@@ -1,0 +1,108 @@
+# =============================================================================
+# RareCandyEssentials - Daily, Weekly & Monthly Rewards Configuration
+# =============================================================================
+# Purpose:
+#   Configures the DailyRewards+-parity reward system across three independent
+#   tracks (daily, weekly, monthly) with streak tracking, playtime gating,
+#   login reminders, physical reward chest holograms, sounds, and particles.
+#
+# Per-Track Reward Files (edit manually or via /daily edit [track]):
+#   config/rarecandyessentials/rewards/daily.toml
+#   config/rarecandyessentials/rewards/weekly.toml
+#   config/rarecandyessentials/rewards/monthly.toml
+#
+# Supported Reset Modes:
+#   "cooldown" - Timer starts when the player claims (e.g. 24h after claim).
+#   "calendar" - Resets at midnight in the configured timezone below
+#                (daily: next day, weekly: Monday, monthly: 1st of month).
+#
+# VIP Bypass Permissions:
+#   rarecandyessentials.rewards.resetbypass    - Keep streak after missed days.
+#   rarecandyessentials.rewards.playtimebypass - Skip min_playtime_minutes.
+#
+# Custom Items & Icons (RareCandyAPI 1.1.0 ItemCodecHelper):
+#   Hold any item in-game and run /rcapi iteminfo or /rcapi item save <id>.
+#   Tier items = [...] accepts shorthand, "@item:<id> x<count>", inline bracket
+#   components, or full 1.21.1 SNBT. Tiers also support optional icon_snbt,
+#   icon_components, icon_custom_model_data, icon_glint, and [[tiers.item_specs]].
+#
+# Reload Behavior:
+#   Run /daily reload or /ess reload after editing any rewards TOML file.
+# Documentation: docs/rewards.md | docs/permissions.md
+# =============================================================================
+config_version = 1
+
+[general]
+# Master toggle for the entire rewards system.
+enabled = true
+# IANA timezone used when reset_mode = "calendar" (e.g. "UTC", "America/New_York").
+timezone = "UTC"
+# Inventory overflow handling on claim:
+#   "DROP"          - Deliver items and safely drop overflow at player's feet.
+#   "REQUIRE_SPACE" - Cancel claim until player clears enough free slots.
+overflow_mode = "DROP"
+# Default currency passed to RareCandyAPI EconomyHelper when a tier omits currency.
+default_currency = "dollars"
+# Default sound played on reward claim (empty string disables sound).
+default_sound = "minecraft:entity.player.levelup"
+# Default particle burst spawned on reward claim (empty string disables particles).
+default_particle = "minecraft:happy_villager"
+# Maximum unique player accounts per IP per reward claim window (0 = disabled).
+# Bypassed by rarecandyessentials.rewards.ipbypass.
+max_claims_per_ip = 0
+
+[playtime_gate]
+# Minimum total playtime (in minutes) before claiming rewards (0 = disabled).
+# Bypassed by rarecandyessentials.rewards.playtimebypass.
+min_playtime_minutes = 15
+
+[join_reminder]
+# Send a clickable "[Click to Claim Rewards]" chat prompt after login when ready.
+enabled = true
+# Seconds to wait after login before displaying the reminder (1..60).
+delay_seconds = 5
+# Automatically claim ready tracks on join for players with rarecandyessentials.rewards.autoclaim.
+auto_claim_on_join = false
+
+[hologram_and_chest]
+# Spawn a floating TextDisplay hologram above physical reward chests bound with /daily chest set.
+enabled = true
+# Vertical offset above the bound chest block center.
+height_offset = 1.65
+# Show gentle idle particles around physical reward chests for nearby players.
+particles_enabled = true
+# Labels displayed on physical reward chest holograms.
+hub_label = "&6&lREWARDS CHEST\n&eRight-click to claim!"
+daily_label = "&a&lDAILY REWARDS\n&7Right-click to open calendar"
+weekly_label = "&b&lWEEKLY REWARDS\n&7Right-click to claim"
+monthly_label = "&d&lMONTHLY REWARDS\n&7Right-click to claim"
+
+[tracks.daily]
+enabled = true
+# "cooldown" or "calendar"
+reset_mode = "cooldown"
+# Cooldown seconds when reset_mode = "cooldown" (86400 = 24 hours).
+cooldown_seconds = 86400
+# Hours allowed since last claim before streak resets to Day 1 (0 = never reset).
+# Bypassed by rarecandyessentials.rewards.resetbypass.
+streak_reset_hours = 48
+# Loop back to Day 1 after claiming the final day in daily.toml.
+loop_after_final_day = true
+
+[tracks.weekly]
+enabled = true
+reset_mode = "cooldown"
+# 604800 = 7 days (168 hours).
+cooldown_seconds = 604800
+# 336 hours = 14 days before weekly streak resets (0 = never reset).
+streak_reset_hours = 336
+loop_after_final_day = true
+
+[tracks.monthly]
+enabled = true
+reset_mode = "cooldown"
+# 2592000 = 30 days (720 hours).
+cooldown_seconds = 2592000
+# 1440 hours = 60 days before monthly streak resets (0 = never reset).
+streak_reset_hours = 1440
+loop_after_final_day = true

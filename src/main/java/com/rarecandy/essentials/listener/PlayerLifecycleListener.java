@@ -5,10 +5,12 @@ import com.rarecandy.essentials.command.InfoCommands;
 import com.rarecandy.essentials.command.SpawnCommand;
 import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
+import com.rarecandy.essentials.config.ModerationConfig;
 import com.rarecandy.essentials.customcmd.CustomCommandService;
 import com.rarecandy.essentials.discord.DiscordBridgeService;
 import com.rarecandy.essentials.service.AfkService;
 import com.rarecandy.essentials.service.CommandCooldownService;
+import com.rarecandy.essentials.service.CrateService;
 import com.rarecandy.essentials.service.DeathAndRespawnService;
 import com.rarecandy.essentials.service.EconomyService;
 import com.rarecandy.essentials.service.EssentialsSignService;
@@ -22,6 +24,7 @@ import com.rarecandy.essentials.service.MessagingService;
 import com.rarecandy.essentials.service.NicknameService;
 import com.rarecandy.essentials.service.PlayerUtilityService;
 import com.rarecandy.essentials.service.PunishmentService;
+import com.rarecandy.essentials.service.RewardService;
 import com.rarecandy.essentials.service.RtpService;
 import com.rarecandy.essentials.service.StaffChatAndBroadcastService;
 import com.rarecandy.essentials.service.TeleportService;
@@ -63,6 +66,10 @@ public final class PlayerLifecycleListener {
 
         EssentialsConfig.ConfigSnapshot config = EssentialsConfig.get();
         if (config.isModuleEnabled("moderation")) {
+            String joinIp = player.getIpAddress();
+            if (ModerationConfig.get().recordIpHistory() && joinIp != null && !joinIp.isBlank()) {
+                EssentialsDatabase.recordIpHistoryAsync(uuid, name, joinIp, nowMs);
+            }
             Optional<String> banScreen = PunishmentService.checkLoginBan(player, nowMs);
             if (banScreen.isPresent()) {
                 player.connection.disconnect(ColorUtils.format(banScreen.get()));
@@ -90,6 +97,30 @@ public final class PlayerLifecycleListener {
         }
         if (config.isModuleEnabled("economy")) {
             EconomyService.loadPlayerOnJoin(uuid);
+        }
+        if (config.isModuleEnabled("rewards")) {
+            RewardService.loadPlayerAsync(uuid).whenComplete((ignored, err) -> {
+                if (err != null) {
+                    LOGGER.warn("[RareCandyEssentials] Failed loading reward progress for {}: {}", name, err.getMessage());
+                    return;
+                }
+                Scheduler.sync(() -> {
+                    if (!player.hasDisconnected()) {
+                        RewardService.scheduleJoinReminder(player);
+                    }
+                });
+            });
+        }
+        if (config.isModuleEnabled("crates")) {
+            CrateService.loadPlayerAsync(uuid).whenComplete((ignored, err) -> {
+                if (err != null) {
+                    LOGGER.warn("[RareCandyEssentials] Failed loading crate data for {}: {}", name, err.getMessage());
+                    return;
+                }
+                if (!player.hasDisconnected()) {
+                    CrateService.deliverPendingClaimsAsync(player);
+                }
+            });
         }
         if (config.isModuleEnabled("afk")) {
             AfkService.initPlayer(uuid, joinLocation.worldId(), joinLocation.x(), joinLocation.y(), joinLocation.z(), nowMs);
@@ -202,6 +233,8 @@ public final class PlayerLifecycleListener {
         EssentialsSignService.unloadPlayer(uuid);
         MailService.unloadPlayer(uuid);
         CommandCooldownService.unloadPlayer(uuid);
+        RewardService.unloadPlayer(uuid);
+        CrateService.unloadPlayer(uuid);
         StaffChatAndBroadcastService.unloadPlayer(uuid);
     }
 

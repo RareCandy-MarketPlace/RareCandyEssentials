@@ -93,7 +93,7 @@ class RareCandyPlaceholdersIntegrationTest {
     void economyHelperPrimaryProviderIdAndPlaceholderCountsAreAccessible() {
         String provider = EconomyHelper.getActivePrimaryProviderId();
         assertNotNull(provider);
-        assertTrue(EssentialsPlaceholders.getRcRegisteredCount() == 6);
-        assertTrue(EssentialsPlaceholders.getTotalRegisteredCount() >= 27);
+        assertEquals(14, EssentialsPlaceholders.getRcRegisteredCount());
+        assertTrue(EssentialsPlaceholders.getTotalRegisteredCount() >= 35);
     }
 }

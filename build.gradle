@@ -25,6 +25,15 @@ neoForge {
             sourceSet project.sourceSets.main
         }
     }
+
+    runs {
+        server {
+            server()
+            gameDirectory = project.file('run-smoke')
+            programArgument '--nogui'
+            jvmArguments.addAll('-Xms512M', '-Xmx2G')
+        }
+    }
 }
 
 repositories {
@@ -54,6 +63,10 @@ dependencies {
 
 tasks.named('test', Test) {
     useJUnitPlatform()
+}
+
+tasks.matching { it.name == 'runServer' }.configureEach {
+    standardInput = System.in
 }
 
 tasks.withType(ProcessResources).configureEach {

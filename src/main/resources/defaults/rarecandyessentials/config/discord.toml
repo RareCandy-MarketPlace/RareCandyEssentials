@@ -234,3 +234,9 @@ require_link_to_join = false
 required_role_ids = []
 # Placeholders: {code}, {player}, {seconds}
 link_to_join_kick_message = "Link your Discord account to join! Post this code in #link: {code}"
+
+# Scoped debug logging categories (empty = quiet).
+# Valid: MINECRAFT_TO_DISCORD, DISCORD_TO_MINECRAFT, GROUP_SYNC,
+#        ACCOUNT_LINKING, BAN_SYNC, MUTE_SYNC, RATE_LIMITS
+[debug]
+categories = []

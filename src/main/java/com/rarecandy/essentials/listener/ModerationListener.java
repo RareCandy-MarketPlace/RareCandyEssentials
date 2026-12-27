@@ -2,11 +2,13 @@ package com.rarecandy.essentials.listener;
 
 import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
+import com.rarecandy.essentials.config.ModerationConfig;
+import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.service.JailService;
 import com.rarecandy.essentials.service.PunishmentService;
 import com.rarecandy.essentials.service.VanishService;
 import com.rarecandy.rarecandyapi.command.CommandHelper;
-import com.rarecandy.rarecandyapi.util.TimeUtil;
+import com.rarecandy.essentials.moderation.PunishmentDurationParser;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -32,7 +34,7 @@ public final class ModerationListener {
 
     private int tickCounter = 0;
 
-    @SubscribeEvent(priority = EventPriority.HIGH)
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void onServerChat(ServerChatEvent event) {
         if (!EssentialsConfig.get().isModuleEnabled("moderation")) {
             return;
@@ -41,22 +43,30 @@ public final class ModerationListener {
         if (player == null) {
             return;
         }
+        if (PunishmentService.isChatMuted()
+                && !EssentialsPermissions.hasBypass(player, EssentialsPermissions.MOD_MUTECHAT_BYPASS)) {
+            event.setCanceled(true);
+            CommandHelper.sendError(player.createCommandSourceStack(),
+                    "&cChat is currently muted: &f" + PunishmentService.getChatMuteReason());
+            return;
+        }
         long now = System.currentTimeMillis();
-        Optional<PunishmentService.ActiveMute> muteOpt = PunishmentService.getActiveMute(player.getUUID(), now);
+        Optional<PunishmentService.ActiveMute> muteOpt =
+                PunishmentService.getActiveMute(player.getUUID(), player.getIpAddress(), now);
         if (muteOpt.isEmpty()) {
             return;
         }
         event.setCanceled(true);
         PunishmentService.ActiveMute mute = muteOpt.get();
         String remaining = mute.expiresAtMs() > 0L
-                ? TimeUtil.formatDuration(Math.max(0L, mute.expiresAtMs() - now))
+                ? PunishmentDurationParser.formatRemaining(mute.expiresAtMs(), now)
                 : "permanent";
         LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
         CommandHelper.sendError(player.createCommandSourceStack(), LocaleConfig.withPrefix(locale,
                 LocaleConfig.render(locale.muteBlockedChat(), Map.of("remaining", remaining))));
     }
 
-    @SubscribeEvent(priority = EventPriority.HIGH)
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void onCommand(CommandEvent event) {
         EssentialsConfig.ConfigSnapshot config = EssentialsConfig.get();
         if (!config.isModuleEnabled("moderation")) {
@@ -76,8 +86,8 @@ public final class ModerationListener {
             return;
         }
 
-        if (PunishmentService.getActiveMute(player.getUUID(), now).isPresent()
-                && PunishmentService.isCommandBlockedWhileMuted(raw, config.muteBlockedCommands())) {
+        if (PunishmentService.getActiveMute(player.getUUID(), player.getIpAddress(), now).isPresent()
+                && PunishmentService.isCommandBlockedWhileMuted(raw, ModerationConfig.get().muteBlockedCommands())) {
             event.setCanceled(true);
             CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, locale.muteBlockedCmd()));
         }

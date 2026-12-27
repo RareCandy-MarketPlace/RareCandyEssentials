@@ -16,6 +16,7 @@ public final class CommandRegistrar {
 
     private static final List<HelpEntry> HELP_ENTRIES = List.of(
             new HelpEntry("core", EssentialsPermissions.ADMIN, "/ess info", "Show version, database, module, and integration diagnostics."),
+            new HelpEntry("core", EssentialsPermissions.ADMIN, "/ess modules", "Display master and sub-module enabled states."),
             new HelpEntry("core", EssentialsPermissions.CMD_RELOAD, "/ess reload", "Reload config, locale, text files, spawns, and warps."),
             new HelpEntry("core", EssentialsPermissions.CMD_MODULE, "/ess module <list|enable|disable>", "Inspect or toggle modules in config/core.toml."),
             new HelpEntry("core", EssentialsPermissions.CMD_DEBUG, "/ess debug <on|off>", "Toggle verbose debug logging."),
@@ -71,16 +72,57 @@ public final class CommandRegistrar {
             new HelpEntry("afk", EssentialsPermissions.CMD_AFK, "/afk [reason]", "Toggle away-from-keyboard status."),
             new HelpEntry("mail", EssentialsPermissions.CMD_MAIL, "/mail <send|read|clear>", "Send or read offline mail."),
             new HelpEntry("mail", EssentialsPermissions.CMD_MAIL_SENDALL, "/mail sendall <message>", "Send mail to all known players."),
-            new HelpEntry("moderation", EssentialsPermissions.CMD_BAN, "/eban <player> [reason]", "Permanently ban a player."),
-            new HelpEntry("moderation", EssentialsPermissions.CMD_TEMPBAN, "/tempban <player> <duration> [reason]", "Temporarily ban a player."),
-            new HelpEntry("moderation", EssentialsPermissions.CMD_UNBAN, "/eunban <player>", "Unban a player."),
-            new HelpEntry("moderation", EssentialsPermissions.CMD_BANIP, "/ebanip <player|ip> [reason]", "IP-ban a player or address."),
-            new HelpEntry("moderation", EssentialsPermissions.CMD_UNBANIP, "/eunbanip <ip>", "Remove an IP ban."),
-            new HelpEntry("moderation", EssentialsPermissions.CMD_KICK, "/ekick <player> [reason]", "Kick a player."),
-            new HelpEntry("moderation", EssentialsPermissions.CMD_KICKALL, "/kickall [reason]", "Kick all non-exempt players."),
-            new HelpEntry("moderation", EssentialsPermissions.CMD_MUTE, "/mute <player> [duration] [reason]", "Mute a player."),
-            new HelpEntry("moderation", EssentialsPermissions.CMD_UNMUTE, "/unmute <player>", "Unmute a player."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_BAN, "/eban <player> [reason] [flags|@tpl]", "Permanently ban a player."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_TEMPBAN, "/tempban <player> <duration> [reason] [flags]", "Temporarily ban a player."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_IPBAN, "/ipban <player|ip|wildcard> [reason] [flags]", "IP-ban a player, IP, or wildcard."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_TEMPIPBAN, "/tempipban <player|ip> <duration> [reason]", "Temporarily IP-ban a target."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_UNBAN, "/unban <player|uuid> [flags]", "Unban a player."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_UNBANIP, "/unbanip <ip|wildcard> [flags]", "Remove an IP ban."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_KICK, "/ekick <player> [reason] [flags]", "Kick a player."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_KICKALL, "/kickall [reason] [flags]", "Kick all non-exempt players."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_MUTE, "/mute <player> [duration] [reason] [flags]", "Mute a player."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_TEMPMUTE, "/tempmute <player> <duration> [reason]", "Temporarily mute a player."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_IPMUTE, "/ipmute <player|ip> [duration] [reason]", "Mute an IP or wildcard."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_TEMPIPMUTE, "/tempipmute <player|ip> <duration> [reason]", "Temporarily IP-mute a target."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_UNMUTE, "/unmute <player> [flags]", "Unmute a player."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_UNMUTEIP, "/unmuteip <ip|player> [flags]", "Remove an IP mute."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_WARN, "/warn <player> [reason] [flags|@tpl]", "Issue a warning with auto-escalation."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_TEMPWARN, "/tempwarn <player> <duration> [reason]", "Issue a temporary warning."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_UNWARN, "/unwarn <player> [id|last|all]", "Remove warnings from a player."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_WARNINGS, "/warnings <player> [page]", "View active warnings."),
             new HelpEntry("moderation", EssentialsPermissions.CMD_HISTORY, "/history <player> [page]", "View punishment history."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_STAFFHISTORY, "/staffhistory <staff> [page]", "View punishments issued by staff."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_CHECKBAN, "/checkban <player|uuid|ip>", "Check active ban status."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_CHECKMUTE, "/checkmute <player|uuid|ip>", "Check active mute status."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_BANLIST, "/banlist [page]", "List active bans."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_DUPEIP, "/dupeip (/alts) <player|ip>", "List linked accounts sharing an IP."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_IPHISTORY, "/iphistory <player> [page]", "View recorded login IPs."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_PRUNEHISTORY, "/prunehistory <player> [duration]", "Delete punishment history records."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_STAFFROLLBACK, "/staffrollback <staff> <duration>", "Revert active staff punishments."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_LOCKDOWN, "/lockdown [reason|end]", "Toggle server lockdown mode."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_CLEARCHAT, "/clearchat [-s]", "Clear chat for non-bypass players."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_MUTECHAT, "/mutechat [reason]", "Toggle global chat mute."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_TOGGLECHAT, "/togglechat", "Hide or show public player chat."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_ALLOW, "/allow <player|remove|list>", "Allow players to bypass IP bans on shared networks."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_UNLINK, "/unlink <player>", "Clear recorded IP associations for /dupeip."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_IPREPORT, "/ipreport", "Report online players sharing IP addresses."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_NAMEHISTORY, "/namehistory <target>", "View recorded username history."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_LASTUUID, "/lastuuid <target>", "Look up the latest UUID for a username."),
+            new HelpEntry("rewards", EssentialsPermissions.REWARDS_USE, "/rewards", "Open the Daily, Weekly, and Monthly rewards hub."),
+            new HelpEntry("rewards", EssentialsPermissions.REWARDS_USE, "/daily [claim]", "Open the 30-day streak calendar or claim today's reward."),
+            new HelpEntry("rewards", EssentialsPermissions.REWARDS_USE, "/weekly | /monthly", "Open the weekly or monthly reward menu."),
+            new HelpEntry("rewards", EssentialsPermissions.REWARDS_TOP, "/daily top", "View the top 10 daily streak leaderboard."),
+            new HelpEntry("rewards", EssentialsPermissions.REWARDS_STATS, "/daily stats", "View admin reward retention statistics."),
+            new HelpEntry("rewards", EssentialsPermissions.REWARDS_EDIT, "/daily edit [track]", "Edit rewards in-game and save to TOML."),
+            new HelpEntry("rewards", EssentialsPermissions.REWARDS_CHEST, "/daily chest <set|remove> [target]", "Bind or unbind a physical reward chest block."),
+            new HelpEntry("rewards", EssentialsPermissions.REWARDS_ADMIN, "/daily <reset|resetstreak|set|erasedata|reload>", "Administer player reward data and configs."),
+            new HelpEntry("crates", EssentialsPermissions.CRATE_USE, "/crate (/crates)", "Open the server crates hub GUI."),
+            new HelpEntry("crates", EssentialsPermissions.CRATE_USE, "/crate preview <id>", "Preview crate rewards, drop chances, and pity."),
+            new HelpEntry("crates", EssentialsPermissions.CRATE_USE, "/crate open <id> [amount]", "Open one or bulk crate keys."),
+            new HelpEntry("crates", EssentialsPermissions.CRATE_USE, "/crate keys [player]", "Check virtual and physical crate keys."),
+            new HelpEntry("crates", EssentialsPermissions.CRATE_USE, "/crate claim", "Claim pending crate rewards."),
+            new HelpEntry("crates", EssentialsPermissions.CRATE_EDIT, "/crate edit <id>", "Open the in-game crate editor GUI."),
+            new HelpEntry("crates", EssentialsPermissions.CRATE_ADMIN, "/crate <create|delete|setblock|removeblock|key|history|reload>", "Administer crates, blocks, keys, and history."),
             new HelpEntry("moderation", EssentialsPermissions.CMD_SETJAIL, "/setjail <name>", "Create or move a jail."),
             new HelpEntry("moderation", EssentialsPermissions.CMD_DELJAIL, "/deljail <name>", "Delete a jail."),
             new HelpEntry("moderation", EssentialsPermissions.CMD_JAILS, "/jails", "List configured jails."),
@@ -226,6 +268,8 @@ public final class CommandRegistrar {
         }
         if (config.isModuleEnabled("moderation")) {
             PunishmentCommands.register(dispatcher);
+            ModerationInvestigationCommands.register(dispatcher);
+            ChatControlCommands.register(dispatcher);
             JailCommands.register(dispatcher);
             VanishCommands.register(dispatcher);
             StaffUtilityCommands.register(dispatcher);
@@ -246,6 +290,12 @@ public final class CommandRegistrar {
         if (config.isModuleEnabled("economy")) {
             EconomyCommands.register(dispatcher);
             WorthAndSellCommands.register(dispatcher);
+        }
+        if (config.isModuleEnabled("rewards")) {
+            RewardCommands.register(dispatcher);
+        }
+        if (config.isModuleEnabled("crates")) {
+            CrateCommands.register(dispatcher);
         }
         if (config.isModuleEnabled("discord")) {
             DiscordCommands.register(dispatcher);

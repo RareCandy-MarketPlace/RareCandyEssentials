@@ -29,6 +29,7 @@ class TomlConfigSystemTest {
             "discord.toml",
             "economy.toml",
             "gameplay.toml",
+            "moderation.toml",
             "social.toml"
     );
 

@@ -28,6 +28,7 @@ config/rarecandyessentials/
     gameplay.toml
     social.toml
     economy.toml
+    moderation.toml
     discord.toml
     kits.toml
     custom_commands.toml
@@ -42,7 +43,7 @@ config/rarecandyessentials/
   backups/
 ```
 
-- `config/`: 7 clubbed TOML config files (`discord.toml` stays isolated so you can share the other files safely without exposing secrets).
+- `config/`: 8 clubbed TOML config files (`discord.toml` stays isolated so you can share the other files safely without exposing secrets).
 - `kits/`: One TOML file per kit (see [Categorized Kits](kits.md)).
 - `lang/`: `messages.toml` containing all localized chat messages across 13 tables.
 - `data/`: Local data folder for SQLite storage when configured under the mod directory.
@@ -54,7 +55,7 @@ config/rarecandyessentials/
 1. Open `config/core.toml` to enable or disable modules and review `[coexistence]`.
 2. Adjust `config/gameplay.toml`, `config/social.toml`, and `config/economy.toml` as needed. Defaults are safe for Pixelmon servers out of the box.
 3. Optional: follow [Discord Setup](discord-setup.md) to configure `config/discord.toml`.
-4. Run `/ess reload` from console or OP to reload all 5 config files and `lang/messages.toml` live. Toggling modules in `config/core.toml` requires a server restart.
+4. Run `/ess reload` from console or OP to reload all config files, `lang/messages.toml`, kits, and caches live. Toggling modules in `config/core.toml` requires a server restart.
 5. Verify with `/ess info`, `/ess discord test` (if enabled), and `/ess dump`.
 
 ## Essential Admin Commands
@@ -62,7 +63,7 @@ config/rarecandyessentials/
 | Command | Purpose |
 | --- | --- |
 | `/ess info` | Show version, database backend, counts, and detected integrations. |
-| `/ess reload` | Reload all 5 `config/*.toml` files, `lang/messages.toml`, text files, and DB caches. |
+| `/ess reload` | Reload all `config/*.toml` files, `lang/messages.toml`, text files, and DB caches. |
 | `/ess dump` | Generate a redacted diagnostic report inside `dumps/`. |
 | `/ess module list` | List all 16 modules and their enabled state. |
 | `/ess discord test` | Validate bot token, channels, and webhooks without printing secrets. |

@@ -18,6 +18,7 @@ final class SplitTomlConfigs {
     static final String GAMEPLAY_FILE = "gameplay.toml";
     static final String SOCIAL_FILE = "social.toml";
     static final String ECONOMY_FILE = "economy.toml";
+    static final String MODERATION_FILE = "moderation.toml";
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
@@ -25,7 +26,7 @@ final class SplitTomlConfigs {
     }
 
     static List<String> allFileNames() {
-        return List.of(CORE_FILE, GAMEPLAY_FILE, SOCIAL_FILE, ECONOMY_FILE);
+        return List.of(CORE_FILE, GAMEPLAY_FILE, SOCIAL_FILE, ECONOMY_FILE, MODERATION_FILE);
     }
 
     static Path resolve(Path configRootDir, String fileName) {
@@ -44,6 +45,14 @@ final class SplitTomlConfigs {
         loadFile(baseDir, backupsDir, GAMEPLAY_FILE, Set.of("rtp.centers"), autoUpgrade, cfg -> readGameplay(cfg, target), issuesOut);
         loadFile(baseDir, backupsDir, SOCIAL_FILE, Set.of("chat_formatting.group_formats", "command_cooldowns.commands"), autoUpgrade, cfg -> readSocial(cfg, target), issuesOut);
         loadFile(baseDir, backupsDir, ECONOMY_FILE, Set.of("command_costs.commands", "worth_prices"), autoUpgrade, cfg -> readEconomy(cfg, target), issuesOut);
+        try {
+            ModerationConfig.load(configRootDir, autoUpgrade);
+        } catch (Exception ex) {
+            LOGGER.error("[RareCandyEssentials] Failed loading 'config/{}': {}", MODERATION_FILE, ex.getMessage(), ex);
+            if (issuesOut != null) {
+                issuesOut.add("config/" + MODERATION_FILE);
+            }
+        }
 
         return target;
     }
@@ -58,8 +67,13 @@ final class SplitTomlConfigs {
         cfg.set(List.of("libraries", "auto_download_libraries"), s.autoDownloadLibraries());
         cfg.set(List.of("libraries", "maven_repository"), s.librariesMavenRepository());
         cfg.set(List.of("libraries", "download_timeout_seconds"), s.librariesDownloadTimeoutSeconds());
-        for (Map.Entry<String, Boolean> entry : s.modules().entrySet()) {
+        for (Map.Entry<String, Boolean> entry : EssentialsConfig.masterModules().asMap().entrySet()) {
             cfg.set(List.of("modules", entry.getKey()), Boolean.TRUE.equals(entry.getValue()));
+        }
+        for (Map.Entry<String, Boolean> entry : s.modules().entrySet()) {
+            if (!EssentialsConfig.MASTER_MODULE_KEYS.contains(entry.getKey())) {
+                cfg.set(List.of("modules", entry.getKey()), Boolean.TRUE.equals(entry.getValue()));
+            }
         }
         cfg.set(List.of("permissions", "strict_luckperms_mode"), s.strictLuckPermsMode());
         cfg.set(List.of("permissions", "strict_luckperms_op_bypass"), s.strictLuckPermsOpBypass());
@@ -140,9 +154,21 @@ final class SplitTomlConfigs {
         t.librariesMavenRepository = TomlConfigLoader.getString(cfg, List.of("libraries", "maven_repository"), t.librariesMavenRepository);
         t.librariesDownloadTimeoutSeconds = TomlConfigLoader.getInt(cfg, List.of("libraries", "download_timeout_seconds"), t.librariesDownloadTimeoutSeconds);
         Map<String, Boolean> mods = TomlConfigLoader.getBooleanMap(cfg, List.of("modules"), t.modules);
+        boolean enCore = mods.getOrDefault("enable_essentials_core", true);
+        boolean enMod = mods.getOrDefault("enable_moderation", true);
+        boolean enKits = mods.getOrDefault("enable_kits", true);
+        boolean enRewards = mods.getOrDefault("enable_rewards", true);
+        boolean enCrates = mods.getOrDefault("enable_crates", true);
+        boolean enDiscord = mods.getOrDefault("enable_discord", true);
+        EssentialsConfig.setMasterModules(new EssentialsConfig.MasterModules(
+                enCore, enMod, enKits, enRewards, enCrates, enDiscord
+        ));
         Map<String, Boolean> normalized = new LinkedHashMap<>();
         for (Map.Entry<String, Boolean> entry : mods.entrySet()) {
-            normalized.put(entry.getKey().trim().toLowerCase(Locale.ROOT), entry.getValue());
+            String key = entry.getKey().trim().toLowerCase(Locale.ROOT);
+            if (!EssentialsConfig.MASTER_MODULE_KEYS.contains(key)) {
+                normalized.put(key, entry.getValue());
+            }
         }
         t.modules = normalized;
 

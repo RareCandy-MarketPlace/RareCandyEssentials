@@ -1,0 +1,522 @@
+# =============================================================================
+# RareCandyEssentials - 30-Day Daily Streak Calendar
+# =============================================================================
+# Balanced 30-day default template using verified vanilla items only.
+# Milestones are highlighted on Days 7, 14, 21, and 30.
+#
+# Customize via /daily edit daily OR edit directly and run /daily reload.
+# To grant modded/Pixelmon items or crate keys, add lossless 1.21.1 SNBT
+# entries via /daily edit daily OR add console commands under commands = [].
+# Command placeholders: {player}, {uuid}, {day}, {streak}, {track}.
+# =============================================================================
+config_version = 1
+
+[[tiers]]
+day = 1
+display_name = "&aDay 1"
+icon = "minecraft:emerald"
+lore = ["&7Welcome back!", "&a+$250"]
+milestone = false
+permission = ""
+currency = "dollars"
+economy_amount = "250"
+items = ["minecraft:emerald x2", "minecraft:cooked_beef x8"]
+commands = []
+sound = "minecraft:entity.player.levelup"
+particle = "minecraft:happy_villager"
+title = "&aDaily Reward"
+subtitle = "&fDay 1 Claimed!"
+broadcast = false
+
+[[tiers]]
+day = 2
+display_name = "&aDay 2"
+icon = "minecraft:iron_ingot"
+lore = ["&7Keep the streak alive!", "&a+$300"]
+milestone = false
+permission = ""
+currency = "dollars"
+economy_amount = "300"
+items = ["minecraft:iron_ingot x8"]
+commands = []
+sound = "minecraft:entity.player.levelup"
+particle = "minecraft:happy_villager"
+title = ""
+subtitle = ""
+broadcast = false
+
+[[tiers]]
+day = 3
+display_name = "&aDay 3"
+icon = "minecraft:experience_bottle"
+lore = ["&73-day streak!", "&a+$350"]
+milestone = false
+permission = ""
+currency = "dollars"
+economy_amount = "350"
+items = ["minecraft:experience_bottle x8"]
+commands = []
+sound = "minecraft:entity.player.levelup"
+particle = "minecraft:happy_villager"
+title = ""
+subtitle = ""
+broadcast = false
+
+[[tiers]]
+day = 4
+display_name = "&aDay 4"
+icon = "minecraft:gold_ingot"
+lore = ["&74-day streak!", "&a+$400"]
+milestone = false
+permission = ""
+currency = "dollars"
+economy_amount = "400"
+items = ["minecraft:gold_ingot x6"]
+commands = []
+sound = "minecraft:entity.player.levelup"
+particle = "minecraft:happy_villager"
+title = ""
+subtitle = ""
+broadcast = false
+
+[[tiers]]
+day = 5
+display_name = "&aDay 5"
+icon = "minecraft:golden_apple"
+lore = ["&75-day streak!", "&a+$450"]
+milestone = false
+permission = ""
+currency = "dollars"
+economy_amount = "450"
+items = ["minecraft:golden_apple x2"]
+commands = []
+sound = "minecraft:entity.player.levelup"
+particle = "minecraft:happy_villager"
+title = ""
+subtitle = ""
+broadcast = false
+
+[[tiers]]
+day = 6
+display_name = "&aDay 6"
+icon = "minecraft:emerald"
+lore = ["&7One day from your first milestone!", "&a+$500"]
+milestone = false
+permission = ""
+currency = "dollars"
+economy_amount = "500"
+items = ["minecraft:emerald x4"]
+commands = []
+sound = "minecraft:entity.player.levelup"
+particle = "minecraft:happy_villager"
+title = ""
+subtitle = ""
+broadcast = false
+
+[[tiers]]
+day = 7
+display_name = "&6&lDay 7 Milestone"
+icon = "minecraft:diamond"
+lore = ["&e1-Week Streak Milestone!", "&a+$1,500"]
+milestone = true
+permission = ""
+currency = "dollars"
+economy_amount = "1500"
+items = ["minecraft:diamond x3", "minecraft:golden_apple x3"]
+commands = []
+sound = "minecraft:ui.toast.challenge_complete"
+particle = "minecraft:firework"
+title = "&67-Day Milestone!"
+subtitle = "&eAwesome streak!"
+broadcast = true
+
+[[tiers]]
+day = 8
+display_name = "&aDay 8"
+icon = "minecraft:iron_ingot"
+lore = ["&7Week 2 begins!", "&a+$400"]
+milestone = false
+permission = ""
+currency = "dollars"
+economy_amount = "400"
+items = ["minecraft:iron_ingot x12"]
+commands = []
+sound = "minecraft:entity.player.levelup"
+particle = "minecraft:happy_villager"
+title = ""
+subtitle = ""
+broadcast = false
+
+[[tiers]]
+day = 9
+display_name = "&aDay 9"
+icon = "minecraft:experience_bottle"
+lore = ["&79-day streak!", "&a+$450"]
+milestone = false
+permission = ""
+currency = "dollars"
+economy_amount = "450"
+items = ["minecraft:experience_bottle x12"]
+commands = []
+sound = "minecraft:entity.player.levelup"
+particle = "minecraft:happy_villager"
+title = ""
+subtitle = ""
+broadcast = false
+
+[[tiers]]
+day = 10
+display_name = "&aDay 10"
+icon = "minecraft:gold_ingot"
+lore = ["&7Double digits!", "&a+$550"]
+milestone = false
+permission = ""
+currency = "dollars"
+economy_amount = "550"
+items = ["minecraft:gold_ingot x10"]
+commands = []
+sound = "minecraft:entity.player.levelup"
+particle = "minecraft:happy_villager"
+title = ""
+subtitle = ""
+broadcast = false
+
+[[tiers]]
+day = 11
+display_name = "&aDay 11"
+icon = "minecraft:emerald"
+lore = ["&711-day streak!", "&a+$550"]
+milestone = false
+permission = ""
+currency = "dollars"
+economy_amount = "550"
+items = ["minecraft:emerald x5"]
+commands = []
+sound = "minecraft:entity.player.levelup"
+particle = "minecraft:happy_villager"
+title = ""
+subtitle = ""
+broadcast = false
+
+[[tiers]]
+day = 12
+display_name = "&aDay 12"
+icon = "minecraft:golden_apple"
+lore = ["&712-day streak!", "&a+$600"]
+milestone = false
+permission = ""
+currency = "dollars"
+economy_amount = "600"
+items = ["minecraft:golden_apple x3"]
+commands = []
+sound = "minecraft:entity.player.levelup"
+particle = "minecraft:happy_villager"
+title = ""
+subtitle = ""
+broadcast = false
+
+[[tiers]]
+day = 13
+display_name = "&aDay 13"
+icon = "minecraft:diamond"
+lore = ["&7Day 14 milestone tomorrow!", "&a+$650"]
+milestone = false
+permission = ""
+currency = "dollars"
+economy_amount = "650"
+items = ["minecraft:diamond x2"]
+commands = []
+sound = "minecraft:entity.player.levelup"
+particle = "minecraft:happy_villager"
+title = ""
+subtitle = ""
+broadcast = false
+
+[[tiers]]
+day = 14
+display_name = "&6&lDay 14 Milestone"
+icon = "minecraft:gold_block"
+lore = ["&e2-Week Streak Milestone!", "&a+$2,500"]
+milestone = true
+permission = ""
+currency = "dollars"
+economy_amount = "2500"
+items = ["minecraft:diamond x5", "minecraft:emerald x8", "minecraft:golden_apple x4"]
+commands = []
+sound = "minecraft:ui.toast.challenge_complete"
+particle = "minecraft:firework"
+title = "&614-Day Milestone!"
+subtitle = "&eTwo full weeks!"
+broadcast = true
+
+[[tiers]]
+day = 15
+display_name = "&aDay 15"
+icon = "minecraft:emerald"
+lore = ["&7Halfway through the calendar!", "&a+$700"]
+milestone = false
+permission = ""
+currency = "dollars"
+economy_amount = "700"
+items = ["minecraft:emerald x6"]
+commands = []
+sound = "minecraft:entity.player.levelup"
+particle = "minecraft:happy_villager"
+title = ""
+subtitle = ""
+broadcast = false
+
+[[tiers]]
+day = 16
+display_name = "&aDay 16"
+icon = "minecraft:iron_block"
+lore = ["&716-day streak!", "&a+$700"]
+milestone = false
+permission = ""
+currency = "dollars"
+economy_amount = "700"
+items = ["minecraft:iron_block x2"]
+commands = []
+sound = "minecraft:entity.player.levelup"
+particle = "minecraft:happy_villager"
+title = ""
+subtitle = ""
+broadcast = false
+
+[[tiers]]
+day = 17
+display_name = "&aDay 17"
+icon = "minecraft:experience_bottle"
+lore = ["&717-day streak!", "&a+$750"]
+milestone = false
+permission = ""
+currency = "dollars"
+economy_amount = "750"
+items = ["minecraft:experience_bottle x16"]
+commands = []
+sound = "minecraft:entity.player.levelup"
+particle = "minecraft:happy_villager"
+title = ""
+subtitle = ""
+broadcast = false
+
+[[tiers]]
+day = 18
+display_name = "&aDay 18"
+icon = "minecraft:gold_ingot"
+lore = ["&718-day streak!", "&a+$800"]
+milestone = false
+permission = ""
+currency = "dollars"
+economy_amount = "800"
+items = ["minecraft:gold_ingot x16"]
+commands = []
+sound = "minecraft:entity.player.levelup"
+particle = "minecraft:happy_villager"
+title = ""
+subtitle = ""
+broadcast = false
+
+[[tiers]]
+day = 19
+display_name = "&aDay 19"
+icon = "minecraft:golden_apple"
+lore = ["&719-day streak!", "&a+$850"]
+milestone = false
+permission = ""
+currency = "dollars"
+economy_amount = "850"
+items = ["minecraft:golden_apple x4"]
+commands = []
+sound = "minecraft:entity.player.levelup"
+particle = "minecraft:happy_villager"
+title = ""
+subtitle = ""
+broadcast = false
+
+[[tiers]]
+day = 20
+display_name = "&aDay 20"
+icon = "minecraft:diamond"
+lore = ["&7Day 21 milestone tomorrow!", "&a+$900"]
+milestone = false
+permission = ""
+currency = "dollars"
+economy_amount = "900"
+items = ["minecraft:diamond x3"]
+commands = []
+sound = "minecraft:entity.player.levelup"
+particle = "minecraft:happy_villager"
+title = ""
+subtitle = ""
+broadcast = false
+
+[[tiers]]
+day = 21
+display_name = "&6&lDay 21 Milestone"
+icon = "minecraft:emerald_block"
+lore = ["&e3-Week Streak Milestone!", "&a+$3,500"]
+milestone = true
+permission = ""
+currency = "dollars"
+economy_amount = "3500"
+items = ["minecraft:diamond x6", "minecraft:emerald_block x1", "minecraft:enchanted_golden_apple x1"]
+commands = []
+sound = "minecraft:ui.toast.challenge_complete"
+particle = "minecraft:firework"
+title = "&621-Day Milestone!"
+subtitle = "&eThree incredible weeks!"
+broadcast = true
+
+[[tiers]]
+day = 22
+display_name = "&aDay 22"
+icon = "minecraft:emerald"
+lore = ["&7Final stretch begins!", "&a+$900"]
+milestone = false
+permission = ""
+currency = "dollars"
+economy_amount = "900"
+items = ["minecraft:emerald x8"]
+commands = []
+sound = "minecraft:entity.player.levelup"
+particle = "minecraft:happy_villager"
+title = ""
+subtitle = ""
+broadcast = false
+
+[[tiers]]
+day = 23
+display_name = "&aDay 23"
+icon = "minecraft:gold_block"
+lore = ["&723-day streak!", "&a+$950"]
+milestone = false
+permission = ""
+currency = "dollars"
+economy_amount = "950"
+items = ["minecraft:gold_block x2"]
+commands = []
+sound = "minecraft:entity.player.levelup"
+particle = "minecraft:happy_villager"
+title = ""
+subtitle = ""
+broadcast = false
+
+[[tiers]]
+day = 24
+display_name = "&aDay 24"
+icon = "minecraft:experience_bottle"
+lore = ["&724-day streak!", "&a+$1,000"]
+milestone = false
+permission = ""
+currency = "dollars"
+economy_amount = "1000"
+items = ["minecraft:experience_bottle x24"]
+commands = []
+sound = "minecraft:entity.player.levelup"
+particle = "minecraft:happy_villager"
+title = ""
+subtitle = ""
+broadcast = false
+
+[[tiers]]
+day = 25
+display_name = "&aDay 25"
+icon = "minecraft:diamond"
+lore = ["&725-day streak!", "&a+$1,100"]
+milestone = false
+permission = ""
+currency = "dollars"
+economy_amount = "1100"
+items = ["minecraft:diamond x4"]
+commands = []
+sound = "minecraft:entity.player.levelup"
+particle = "minecraft:happy_villager"
+title = ""
+subtitle = ""
+broadcast = false
+
+[[tiers]]
+day = 26
+display_name = "&aDay 26"
+icon = "minecraft:golden_apple"
+lore = ["&726-day streak!", "&a+$1,200"]
+milestone = false
+permission = ""
+currency = "dollars"
+economy_amount = "1200"
+items = ["minecraft:golden_apple x6"]
+commands = []
+sound = "minecraft:entity.player.levelup"
+particle = "minecraft:happy_villager"
+title = ""
+subtitle = ""
+broadcast = false
+
+[[tiers]]
+day = 27
+display_name = "&aDay 27"
+icon = "minecraft:emerald_block"
+lore = ["&727-day streak!", "&a+$1,250"]
+milestone = false
+permission = ""
+currency = "dollars"
+economy_amount = "1250"
+items = ["minecraft:emerald_block x2"]
+commands = []
+sound = "minecraft:entity.player.levelup"
+particle = "minecraft:happy_villager"
+title = ""
+subtitle = ""
+broadcast = false
+
+[[tiers]]
+day = 28
+display_name = "&aDay 28"
+icon = "minecraft:netherite_scrap"
+lore = ["&7Almost at Day 30!", "&a+$1,500"]
+milestone = false
+permission = ""
+currency = "dollars"
+economy_amount = "1500"
+items = ["minecraft:netherite_scrap x1"]
+commands = []
+sound = "minecraft:entity.player.levelup"
+particle = "minecraft:happy_villager"
+title = ""
+subtitle = ""
+broadcast = false
+
+[[tiers]]
+day = 29
+display_name = "&aDay 29"
+icon = "minecraft:diamond_block"
+lore = ["&7Day 30 grand milestone tomorrow!", "&a+$1,750"]
+milestone = false
+permission = ""
+currency = "dollars"
+economy_amount = "1750"
+items = ["minecraft:diamond_block x1"]
+commands = []
+sound = "minecraft:entity.player.levelup"
+particle = "minecraft:happy_villager"
+title = ""
+subtitle = ""
+broadcast = false
+
+[[tiers]]
+day = 30
+display_name = "&6&lDay 30 Grand Milestone"
+icon = "minecraft:totem_of_undying"
+lore = ["&e30-Day Calendar Complete!", "&a+$10,000 &7and grand prize!"]
+milestone = true
+permission = ""
+currency = "dollars"
+economy_amount = "10000"
+items = ["minecraft:diamond_block x2", "minecraft:netherite_ingot x1", "minecraft:enchanted_golden_apple x2", "minecraft:totem_of_undying x1"]
+commands = []
+sound = "minecraft:ui.toast.challenge_complete"
+particle = "minecraft:totem_of_undying"
+title = "&6&l30-DAY LEGEND!"
+subtitle = "&eCalendar Completed!"
+broadcast = true

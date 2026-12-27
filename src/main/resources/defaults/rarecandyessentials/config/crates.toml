@@ -1,0 +1,62 @@
+# =============================================================================
+# RareCandyEssentials - Server-Side Crates Configuration
+# =============================================================================
+# Purpose:
+#   Global settings for the CrazyCrates / ExcellentCrates-parity system.
+#   Individual crate definitions live under config/rarecandyessentials/crates/.
+#
+# Animation Modes (configured per crate or cycled in /crate edit <id>):
+#   CSGO     - 27-slot smooth horizontal scrolling tape with easing stop.
+#   ROULETTE - 27-slot dramatic cycling around center slot 13.
+#   WHEEL    - 54-slot 16-item clockwise spinning perimeter wheel.
+#   COSMIC   - 27-slot interactive pick-4-then-reveal mystery crate game.
+#   WONDER   - 27-slot inward-locking colorful shuffle.
+#   QUICK    - 3-second in-world ItemDisplay + TextDisplay hologram reveal.
+#   INSTANT  - Zero-animation instant roll (supports bulk opening).
+#
+# Anti-Dupe & Crash Safety:
+#   Keys are deducted atomically BEFORE spinning starts, and the winning prize
+#   is pre-rolled immediately. Closing the GUI early or disconnecting delivers
+#   the pre-rolled reward (or queues it in rce_crate_pending_claims).
+#
+# Custom Items, Keys & Icons (RareCandyAPI 1.1.0 ItemCodecHelper):
+#   Hold any item in-game and run /rcapi iteminfo or /rcapi item save <id>.
+#   Reward items = [...] accepts shorthand, "@item:<id> x<count>", inline bracket
+#   components, or full 1.21.1 SNBT. Crate [key] supports optional snbt/components,
+#   and [[rewards]] supports icon_snbt, icon_components, icon_custom_model_data,
+#   icon_glint, and [[rewards.item_specs]] structured tables.
+#
+# Reload Behavior:
+#   Run /crate reload or /ess reload after editing crate TOML files.
+# Documentation: docs/crates.md | docs/permissions.md
+# =============================================================================
+config_version = 1
+
+[general]
+# Master toggle for the crates system.
+enable_crates = true
+# Default animation assigned to crates created via /crate create <id>.
+default_animation = "CSGO"
+# Spawn floating TextDisplay holograms above bound crate blocks.
+enable_holograms = true
+# Default vertical offset above the crate block center.
+hologram_y_offset = 1.75
+# Allow Shift+Right-Click on physical crate blocks to open instantly/in bulk.
+shift_click_instant_open = true
+# Allow bulk opening via /crate open <id> <amount> and Shift+Right-Click.
+enable_bulk_open = true
+# Maximum keys opened in a single bulk operation (1..64).
+max_bulk_open = 64
+# Persist every crate opening to rce_crate_history for /crate history.
+log_openings_to_db = true
+# Echo crate wins to the server console log.
+log_openings_to_console = false
+# Optional Discord channel ID for EPIC / LEGENDARY or broadcast=true wins.
+# Leave empty to skip Discord crate announcements.
+discord_rare_win_channel_id = ""
+# CustomData tag key used to protect physical crate keys from spoofing/exploits.
+anti_dupe_key_tag = "rce_crate_key"
+# Only emit crate particles/hologram effects to players within this block radius.
+particle_and_hologram_radius = 24
+# Max concurrent in-world QUICK Display animations before falling back to CSGO GUI.
+max_concurrent_world_animations = 3

@@ -44,8 +44,15 @@ type = "SQLITE"
 # Relative to config/rarecandyessentials/.
 sqlite_file = "data/rarecandyessentials.db"
 
-# Set a module to false to disable its commands (requires restart).
+# Master module switches (restart required for Brigadier command tree safety).
+# Setting a master switch to false registers zero commands, listeners, or ticks.
 [modules]
+enable_essentials_core = true
+enable_moderation = true
+enable_kits = true
+enable_rewards = true
+enable_crates = true
+enable_discord = true
 # Core /ess commands (always enabled).
 core = true
 # /spawn, /setspawn, and first-join spawn.
@@ -76,6 +83,10 @@ world = true
 economy = true
 # All 16 interactive Essentials signs including [Buy], [Sell], and [Trade].
 signs = true
+# Daily, Weekly & Monthly rewards (/rewards, /daily, /weekly, /monthly).
+rewards = true
+# Server-side Crates system (/crate, /crates, animations, keys, holograms).
+crates = true
 # Built-in Discord bot bridge. Configure connections.toml + config/discord.toml.
 discord = false
 

@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
 public final class EssentialsConfig {
@@ -30,6 +31,8 @@ public final class EssentialsConfig {
             "world",
             "economy",
             "signs",
+            "rewards",
+            "crates",
             "discord"
     );
 
@@ -79,9 +82,51 @@ public final class EssentialsConfig {
     public record RtpCenter(double x, double z, int minRadius, int maxRadius) {
     }
 
+    public record MasterModules(
+            boolean essentialsCore,
+            boolean moderation,
+            boolean kits,
+            boolean rewards,
+            boolean crates,
+            boolean discord
+    ) {
+        public static MasterModules defaults() {
+            return new MasterModules(true, true, true, true, true, true);
+        }
+
+        public Map<String, Boolean> asMap() {
+            Map<String, Boolean> map = new LinkedHashMap<>();
+            map.put("enable_essentials_core", essentialsCore);
+            map.put("enable_moderation", moderation);
+            map.put("enable_kits", kits);
+            map.put("enable_rewards", rewards);
+            map.put("enable_crates", crates);
+            map.put("enable_discord", discord);
+            return map;
+        }
+    }
+
+    public static final Set<String> MASTER_MODULE_KEYS = Set.of(
+            "enable_essentials_core",
+            "enable_moderation",
+            "enable_kits",
+            "enable_rewards",
+            "enable_crates",
+            "enable_discord"
+    );
+
     private static final AtomicReference<ConfigSnapshot> SNAPSHOT = new AtomicReference<>(ConfigSnapshot.defaults());
+    private static final AtomicReference<MasterModules> MASTER_MODULES = new AtomicReference<>(MasterModules.defaults());
 
     private EssentialsConfig() {
+    }
+
+    public static MasterModules masterModules() {
+        return MASTER_MODULES.get();
+    }
+
+    static void setMasterModules(MasterModules master) {
+        MASTER_MODULES.set(master != null ? master : MasterModules.defaults());
     }
 
     public static ConfigSnapshot get() {
@@ -192,6 +237,8 @@ public final class EssentialsConfig {
         map.put("world", true);
         map.put("economy", true);
         map.put("signs", true);
+        map.put("rewards", true);
+        map.put("crates", true);
         map.put("discord", false);
         return map;
     }
@@ -1145,7 +1192,16 @@ public final class EssentialsConfig {
             if ("core".equals(key)) {
                 return true;
             }
-            return Boolean.TRUE.equals(modules.get(key));
+            MasterModules master = MASTER_MODULES.get();
+            boolean masterEnabled = switch (key) {
+                case "moderation" -> master.moderation();
+                case "kits" -> master.kits();
+                case "rewards" -> master.rewards();
+                case "crates" -> master.crates();
+                case "discord" -> master.discord();
+                default -> master.essentialsCore();
+            };
+            return masterEnabled && Boolean.TRUE.equals(modules.get(key));
         }
 
         public ConfigSnapshot withModuleEnabled(String moduleName, boolean enabled) {

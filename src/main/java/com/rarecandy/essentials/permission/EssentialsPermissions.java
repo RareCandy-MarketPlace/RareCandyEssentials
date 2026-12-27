@@ -291,6 +291,64 @@ public final class EssentialsPermissions {
     public static final String CMD_TELL = "rarecandyessentials.tell";
     public static final String CMD_SAY = "rarecandyessentials.say";
 
+    public static final String MOD_NOTIFY_SILENT = "rarecandyessentials.mod.notify.silent";
+    public static final String MOD_HOVER_TEXT = "rarecandyessentials.mod.hover_text";
+    public static final String MOD_OVERRIDE = "rarecandyessentials.mod.override";
+    public static final String MOD_UNLIMITED = "rarecandyessentials.mod.unlimited";
+    public static final String MOD_EXEMPT = "rarecandyessentials.mod.exempt";
+    public static final String MOD_EXEMPT_BAN = "rarecandyessentials.mod.exempt.ban";
+    public static final String MOD_EXEMPT_MUTE = "rarecandyessentials.mod.exempt.mute";
+    public static final String MOD_EXEMPT_WARN = "rarecandyessentials.mod.exempt.warn";
+    public static final String MOD_EXEMPT_KICK = "rarecandyessentials.mod.exempt.kick";
+    public static final String MOD_EXEMPT_BYPASS = "rarecandyessentials.mod.exempt.bypass";
+    public static final String MOD_LOCKDOWN_BYPASS = "rarecandyessentials.mod.lockdown.bypass";
+    public static final String MOD_MUTECHAT_BYPASS = "rarecandyessentials.mod.mutechat.bypass";
+    public static final String MOD_CLEARCHAT_BYPASS = "rarecandyessentials.mod.clearchat.bypass";
+
+    public static final String CMD_IPBAN = "rarecandyessentials.command.ipban";
+    public static final String CMD_TEMPIPBAN = "rarecandyessentials.command.tempipban";
+    public static final String CMD_TEMPMUTE = "rarecandyessentials.command.tempmute";
+    public static final String CMD_IPMUTE = "rarecandyessentials.command.ipmute";
+    public static final String CMD_TEMPIPMUTE = "rarecandyessentials.command.tempipmute";
+    public static final String CMD_UNMUTEIP = "rarecandyessentials.command.unmuteip";
+    public static final String CMD_WARN = "rarecandyessentials.command.warn";
+    public static final String CMD_TEMPWARN = "rarecandyessentials.command.tempwarn";
+    public static final String CMD_UNWARN = "rarecandyessentials.command.unwarn";
+    public static final String CMD_WARNINGS = "rarecandyessentials.command.warnings";
+    public static final String CMD_STAFFHISTORY = "rarecandyessentials.command.staffhistory";
+    public static final String CMD_CHECKBAN = "rarecandyessentials.command.checkban";
+    public static final String CMD_CHECKMUTE = "rarecandyessentials.command.checkmute";
+    public static final String CMD_BANLIST = "rarecandyessentials.command.banlist";
+    public static final String CMD_DUPEIP = "rarecandyessentials.command.dupeip";
+    public static final String CMD_IPHISTORY = "rarecandyessentials.command.iphistory";
+    public static final String CMD_PRUNEHISTORY = "rarecandyessentials.command.prunehistory";
+    public static final String CMD_STAFFROLLBACK = "rarecandyessentials.command.staffrollback";
+    public static final String CMD_LOCKDOWN = "rarecandyessentials.command.lockdown";
+    public static final String CMD_CLEARCHAT = "rarecandyessentials.command.clearchat";
+    public static final String CMD_MUTECHAT = "rarecandyessentials.command.mutechat";
+    public static final String CMD_TOGGLECHAT = "rarecandyessentials.command.togglechat";
+    public static final String CMD_ALLOW = "rarecandyessentials.command.allow";
+    public static final String CMD_UNLINK = "rarecandyessentials.command.unlink";
+    public static final String CMD_IPREPORT = "rarecandyessentials.command.ipreport";
+    public static final String CMD_NAMEHISTORY = "rarecandyessentials.command.namehistory";
+    public static final String CMD_LASTUUID = "rarecandyessentials.command.lastuuid";
+
+    public static final String REWARDS_USE = "rarecandyessentials.rewards.use";
+    public static final String REWARDS_TOP = "rarecandyessentials.rewards.top";
+    public static final String REWARDS_RESET_BYPASS = "rarecandyessentials.rewards.resetbypass";
+    public static final String REWARDS_PLAYTIME_BYPASS = "rarecandyessentials.rewards.playtimebypass";
+    public static final String REWARDS_IP_BYPASS = "rarecandyessentials.rewards.ipbypass";
+    public static final String REWARDS_AUTOCLAIM = "rarecandyessentials.rewards.autoclaim";
+    public static final String REWARDS_STATS = "rarecandyessentials.rewards.stats";
+    public static final String REWARDS_EDIT = "rarecandyessentials.rewards.edit";
+    public static final String REWARDS_CHEST = "rarecandyessentials.rewards.chest";
+    public static final String REWARDS_ADMIN = "rarecandyessentials.rewards.admin";
+
+    public static final String CRATE_USE = "rarecandyessentials.crate.use";
+    public static final String CRATE_ADMIN = "rarecandyessentials.crate.admin";
+    public static final String CRATE_EDIT = "rarecandyessentials.crate.edit";
+    public static final String CRATE_KEYS_OTHERS = "rarecandyessentials.crate.keys.others";
+
     private static final Map<String, Integer> FALLBACK_LEVELS = Map.ofEntries(
             Map.entry(CMD_SPAWN, OP_PLAYER),
             Map.entry(CMD_MOTD, OP_PLAYER),
@@ -538,7 +596,61 @@ public final class EssentialsPermissions {
             Map.entry(HOME_UNSAFE, OP_ADMIN),
             Map.entry(CMD_TPOFF, OP_ADMIN),
             Map.entry(CMD_TELL, OP_PLAYER),
-            Map.entry(CMD_SAY, OP_ADMIN)
+            Map.entry(CMD_SAY, OP_ADMIN),
+            Map.entry(MOD_NOTIFY_SILENT, OP_ADMIN),
+            Map.entry(MOD_HOVER_TEXT, OP_ADMIN),
+            Map.entry(MOD_OVERRIDE, OP_ADMIN),
+            Map.entry(MOD_UNLIMITED, OP_ADMIN),
+            Map.entry(MOD_EXEMPT, OP_ADMIN),
+            Map.entry(MOD_EXEMPT_BAN, OP_ADMIN),
+            Map.entry(MOD_EXEMPT_MUTE, OP_ADMIN),
+            Map.entry(MOD_EXEMPT_WARN, OP_ADMIN),
+            Map.entry(MOD_EXEMPT_KICK, OP_ADMIN),
+            Map.entry(MOD_EXEMPT_BYPASS, OP_ADMIN),
+            Map.entry(MOD_LOCKDOWN_BYPASS, OP_ADMIN),
+            Map.entry(MOD_MUTECHAT_BYPASS, OP_ADMIN),
+            Map.entry(MOD_CLEARCHAT_BYPASS, OP_ADMIN),
+            Map.entry(CMD_IPBAN, OP_ADMIN),
+            Map.entry(CMD_TEMPIPBAN, OP_ADMIN),
+            Map.entry(CMD_TEMPMUTE, OP_ADMIN),
+            Map.entry(CMD_IPMUTE, OP_ADMIN),
+            Map.entry(CMD_TEMPIPMUTE, OP_ADMIN),
+            Map.entry(CMD_UNMUTEIP, OP_ADMIN),
+            Map.entry(CMD_WARN, OP_ADMIN),
+            Map.entry(CMD_TEMPWARN, OP_ADMIN),
+            Map.entry(CMD_UNWARN, OP_ADMIN),
+            Map.entry(CMD_WARNINGS, OP_ADMIN),
+            Map.entry(CMD_STAFFHISTORY, OP_ADMIN),
+            Map.entry(CMD_CHECKBAN, OP_ADMIN),
+            Map.entry(CMD_CHECKMUTE, OP_ADMIN),
+            Map.entry(CMD_BANLIST, OP_ADMIN),
+            Map.entry(CMD_DUPEIP, OP_ADMIN),
+            Map.entry(CMD_IPHISTORY, OP_ADMIN),
+            Map.entry(CMD_PRUNEHISTORY, OP_ADMIN),
+            Map.entry(CMD_STAFFROLLBACK, OP_ADMIN),
+            Map.entry(CMD_LOCKDOWN, OP_ADMIN),
+            Map.entry(CMD_CLEARCHAT, OP_ADMIN),
+            Map.entry(CMD_MUTECHAT, OP_ADMIN),
+            Map.entry(CMD_TOGGLECHAT, OP_PLAYER),
+            Map.entry(CMD_ALLOW, OP_ADMIN),
+            Map.entry(CMD_UNLINK, OP_ADMIN),
+            Map.entry(CMD_IPREPORT, OP_ADMIN),
+            Map.entry(CMD_NAMEHISTORY, OP_ADMIN),
+            Map.entry(CMD_LASTUUID, OP_ADMIN),
+            Map.entry(REWARDS_USE, OP_PLAYER),
+            Map.entry(REWARDS_TOP, OP_PLAYER),
+            Map.entry(REWARDS_RESET_BYPASS, OP_ADMIN),
+            Map.entry(REWARDS_PLAYTIME_BYPASS, OP_ADMIN),
+            Map.entry(REWARDS_IP_BYPASS, OP_ADMIN),
+            Map.entry(REWARDS_AUTOCLAIM, OP_ADMIN),
+            Map.entry(REWARDS_STATS, OP_ADMIN),
+            Map.entry(REWARDS_EDIT, OP_ADMIN),
+            Map.entry(REWARDS_CHEST, OP_ADMIN),
+            Map.entry(REWARDS_ADMIN, OP_ADMIN),
+            Map.entry(CRATE_USE, OP_PLAYER),
+            Map.entry(CRATE_ADMIN, OP_ADMIN),
+            Map.entry(CRATE_EDIT, OP_ADMIN),
+            Map.entry(CRATE_KEYS_OTHERS, OP_ADMIN)
     );
 
     private EssentialsPermissions() {

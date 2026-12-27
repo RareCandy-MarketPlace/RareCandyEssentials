@@ -329,6 +329,11 @@ public final class KitCommands {
         if (playerOpt.isEmpty()) {
             return 0;
         }
+        if (!KitService.getSettings().claimKitShortCommand()) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
+                    "&cShort kit claim (/kit <id>) is disabled. Use &e/kits &cto browse and claim."));
+            return 0;
+        }
         Optional<KitDefinition> kitOpt = KitService.getDefinition(kitName);
         if (kitOpt.isEmpty()) {
             CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
@@ -606,10 +611,11 @@ public final class KitCommands {
             CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, "&cHold an item in your main hand first."));
             return 0;
         }
-        String iconId = KitItemSerializer.describeItemId(held);
-        KitService.updateDefinition(kitOpt.get().withIcon(iconId));
+        KitItemSerializer.IconCapture capture = KitItemSerializer.captureIconMeta(held, playerOpt.get().registryAccess());
+        KitService.updateDefinition(kitOpt.get().withIconAndMeta(
+                capture.iconId(), capture.snbt(), capture.components(), capture.customModelData(), capture.glint()));
         CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale,
-                "&aUpdated icon of '&f" + kitOpt.get().id() + "&a' to &f" + iconId + "&a."));
+                "&aUpdated icon of '&f" + kitOpt.get().id() + "&a' to &f" + capture.iconId() + "&a."));
         return 1;
     }
 

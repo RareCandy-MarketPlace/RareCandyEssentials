@@ -32,6 +32,7 @@ public final class EssentialsDatabase {
     public static final String IGNORES_TABLE = "rce_ignores";
     public static final String MAIL_TABLE = "rce_mail";
     public static final String PUNISHMENTS_TABLE = "rce_punishments";
+    public static final String IP_HISTORY_TABLE = "rce_ip_history";
     public static final String JAILS_TABLE = "rce_jails";
     public static final String VANISH_TABLE = "rce_vanish_state";
     public static final String KITS_TABLE = "rce_kits";
@@ -43,6 +44,79 @@ public final class EssentialsDatabase {
     public static final String DISCORD_LINK_REWARDS_TABLE = "rce_discord_link_rewards";
     public static final String DISCORD_PENDING_REWARDS_TABLE = "rce_discord_pending_rewards";
     public static final String USER_CI_CONFIRM_TABLE = "rce_user_ci_confirm";
+    public static final String REWARD_PROGRESS_TABLE = "rce_reward_progress";
+    public static final String REWARD_CHESTS_TABLE = "rce_reward_chests";
+    public static final String REWARD_STATS_TABLE = "rce_reward_stats";
+    public static final String CRATE_KEYS_TABLE = "rce_crate_keys";
+    public static final String CRATE_LOCATIONS_TABLE = "rce_crate_locations";
+    public static final String CRATE_HISTORY_TABLE = "rce_crate_history";
+    public static final String CRATE_PENDING_TABLE = "rce_crate_pending_claims";
+    public static final String CRATE_WIN_COUNTS_TABLE = "rce_crate_win_counts";
+    public static final String IP_ALLOWLIST_TABLE = "rce_ip_allowlist";
+    public static final String KIT_UNLOCKS_TABLE = "rce_kit_unlocks";
+    public static final String REWARD_IP_CLAIMS_TABLE = "rce_reward_ip_claims";
+    public static final String CRATE_MILESTONES_TABLE = "rce_crate_milestones_claimed";
+    public static final String CRATE_GLOBAL_LIMITS_TABLE = "rce_crate_global_limits";
+    public static final String CRATE_SPENT_SERIALS_TABLE = "rce_crate_spent_serials";
+
+    public record SqlitePragmaSnapshot(String journalMode, int synchronous, int busyTimeoutMs, int maxPoolSize) {
+    }
+
+    public record AllowlistRow(UUID uuid, String username, String addedBy, long createdAtMs) {
+    }
+
+    public record NameHistoryEntry(UUID uuid, String username, long firstSeenMs, long lastSeenMs) {
+    }
+
+    public record GlobalLimitRow(String crateId, String rewardId, int winCount, long resetAtMs) {
+    }
+
+    private static final String DDL_IP_ALLOWLIST = "CREATE TABLE IF NOT EXISTS " + IP_ALLOWLIST_TABLE + " ("
+            + "uuid VARCHAR(36) PRIMARY KEY, "
+            + "username VARCHAR(32) NOT NULL, "
+            + "added_by VARCHAR(64) NOT NULL, "
+            + "created_at_ms BIGINT NOT NULL"
+            + ");";
+
+    private static final String DDL_KIT_UNLOCKS = "CREATE TABLE IF NOT EXISTS " + KIT_UNLOCKS_TABLE + " ("
+            + "uuid VARCHAR(36) NOT NULL, "
+            + "kit_id VARCHAR(48) NOT NULL, "
+            + "unlocked_at_ms BIGINT NOT NULL, "
+            + "PRIMARY KEY (uuid, kit_id)"
+            + ");";
+
+    private static final String DDL_REWARD_IP_CLAIMS = "CREATE TABLE IF NOT EXISTS " + REWARD_IP_CLAIMS_TABLE + " ("
+            + "ip_address VARCHAR(64) NOT NULL, "
+            + "track VARCHAR(16) NOT NULL, "
+            + "uuid VARCHAR(36) NOT NULL, "
+            + "window_key VARCHAR(32) NOT NULL, "
+            + "claimed_at_ms BIGINT NOT NULL, "
+            + "PRIMARY KEY (ip_address, track, uuid, window_key)"
+            + ");";
+
+    private static final String DDL_CRATE_MILESTONES = "CREATE TABLE IF NOT EXISTS " + CRATE_MILESTONES_TABLE + " ("
+            + "uuid VARCHAR(36) NOT NULL, "
+            + "crate_id VARCHAR(48) NOT NULL, "
+            + "threshold INT NOT NULL, "
+            + "claimed_at_ms BIGINT NOT NULL, "
+            + "PRIMARY KEY (uuid, crate_id, threshold)"
+            + ");";
+
+    private static final String DDL_CRATE_GLOBAL_LIMITS = "CREATE TABLE IF NOT EXISTS " + CRATE_GLOBAL_LIMITS_TABLE + " ("
+            + "crate_id VARCHAR(48) NOT NULL, "
+            + "reward_id VARCHAR(64) NOT NULL, "
+            + "win_count INT NOT NULL, "
+            + "reset_at_ms BIGINT NOT NULL, "
+            + "PRIMARY KEY (crate_id, reward_id)"
+            + ");";
+
+    private static final String DDL_CRATE_SPENT_SERIALS = "CREATE TABLE IF NOT EXISTS " + CRATE_SPENT_SERIALS_TABLE + " ("
+            + "serial_id VARCHAR(64) PRIMARY KEY, "
+            + "crate_id VARCHAR(48) NOT NULL, "
+            + "used_by_uuid VARCHAR(36) NOT NULL, "
+            + "used_by_name VARCHAR(32) NOT NULL, "
+            + "used_at_ms BIGINT NOT NULL"
+            + ");";
 
     private static final AtomicBoolean MIGRATIONS_REGISTERED = new AtomicBoolean(false);
     private static final AtomicBoolean INITIALIZED = new AtomicBoolean(false);
@@ -154,8 +228,86 @@ public final class EssentialsDatabase {
             boolean active,
             String revokedBy,
             long revokedAtMs,
-            String extraData
+            String extraData,
+            String templateId,
+            boolean silent,
+            boolean ipScope,
+            String removedReason
     ) {
+        public PunishmentRecord(
+                long id,
+                String punishmentType,
+                UUID targetUuid,
+                String targetName,
+                String targetIp,
+                UUID actorUuid,
+                String actorName,
+                String reason,
+                long createdAtMs,
+                long expiresAtMs,
+                boolean active,
+                String revokedBy,
+                long revokedAtMs,
+                String extraData
+        ) {
+            this(
+                    id, punishmentType, targetUuid, targetName, targetIp, actorUuid, actorName,
+                    reason, createdAtMs, expiresAtMs, active, revokedBy, revokedAtMs, extraData,
+                    null, false, false, null
+            );
+        }
+    }
+
+    public record IpHistoryRow(
+            UUID uuid,
+            String username,
+            String ipAddress,
+            long firstSeenMs,
+            long lastSeenMs
+    ) {
+    }
+
+    public record RewardProgressRow(
+            UUID uuid,
+            String track,
+            int currentDay,
+            int currentStreak,
+            int bestStreak,
+            int totalClaims,
+            long lastClaimAt,
+            long nextClaimAt
+    ) {
+    }
+
+    public record RewardChestRow(
+            String world,
+            int x,
+            int y,
+            int z,
+            String trackOrHub
+    ) {
+    }
+
+    public record RewardStatsSummary(
+            long claimsToday,
+            long claimsWeek,
+            long claimsAllTime,
+            int activeStreaks,
+            double averageStreak,
+            String topTrack
+    ) {
+    }
+
+    public record CrateKeyRow(UUID uuid, String crateId, int amount, int totalOpened, int pityCounter) {
+    }
+
+    public record CrateLocationRow(String world, int x, int y, int z, String crateId) {
+    }
+
+    public record CrateHistoryRow(long id, UUID uuid, String playerName, String crateId, String rewardId, String rarity, long createdAtMs) {
+    }
+
+    public record CratePendingRow(long id, UUID uuid, String crateId, String rewardId, boolean usedFallback, long createdAtMs) {
     }
 
     private static final String DDL_JAILS = "CREATE TABLE IF NOT EXISTS " + JAILS_TABLE + " ("
@@ -283,6 +435,48 @@ public final class EssentialsDatabase {
             + "updated_at_ms BIGINT NOT NULL"
             + ");";
 
+    private static final String DDL_REWARD_CHESTS = "CREATE TABLE IF NOT EXISTS " + REWARD_CHESTS_TABLE + " ("
+            + "world VARCHAR(128) NOT NULL, "
+            + "x INT NOT NULL, "
+            + "y INT NOT NULL, "
+            + "z INT NOT NULL, "
+            + "track_or_hub VARCHAR(16) NOT NULL, "
+            + "PRIMARY KEY (world, x, y, z)"
+            + ");";
+
+    private static final String DDL_REWARD_STATS = "CREATE TABLE IF NOT EXISTS " + REWARD_STATS_TABLE + " ("
+            + "stat_date VARCHAR(16) NOT NULL, "
+            + "track VARCHAR(16) NOT NULL, "
+            + "claim_count INT NOT NULL DEFAULT 0, "
+            + "PRIMARY KEY (stat_date, track)"
+            + ");";
+
+    private static final String DDL_CRATE_KEYS = "CREATE TABLE IF NOT EXISTS " + CRATE_KEYS_TABLE + " ("
+            + "uuid VARCHAR(36) NOT NULL, "
+            + "crate_id VARCHAR(48) NOT NULL, "
+            + "amount INT NOT NULL DEFAULT 0, "
+            + "total_opened INT NOT NULL DEFAULT 0, "
+            + "pity_counter INT NOT NULL DEFAULT 0, "
+            + "PRIMARY KEY (uuid, crate_id)"
+            + ");";
+
+    private static final String DDL_CRATE_LOCATIONS = "CREATE TABLE IF NOT EXISTS " + CRATE_LOCATIONS_TABLE + " ("
+            + "world VARCHAR(128) NOT NULL, "
+            + "x INT NOT NULL, "
+            + "y INT NOT NULL, "
+            + "z INT NOT NULL, "
+            + "crate_id VARCHAR(48) NOT NULL, "
+            + "PRIMARY KEY (world, x, y, z)"
+            + ");";
+
+    private static final String DDL_CRATE_WIN_COUNTS = "CREATE TABLE IF NOT EXISTS " + CRATE_WIN_COUNTS_TABLE + " ("
+            + "uuid VARCHAR(36) NOT NULL, "
+            + "crate_id VARCHAR(48) NOT NULL, "
+            + "reward_id VARCHAR(64) NOT NULL, "
+            + "win_count INT NOT NULL DEFAULT 0, "
+            + "PRIMARY KEY (uuid, crate_id, reward_id)"
+            + ");";
+
     public record UserEconomyRow(UUID uuid, boolean payToggle, boolean payConfirm, long updatedAtMs) {
     }
 
@@ -355,11 +549,32 @@ public final class EssentialsDatabase {
             DatabaseManager.registerMigration(MOD_ID, 18, "create_rce_user_ci_confirm", DDL_USER_CI_CONFIRM);
             DatabaseManager.registerMigration(MOD_ID, 19, "ensure_rce_users_last_location", "SELECT 1;");
             DatabaseManager.registerMigration(MOD_ID, 20, "create_rce_discord_pending_rewards", DDL_DISCORD_PENDING_REWARDS);
+            DatabaseManager.registerMigration(MOD_ID, 21, "ensure_rce_punishments_litebans_columns", "SELECT 1;");
+            DatabaseManager.registerMigration(MOD_ID, 22, "create_rce_ip_history", buildIpHistoryDdl());
+            DatabaseManager.registerMigration(MOD_ID, 23, "create_rce_reward_progress", buildRewardProgressDdl());
+            DatabaseManager.registerMigration(MOD_ID, 24, "create_rce_reward_chests", DDL_REWARD_CHESTS);
+            DatabaseManager.registerMigration(MOD_ID, 25, "create_rce_reward_stats", DDL_REWARD_STATS);
+            DatabaseManager.registerMigration(MOD_ID, 26, "create_rce_crate_keys", DDL_CRATE_KEYS);
+            DatabaseManager.registerMigration(MOD_ID, 27, "create_rce_crate_locations", DDL_CRATE_LOCATIONS);
+            DatabaseManager.registerMigration(MOD_ID, 28, "create_rce_crate_history", buildCrateHistoryDdl());
+            DatabaseManager.registerMigration(MOD_ID, 29, "create_rce_crate_pending_claims", buildCratePendingDdl());
+            DatabaseManager.registerMigration(MOD_ID, 30, "create_rce_crate_win_counts", DDL_CRATE_WIN_COUNTS);
+            DatabaseManager.registerMigration(MOD_ID, 31, "create_rce_ip_allowlist", DDL_IP_ALLOWLIST);
+            DatabaseManager.registerMigration(MOD_ID, 32, "create_rce_kit_unlocks", DDL_KIT_UNLOCKS);
+            DatabaseManager.registerMigration(MOD_ID, 33, "create_rce_reward_ip_claims", DDL_REWARD_IP_CLAIMS);
+            DatabaseManager.registerMigration(MOD_ID, 34, "create_rce_crate_milestones_claimed", DDL_CRATE_MILESTONES);
+            DatabaseManager.registerMigration(MOD_ID, 35, "create_rce_crate_global_limits", DDL_CRATE_GLOBAL_LIMITS);
+            DatabaseManager.registerMigration(MOD_ID, 36, "create_rce_crate_spent_serials", DDL_CRATE_SPENT_SERIALS);
         }
         try {
+            if (DatabaseManager.isSQLite()) {
+                applySqlitePragmas();
+            }
             boolean applied = DatabaseManager.applyMigrations(MOD_ID);
             if (applied) {
                 ensureUsersLastLocationColumns();
+                ensurePunishmentColumnsAndIndexes();
+                migrateLegacyPunishmentTablesIfPresent();
             }
             INITIALIZED.set(applied);
             if (!applied) {
@@ -1396,13 +1611,36 @@ public final class EssentialsDatabase {
             boolean active,
             String extraData
     ) {
+        return insertPunishmentSync(
+                type, targetUuid, targetName, targetIp, actorUuid, actorName,
+                reason, createdAtMs, expiresAtMs, active, extraData, null, false, false
+        );
+    }
+
+    public static long insertPunishmentSync(
+            String type,
+            UUID targetUuid,
+            String targetName,
+            String targetIp,
+            UUID actorUuid,
+            String actorName,
+            String reason,
+            long createdAtMs,
+            long expiresAtMs,
+            boolean active,
+            String extraData,
+            String templateId,
+            boolean silent,
+            boolean ipScope
+    ) {
         if (!DatabaseManager.isAvailable() || type == null || targetName == null) {
             return -1L;
         }
         String sql = "INSERT INTO " + PUNISHMENTS_TABLE + " ("
                 + "punishment_type, target_uuid, target_name, target_ip, actor_uuid, actor_name, "
-                + "reason, created_at_ms, expires_at_ms, active, revoked_by, revoked_at_ms, extra_data"
-                + ") VALUES (?,?,?,?,?,?,?,?,?,?,NULL,0,?)";
+                + "reason, created_at_ms, expires_at_ms, active, revoked_by, revoked_at_ms, extra_data, "
+                + "template_id, silent, ip_scope, removed_reason"
+                + ") VALUES (?,?,?,?,?,?,?,?,?,?,NULL,0,?,?,?,?,NULL)";
         try (Connection conn = DatabaseManager.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql, PreparedStatement.RETURN_GENERATED_KEYS)) {
             stmt.setString(1, truncate(type.toUpperCase(Locale.ROOT), 16));
@@ -1416,6 +1654,9 @@ public final class EssentialsDatabase {
             stmt.setLong(9, Math.max(0L, expiresAtMs));
             stmt.setInt(10, active ? 1 : 0);
             stmt.setString(11, extraData);
+            stmt.setString(12, truncateNullable(templateId, 64));
+            stmt.setInt(13, silent ? 1 : 0);
+            stmt.setInt(14, ipScope ? 1 : 0);
             stmt.executeUpdate();
             try (ResultSet keys = stmt.getGeneratedKeys()) {
                 return keys.next() ? keys.getLong(1) : 1L;
@@ -1424,6 +1665,250 @@ public final class EssentialsDatabase {
             LOGGER.error("[RareCandyEssentials] Failed to insert punishment {} for {}: {}", type, targetName, ex.getMessage());
             return -1L;
         }
+    }
+
+    private static String buildIpHistoryDdl() {
+        if (DatabaseManager.isSQLite()) {
+            return "CREATE TABLE IF NOT EXISTS " + IP_HISTORY_TABLE + " ("
+                    + "uuid VARCHAR(36) NOT NULL, "
+                    + "username VARCHAR(32) NOT NULL, "
+                    + "ip_address VARCHAR(64) NOT NULL, "
+                    + "first_seen_ms BIGINT NOT NULL, "
+                    + "last_seen_ms BIGINT NOT NULL, "
+                    + "PRIMARY KEY (uuid, ip_address)"
+                    + "); "
+                    + "CREATE INDEX IF NOT EXISTS idx_rce_ip_hist_ip ON " + IP_HISTORY_TABLE + " (ip_address);";
+        }
+        return "CREATE TABLE IF NOT EXISTS " + IP_HISTORY_TABLE + " ("
+                + "uuid VARCHAR(36) NOT NULL, "
+                + "username VARCHAR(32) NOT NULL, "
+                + "ip_address VARCHAR(64) NOT NULL, "
+                + "first_seen_ms BIGINT NOT NULL, "
+                + "last_seen_ms BIGINT NOT NULL, "
+                + "PRIMARY KEY (uuid, ip_address), "
+                + "INDEX idx_rce_ip_hist_ip (ip_address)"
+                + ");";
+    }
+
+    private static void ensurePunishmentColumnsAndIndexes() {
+        if (!DatabaseManager.isAvailable()) {
+            return;
+        }
+        String[][] columns = {
+                {"template_id", "VARCHAR(64)"},
+                {"silent", "INT NOT NULL DEFAULT 0"},
+                {"ip_scope", "INT NOT NULL DEFAULT 0"},
+                {"removed_reason", "TEXT"}
+        };
+        try (Connection conn = DatabaseManager.getConnection()) {
+            for (String[] col : columns) {
+                if (columnExists(conn, PUNISHMENTS_TABLE, col[0])) {
+                    continue;
+                }
+                String alterSql = "ALTER TABLE " + PUNISHMENTS_TABLE + " ADD COLUMN " + col[0] + " " + col[1];
+                try (PreparedStatement stmt = conn.prepareStatement(alterSql)) {
+                    stmt.executeUpdate();
+                    LOGGER.info("[RareCandyEssentials] Added column {}.{} (migration v21).", PUNISHMENTS_TABLE, col[0]);
+                }
+            }
+            if (DatabaseManager.isSQLite()) {
+                try (PreparedStatement s1 = conn.prepareStatement(
+                        "CREATE INDEX IF NOT EXISTS idx_rce_pun_actor ON " + PUNISHMENTS_TABLE + " (actor_uuid)");
+                     PreparedStatement s2 = conn.prepareStatement(
+                             "CREATE INDEX IF NOT EXISTS idx_rce_pun_template ON " + PUNISHMENTS_TABLE + " (template_id)")) {
+                    s1.executeUpdate();
+                    s2.executeUpdate();
+                }
+            } else {
+                ensureMysqlIndex(conn, PUNISHMENTS_TABLE, "idx_rce_pun_actor", "actor_uuid");
+                ensureMysqlIndex(conn, PUNISHMENTS_TABLE, "idx_rce_pun_template", "template_id");
+            }
+        } catch (SQLException ex) {
+            LOGGER.warn("[RareCandyEssentials] Could not verify {} LiteBans columns: {}", PUNISHMENTS_TABLE, ex.getMessage());
+        }
+    }
+
+    private static void ensureMysqlIndex(Connection conn, String tableName, String indexName, String columnName) {
+        try (ResultSet rs = conn.getMetaData().getIndexInfo(conn.getCatalog(), null, tableName, false, false)) {
+            while (rs.next()) {
+                if (indexName.equalsIgnoreCase(rs.getString("INDEX_NAME"))) {
+                    return;
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.debug("[RareCandyEssentials] Index lookup failed for {}.{}: {}", tableName, indexName, ex.getMessage());
+            return;
+        }
+        try (PreparedStatement stmt = conn.prepareStatement(
+                "CREATE INDEX " + indexName + " ON " + tableName + " (" + columnName + ")")) {
+            stmt.executeUpdate();
+        } catch (SQLException ex) {
+            LOGGER.debug("[RareCandyEssentials] Skipping MySQL index creation {}.{}: {}", tableName, indexName, ex.getMessage());
+        }
+    }
+
+    private static boolean tableExists(Connection conn, String tableName) {
+        try {
+            if (DatabaseManager.isSQLite()) {
+                try (PreparedStatement stmt = conn.prepareStatement(
+                        "SELECT name FROM sqlite_master WHERE type='table' AND LOWER(name)=LOWER(?)")) {
+                    stmt.setString(1, tableName);
+                    try (ResultSet rs = stmt.executeQuery()) {
+                        return rs.next();
+                    }
+                }
+            }
+            try (ResultSet rs = conn.getMetaData().getTables(conn.getCatalog(), null, tableName, new String[]{"TABLE"})) {
+                return rs.next();
+            }
+        } catch (SQLException ex) {
+            LOGGER.debug("[RareCandyEssentials] Table existence check failed for '{}': {}", tableName, ex.getMessage());
+            return false;
+        }
+    }
+
+    private static void migrateLegacyPunishmentTablesIfPresent() {
+        if (!DatabaseManager.isAvailable()) {
+            return;
+        }
+        String[][] legacyTables = {
+                {"rce_bans", "BAN"},
+                {"rce_mutes", "MUTE"},
+                {"rce_warnings", "WARN"}
+        };
+        try (Connection conn = DatabaseManager.getConnection()) {
+            for (String[] entry : legacyTables) {
+                String legacyTable = entry[0];
+                String defaultType = entry[1];
+                if (!tableExists(conn, legacyTable)) {
+                    continue;
+                }
+                int migrated = copyLegacyTableRows(conn, legacyTable, defaultType);
+                if (migrated > 0) {
+                    LOGGER.info("[RareCandyEssentials] Migrated {} legacy row(s) from {} into {}.",
+                            migrated, legacyTable, PUNISHMENTS_TABLE);
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.warn("[RareCandyEssentials] Legacy punishment migration check failed: {}", ex.getMessage());
+        }
+    }
+
+    private static int copyLegacyTableRows(Connection conn, String legacyTable, String defaultType) throws SQLException {
+        int copied = 0;
+        String selectSql = "SELECT * FROM " + legacyTable;
+        try (PreparedStatement stmt = conn.prepareStatement(selectSql);
+             ResultSet rs = stmt.executeQuery()) {
+            java.sql.ResultSetMetaData meta = rs.getMetaData();
+            Set<String> cols = new LinkedHashSet<>();
+            for (int i = 1; i <= meta.getColumnCount(); i++) {
+                cols.add(meta.getColumnName(i).toLowerCase(Locale.ROOT));
+            }
+            int rowIdx = 0;
+            while (rs.next()) {
+                rowIdx++;
+                String legacyId = readFirstString(rs, cols, "id");
+                String marker = "legacy_src=" + legacyTable + ":" + (legacyId != null ? legacyId : rowIdx);
+                if (legacyMarkerExists(conn, marker)) {
+                    continue;
+                }
+                String targetUuidStr = readFirstString(rs, cols, "target_uuid", "uuid");
+                String targetName = readFirstString(rs, cols, "target_name", "username", "player_name");
+                if (targetName == null || targetName.isBlank()) {
+                    targetName = targetUuidStr != null ? truncate(targetUuidStr, 32) : "unknown";
+                }
+                String targetIp = readFirstString(rs, cols, "target_ip", "ip", "ip_address");
+                String actorUuidStr = readFirstString(rs, cols, "actor_uuid");
+                String actorName = readFirstString(rs, cols, "actor_name", "banned_by", "muted_by", "warned_by", "staff");
+                if (actorName == null || actorName.isBlank()) {
+                    actorName = "Console";
+                }
+                String reason = readFirstString(rs, cols, "reason");
+                if (reason == null) {
+                    reason = "Migrated from " + legacyTable;
+                }
+                long createdAt = readFirstLong(rs, cols, System.currentTimeMillis(), "created_at_ms", "created_at", "timestamp");
+                long expiresAt = readFirstLong(rs, cols, 0L, "expires_at_ms", "expires_at", "until_ms");
+                boolean active = readFirstBool(rs, cols, true, "active");
+                String rawType = defaultType;
+                if (expiresAt > 0L) {
+                    if ("BAN".equals(defaultType)) {
+                        rawType = "TEMPBAN";
+                    } else if ("MUTE".equals(defaultType)) {
+                        rawType = "TEMPMUTE";
+                    } else if ("WARN".equals(defaultType)) {
+                        rawType = "TEMPWARN";
+                    }
+                }
+                String insertSql = "INSERT INTO " + PUNISHMENTS_TABLE + " ("
+                        + "punishment_type, target_uuid, target_name, target_ip, actor_uuid, actor_name, "
+                        + "reason, created_at_ms, expires_at_ms, active, revoked_by, revoked_at_ms, extra_data, "
+                        + "template_id, silent, ip_scope, removed_reason"
+                        + ") VALUES (?,?,?,?,?,?,?,?,?,?,NULL,0,?,NULL,0,0,NULL)";
+                try (PreparedStatement ins = conn.prepareStatement(insertSql)) {
+                    ins.setString(1, rawType);
+                    ins.setString(2, targetUuidStr);
+                    ins.setString(3, truncate(targetName, 32));
+                    ins.setString(4, truncateNullable(targetIp, 64));
+                    ins.setString(5, actorUuidStr);
+                    ins.setString(6, truncate(actorName, 64));
+                    ins.setString(7, reason);
+                    ins.setLong(8, createdAt);
+                    ins.setLong(9, Math.max(0L, expiresAt));
+                    ins.setInt(10, active ? 1 : 0);
+                    ins.setString(11, marker);
+                    ins.executeUpdate();
+                    copied++;
+                }
+            }
+        }
+        return copied;
+    }
+
+    private static boolean legacyMarkerExists(Connection conn, String marker) throws SQLException {
+        String sql = "SELECT 1 FROM " + PUNISHMENTS_TABLE + " WHERE extra_data = ? LIMIT 1";
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, marker);
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
+
+    private static String readFirstString(ResultSet rs, Set<String> cols, String... names) throws SQLException {
+        for (String name : names) {
+            if (cols.contains(name)) {
+                String value = rs.getString(name);
+                if (value != null) {
+                    return value;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static long readFirstLong(ResultSet rs, Set<String> cols, long fallback, String... names) throws SQLException {
+        for (String name : names) {
+            if (cols.contains(name)) {
+                long value = rs.getLong(name);
+                if (!rs.wasNull()) {
+                    return value;
+                }
+            }
+        }
+        return fallback;
+    }
+
+    private static boolean readFirstBool(ResultSet rs, Set<String> cols, boolean fallback, String... names) throws SQLException {
+        for (String name : names) {
+            if (cols.contains(name)) {
+                int value = rs.getInt(name);
+                if (!rs.wasNull()) {
+                    return value != 0;
+                }
+            }
+        }
+        return fallback;
     }
 
     public static Optional<PunishmentRecord> findActiveBanForUuidSync(UUID targetUuid) {
@@ -1450,7 +1935,7 @@ public final class EssentialsDatabase {
             return Optional.empty();
         }
         String sql = "SELECT * FROM " + PUNISHMENTS_TABLE
-                + " WHERE target_ip = ? AND active = 1 AND punishment_type = 'BANIP'"
+                + " WHERE target_ip = ? AND active = 1 AND punishment_type IN ('BANIP', 'TEMPBANIP')"
                 + " ORDER BY created_at_ms DESC LIMIT 1";
         try (Connection conn = DatabaseManager.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -1462,6 +1947,436 @@ public final class EssentialsDatabase {
             LOGGER.error("[RareCandyEssentials] Failed to query active IP ban for {}: {}", ip, ex.getMessage());
             return Optional.empty();
         }
+    }
+
+    public static List<PunishmentRecord> loadAllActivePunishmentsSync() {
+        List<PunishmentRecord> out = new ArrayList<>();
+        if (!DatabaseManager.isAvailable()) {
+            return out;
+        }
+        String sql = "SELECT * FROM " + PUNISHMENTS_TABLE + " WHERE active = 1 ORDER BY created_at_ms ASC";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+            while (rs.next()) {
+                out.add(readPunishment(rs));
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to load active punishments: {}", ex.getMessage());
+        }
+        return out;
+    }
+
+    public static List<PunishmentRecord> loadActiveBansSync(long nowMs) {
+        List<PunishmentRecord> out = new ArrayList<>();
+        if (!DatabaseManager.isAvailable()) {
+            return out;
+        }
+        String sql = "SELECT * FROM " + PUNISHMENTS_TABLE
+                + " WHERE active = 1 AND punishment_type IN ('BAN', 'TEMPBAN', 'BANIP', 'TEMPBANIP')"
+                + " AND (expires_at_ms = 0 OR expires_at_ms > ?)"
+                + " ORDER BY created_at_ms DESC";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setLong(1, nowMs);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    out.add(readPunishment(rs));
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to load active bans: {}", ex.getMessage());
+        }
+        return out;
+    }
+
+    public static int countOffensesByTemplateSync(UUID targetUuid, String targetIp, String templateId) {
+        if (templateId == null || templateId.isBlank() || !DatabaseManager.isAvailable()) {
+            return 0;
+        }
+        String normTemplate = templateId.trim().toLowerCase(Locale.ROOT);
+        String sql;
+        boolean hasUuid = targetUuid != null;
+        boolean hasIp = targetIp != null && !targetIp.isBlank();
+        if (hasUuid && hasIp) {
+            sql = "SELECT COUNT(*) FROM " + PUNISHMENTS_TABLE + " WHERE LOWER(template_id) = ? AND (target_uuid = ? OR target_ip = ?)";
+        } else if (hasUuid) {
+            sql = "SELECT COUNT(*) FROM " + PUNISHMENTS_TABLE + " WHERE LOWER(template_id) = ? AND target_uuid = ?";
+        } else if (hasIp) {
+            sql = "SELECT COUNT(*) FROM " + PUNISHMENTS_TABLE + " WHERE LOWER(template_id) = ? AND target_ip = ?";
+        } else {
+            return 0;
+        }
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, normTemplate);
+            if (hasUuid && hasIp) {
+                stmt.setString(2, targetUuid.toString());
+                stmt.setString(3, targetIp.trim());
+            } else if (hasUuid) {
+                stmt.setString(2, targetUuid.toString());
+            } else {
+                stmt.setString(2, targetIp.trim());
+            }
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to count offenses for template '{}': {}", normTemplate, ex.getMessage());
+            return 0;
+        }
+    }
+
+    public static List<PunishmentRecord> loadActiveWarningsSync(UUID targetUuid, long nowMs) {
+        List<PunishmentRecord> out = new ArrayList<>();
+        if (targetUuid == null || !DatabaseManager.isAvailable()) {
+            return out;
+        }
+        String sql = "SELECT * FROM " + PUNISHMENTS_TABLE
+                + " WHERE target_uuid = ? AND active = 1 AND punishment_type IN ('WARN', 'TEMPWARN')"
+                + " AND (expires_at_ms = 0 OR expires_at_ms > ?)"
+                + " ORDER BY created_at_ms DESC";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, targetUuid.toString());
+            stmt.setLong(2, nowMs);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    out.add(readPunishment(rs));
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to load active warnings for {}: {}", targetUuid, ex.getMessage());
+        }
+        return out;
+    }
+
+    public static int revokeWarningByIdSync(long id, UUID expectedTarget, String actor, String reason, long nowMs) {
+        if (id <= 0L || !DatabaseManager.isAvailable()) {
+            return 0;
+        }
+        String sql = expectedTarget != null
+                ? "UPDATE " + PUNISHMENTS_TABLE + " SET active = 0, revoked_by = ?, revoked_at_ms = ?, removed_reason = ?"
+                + " WHERE id = ? AND target_uuid = ? AND active = 1 AND punishment_type IN ('WARN', 'TEMPWARN')"
+                : "UPDATE " + PUNISHMENTS_TABLE + " SET active = 0, revoked_by = ?, revoked_at_ms = ?, removed_reason = ?"
+                + " WHERE id = ? AND active = 1 AND punishment_type IN ('WARN', 'TEMPWARN')";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, truncate(actor != null ? actor : "Console", 64));
+            stmt.setLong(2, nowMs);
+            stmt.setString(3, reason);
+            stmt.setLong(4, id);
+            if (expectedTarget != null) {
+                stmt.setString(5, expectedTarget.toString());
+            }
+            return stmt.executeUpdate();
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to revoke warning #{}: {}", id, ex.getMessage());
+            return 0;
+        }
+    }
+
+    public static int revokeLastWarningSync(UUID targetUuid, String actor, String reason, long nowMs) {
+        if (targetUuid == null || !DatabaseManager.isAvailable()) {
+            return 0;
+        }
+        List<PunishmentRecord> active = loadActiveWarningsSync(targetUuid, nowMs);
+        if (active.isEmpty()) {
+            return 0;
+        }
+        return revokeWarningByIdSync(active.get(0).id(), targetUuid, actor, reason, nowMs);
+    }
+
+    public static int revokeAllWarningsSync(UUID targetUuid, String actor, String reason, long nowMs) {
+        return revokeActivePunishmentsByUuidWithReasonSync(targetUuid, actor, reason, nowMs, "WARN", "TEMPWARN");
+    }
+
+    public static int revokeActivePunishmentsByUuidWithReasonSync(
+            UUID targetUuid,
+            String revokedBy,
+            String removedReason,
+            long revokedAtMs,
+            String... types
+    ) {
+        if (targetUuid == null || types == null || types.length == 0 || !DatabaseManager.isAvailable()) {
+            return 0;
+        }
+        StringBuilder placeholders = new StringBuilder();
+        for (int i = 0; i < types.length; i++) {
+            if (i > 0) {
+                placeholders.append(',');
+            }
+            placeholders.append('?');
+        }
+        String sql = "UPDATE " + PUNISHMENTS_TABLE
+                + " SET active = 0, revoked_by = ?, revoked_at_ms = ?, removed_reason = ?"
+                + " WHERE target_uuid = ? AND active = 1 AND punishment_type IN (" + placeholders + ")";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, truncate(revokedBy != null ? revokedBy : "Console", 64));
+            stmt.setLong(2, revokedAtMs);
+            stmt.setString(3, removedReason);
+            stmt.setString(4, targetUuid.toString());
+            for (int i = 0; i < types.length; i++) {
+                stmt.setString(5 + i, types[i].toUpperCase(Locale.ROOT));
+            }
+            return stmt.executeUpdate();
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to revoke punishments for {}: {}", targetUuid, ex.getMessage());
+            return 0;
+        }
+    }
+
+    public static int revokeActiveIpMuteSync(String ip, String revokedBy, String removedReason, long revokedAtMs) {
+        if (ip == null || ip.isBlank() || !DatabaseManager.isAvailable()) {
+            return 0;
+        }
+        String sql = "UPDATE " + PUNISHMENTS_TABLE
+                + " SET active = 0, revoked_by = ?, revoked_at_ms = ?, removed_reason = ?"
+                + " WHERE target_ip = ? AND active = 1 AND punishment_type IN ('MUTEIP', 'TEMPMUTEIP')";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, truncate(revokedBy != null ? revokedBy : "Console", 64));
+            stmt.setLong(2, revokedAtMs);
+            stmt.setString(3, removedReason);
+            stmt.setString(4, ip.trim());
+            return stmt.executeUpdate();
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to revoke IP mute for {}: {}", ip, ex.getMessage());
+            return 0;
+        }
+    }
+
+    public static List<PunishmentRecord> loadStaffHistorySync(UUID actorUuid, String actorName) {
+        List<PunishmentRecord> list = new ArrayList<>();
+        if (!DatabaseManager.isAvailable()) {
+            return list;
+        }
+        String sql = actorUuid != null
+                ? "SELECT * FROM " + PUNISHMENTS_TABLE + " WHERE actor_uuid = ? OR LOWER(actor_name) = ? ORDER BY created_at_ms DESC"
+                : "SELECT * FROM " + PUNISHMENTS_TABLE + " WHERE LOWER(actor_name) = ? ORDER BY created_at_ms DESC";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            if (actorUuid != null) {
+                stmt.setString(1, actorUuid.toString());
+                stmt.setString(2, actorName != null ? actorName.trim().toLowerCase(Locale.ROOT) : "");
+            } else {
+                stmt.setString(1, actorName != null ? actorName.trim().toLowerCase(Locale.ROOT) : "");
+            }
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    list.add(readPunishment(rs));
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to load staff history for {}: {}", actorName, ex.getMessage());
+        }
+        return list;
+    }
+
+    public static int pruneHistorySync(UUID targetUuid, String targetName, long cutoffMs) {
+        if (!DatabaseManager.isAvailable()) {
+            return 0;
+        }
+        String whereTarget = targetUuid != null ? "target_uuid = ?" : "LOWER(target_name) = ?";
+        String sql = cutoffMs > 0L
+                ? "DELETE FROM " + PUNISHMENTS_TABLE + " WHERE " + whereTarget + " AND created_at_ms <= ?"
+                : "DELETE FROM " + PUNISHMENTS_TABLE + " WHERE " + whereTarget;
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, targetUuid != null ? targetUuid.toString() : targetName.trim().toLowerCase(Locale.ROOT));
+            if (cutoffMs > 0L) {
+                stmt.setLong(2, cutoffMs);
+            }
+            return stmt.executeUpdate();
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to prune history for {}: {}", targetName, ex.getMessage());
+            return 0;
+        }
+    }
+
+    public static List<PunishmentRecord> staffRollbackSync(UUID actorUuid, String actorName, long sinceMs, long nowMs) {
+        List<PunishmentRecord> affected = new ArrayList<>();
+        if (!DatabaseManager.isAvailable()) {
+            return affected;
+        }
+        String selectSql = actorUuid != null
+                ? "SELECT * FROM " + PUNISHMENTS_TABLE + " WHERE (actor_uuid = ? OR LOWER(actor_name) = ?) AND active = 1 AND created_at_ms >= ?"
+                : "SELECT * FROM " + PUNISHMENTS_TABLE + " WHERE LOWER(actor_name) = ? AND active = 1 AND created_at_ms >= ?";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(selectSql)) {
+            if (actorUuid != null) {
+                stmt.setString(1, actorUuid.toString());
+                stmt.setString(2, actorName != null ? actorName.trim().toLowerCase(Locale.ROOT) : "");
+                stmt.setLong(3, sinceMs);
+            } else {
+                stmt.setString(1, actorName != null ? actorName.trim().toLowerCase(Locale.ROOT) : "");
+                stmt.setLong(2, sinceMs);
+            }
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    affected.add(readPunishment(rs));
+                }
+            }
+            String updateSql = actorUuid != null
+                    ? "UPDATE " + PUNISHMENTS_TABLE + " SET active = 0, revoked_by = 'rollback', revoked_at_ms = ?, removed_reason = 'Staff rollback'"
+                    + " WHERE (actor_uuid = ? OR LOWER(actor_name) = ?) AND active = 1 AND created_at_ms >= ?"
+                    : "UPDATE " + PUNISHMENTS_TABLE + " SET active = 0, revoked_by = 'rollback', revoked_at_ms = ?, removed_reason = 'Staff rollback'"
+                    + " WHERE LOWER(actor_name) = ? AND active = 1 AND created_at_ms >= ?";
+            try (PreparedStatement upd = conn.prepareStatement(updateSql)) {
+                upd.setLong(1, nowMs);
+                if (actorUuid != null) {
+                    upd.setString(2, actorUuid.toString());
+                    upd.setString(3, actorName != null ? actorName.trim().toLowerCase(Locale.ROOT) : "");
+                    upd.setLong(4, sinceMs);
+                } else {
+                    upd.setString(2, actorName != null ? actorName.trim().toLowerCase(Locale.ROOT) : "");
+                    upd.setLong(3, sinceMs);
+                }
+                upd.executeUpdate();
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Staff rollback failed for {}: {}", actorName, ex.getMessage());
+        }
+        return affected;
+    }
+
+    public static CompletableFuture<Void> recordIpHistoryAsync(UUID uuid, String username, String ip, long nowMs) {
+        return DatabaseManager.runAsyncDbTask(() -> recordIpHistorySync(uuid, username, ip, nowMs));
+    }
+
+    public static boolean recordIpHistorySync(UUID uuid, String username, String ip, long nowMs) {
+        if (uuid == null || ip == null || ip.isBlank() || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String sql = DatabaseManager.isSQLite()
+                ? "INSERT INTO " + IP_HISTORY_TABLE + " (uuid, username, ip_address, first_seen_ms, last_seen_ms) "
+                + "VALUES (?,?,?,?,?) ON CONFLICT(uuid, ip_address) DO UPDATE SET "
+                + "username=excluded.username, last_seen_ms=excluded.last_seen_ms"
+                : "INSERT INTO " + IP_HISTORY_TABLE + " (uuid, username, ip_address, first_seen_ms, last_seen_ms) "
+                + "VALUES (?,?,?,?,?) ON DUPLICATE KEY UPDATE "
+                + "username=VALUES(username), last_seen_ms=VALUES(last_seen_ms)";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, uuid.toString());
+            stmt.setString(2, truncate(username != null ? username : "unknown", 32));
+            stmt.setString(3, truncate(ip.trim(), 64));
+            stmt.setLong(4, nowMs);
+            stmt.setLong(5, nowMs);
+            stmt.executeUpdate();
+            return true;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to record IP history for {}: {}", uuid, ex.getMessage());
+            return false;
+        }
+    }
+
+    public static List<IpHistoryRow> loadIpHistorySync(UUID uuid, String targetName) {
+        List<IpHistoryRow> out = new ArrayList<>();
+        if (!DatabaseManager.isAvailable()) {
+            return out;
+        }
+        String sql = uuid != null
+                ? "SELECT uuid, username, ip_address, first_seen_ms, last_seen_ms FROM " + IP_HISTORY_TABLE
+                + " WHERE uuid = ? ORDER BY last_seen_ms DESC"
+                : "SELECT uuid, username, ip_address, first_seen_ms, last_seen_ms FROM " + IP_HISTORY_TABLE
+                + " WHERE LOWER(username) = ? ORDER BY last_seen_ms DESC";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, uuid != null ? uuid.toString() : targetName.trim().toLowerCase(Locale.ROOT));
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    out.add(readIpHistory(rs));
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to load IP history for {}: {}", targetName, ex.getMessage());
+        }
+        return out;
+    }
+
+    public static Optional<String> findLastKnownIpSync(UUID uuid) {
+        if (uuid == null || !DatabaseManager.isAvailable()) {
+            return Optional.empty();
+        }
+        String sql = "SELECT ip_address FROM " + IP_HISTORY_TABLE + " WHERE uuid = ? ORDER BY last_seen_ms DESC LIMIT 1";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, uuid.toString());
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) {
+                    String ip = rs.getString("ip_address");
+                    return (ip != null && !ip.isBlank()) ? Optional.of(ip) : Optional.empty();
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.debug("[RareCandyEssentials] Failed looking up last known IP for {}: {}", uuid, ex.getMessage());
+        }
+        return Optional.empty();
+    }
+
+    public static List<String> findIpsForUuidSync(UUID uuid) {
+        List<String> out = new ArrayList<>();
+        if (uuid == null || !DatabaseManager.isAvailable()) {
+            return out;
+        }
+        String sql = "SELECT DISTINCT ip_address FROM " + IP_HISTORY_TABLE + " WHERE uuid = ? ORDER BY last_seen_ms DESC";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, uuid.toString());
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    String ip = rs.getString("ip_address");
+                    if (ip != null && !ip.isBlank()) {
+                        out.add(ip);
+                    }
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to list IPs for {}: {}", uuid, ex.getMessage());
+        }
+        return out;
+    }
+
+    public static List<IpHistoryRow> findAccountsByIpSync(String ipOrPattern) {
+        List<IpHistoryRow> out = new ArrayList<>();
+        if (ipOrPattern == null || ipOrPattern.isBlank() || !DatabaseManager.isAvailable()) {
+            return out;
+        }
+        String normalized = ipOrPattern.trim();
+        boolean wildcard = com.rarecandy.essentials.moderation.IpMatcher.isWildcard(normalized);
+        String sql = wildcard
+                ? "SELECT uuid, username, ip_address, first_seen_ms, last_seen_ms FROM " + IP_HISTORY_TABLE + " ORDER BY last_seen_ms DESC"
+                : "SELECT uuid, username, ip_address, first_seen_ms, last_seen_ms FROM " + IP_HISTORY_TABLE
+                + " WHERE ip_address = ? ORDER BY last_seen_ms DESC";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            if (!wildcard) {
+                stmt.setString(1, normalized);
+            }
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    IpHistoryRow row = readIpHistory(rs);
+                    if (!wildcard || com.rarecandy.essentials.moderation.IpMatcher.matches(normalized, row.ipAddress())) {
+                        out.add(row);
+                    }
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to query accounts for IP '{}': {}", normalized, ex.getMessage());
+        }
+        return out;
+    }
+
+    private static IpHistoryRow readIpHistory(ResultSet rs) throws SQLException {
+        UUID uuid = UUID.fromString(rs.getString("uuid"));
+        return new IpHistoryRow(
+                uuid,
+                rs.getString("username"),
+                rs.getString("ip_address"),
+                rs.getLong("first_seen_ms"),
+                rs.getLong("last_seen_ms")
+        );
     }
 
     public static Optional<PunishmentRecord> findActiveByTypeForUuidSync(UUID targetUuid, String type) {
@@ -1555,17 +2470,22 @@ public final class EssentialsDatabase {
     }
 
     public static int revokeActiveIpBanSync(String ip, String revokedBy, long revokedAtMs) {
+        return revokeActiveIpBanSync(ip, revokedBy, null, revokedAtMs);
+    }
+
+    public static int revokeActiveIpBanSync(String ip, String revokedBy, String removedReason, long revokedAtMs) {
         if (ip == null || ip.isBlank() || !DatabaseManager.isAvailable()) {
             return 0;
         }
         String sql = "UPDATE " + PUNISHMENTS_TABLE
-                + " SET active = 0, revoked_by = ?, revoked_at_ms = ?"
-                + " WHERE target_ip = ? AND active = 1 AND punishment_type = 'BANIP'";
+                + " SET active = 0, revoked_by = ?, revoked_at_ms = ?, removed_reason = ?"
+                + " WHERE target_ip = ? AND active = 1 AND punishment_type IN ('BANIP', 'TEMPBANIP')";
         try (Connection conn = DatabaseManager.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, truncate(revokedBy != null ? revokedBy : "Console", 64));
             stmt.setLong(2, revokedAtMs);
-            stmt.setString(3, ip.trim());
+            stmt.setString(3, removedReason);
+            stmt.setString(4, ip.trim());
             return stmt.executeUpdate();
         } catch (SQLException ex) {
             LOGGER.error("[RareCandyEssentials] Failed to revoke IP ban for {}: {}", ip, ex.getMessage());
@@ -1645,8 +2565,30 @@ public final class EssentialsDatabase {
                 rs.getInt("active") != 0,
                 rs.getString("revoked_by"),
                 rs.getLong("revoked_at_ms"),
-                rs.getString("extra_data")
+                rs.getString("extra_data"),
+                readOptionalString(rs, "template_id"),
+                readOptionalInt(rs, "silent") != 0,
+                readOptionalInt(rs, "ip_scope") != 0,
+                readOptionalString(rs, "removed_reason")
         );
+    }
+
+    private static String readOptionalString(ResultSet rs, String col) {
+        try {
+            return rs.getString(col);
+        } catch (SQLException ex) {
+            LOGGER.debug("[RareCandyEssentials] Optional column '{}' absent in result set: {}", col, ex.getMessage());
+            return null;
+        }
+    }
+
+    private static int readOptionalInt(ResultSet rs, String col) {
+        try {
+            return rs.getInt(col);
+        } catch (SQLException ex) {
+            LOGGER.debug("[RareCandyEssentials] Optional column '{}' absent in result set: {}", col, ex.getMessage());
+            return 0;
+        }
     }
 
     public static Map<String, StoredLocation> loadAllJailsSync() {
@@ -2531,6 +3473,1201 @@ public final class EssentialsDatabase {
             return stmt.executeUpdate() > 0;
         } catch (SQLException ex) {
             LOGGER.error("[RareCandyEssentials] Failed to rename home '{}' -> '{}' for {}: {}", oldName, newName, uuid, ex.getMessage());
+            return false;
+        }
+    }
+
+    private static String buildRewardProgressDdl() {
+        if (DatabaseManager.isSQLite()) {
+            return "CREATE TABLE IF NOT EXISTS " + REWARD_PROGRESS_TABLE + " ("
+                    + "uuid VARCHAR(36) NOT NULL, "
+                    + "track VARCHAR(16) NOT NULL, "
+                    + "current_day INT NOT NULL DEFAULT 0, "
+                    + "current_streak INT NOT NULL DEFAULT 0, "
+                    + "best_streak INT NOT NULL DEFAULT 0, "
+                    + "total_claims INT NOT NULL DEFAULT 0, "
+                    + "last_claim_at BIGINT NOT NULL DEFAULT 0, "
+                    + "next_claim_at BIGINT NOT NULL DEFAULT 0, "
+                    + "PRIMARY KEY (uuid, track)"
+                    + "); "
+                    + "CREATE INDEX IF NOT EXISTS idx_rce_rew_streak ON " + REWARD_PROGRESS_TABLE + " (track, current_streak); "
+                    + "CREATE INDEX IF NOT EXISTS idx_rce_rew_best ON " + REWARD_PROGRESS_TABLE + " (track, best_streak);";
+        }
+        return "CREATE TABLE IF NOT EXISTS " + REWARD_PROGRESS_TABLE + " ("
+                + "uuid VARCHAR(36) NOT NULL, "
+                + "track VARCHAR(16) NOT NULL, "
+                + "current_day INT NOT NULL DEFAULT 0, "
+                + "current_streak INT NOT NULL DEFAULT 0, "
+                + "best_streak INT NOT NULL DEFAULT 0, "
+                + "total_claims INT NOT NULL DEFAULT 0, "
+                + "last_claim_at BIGINT NOT NULL DEFAULT 0, "
+                + "next_claim_at BIGINT NOT NULL DEFAULT 0, "
+                + "PRIMARY KEY (uuid, track), "
+                + "INDEX idx_rce_rew_streak (track, current_streak), "
+                + "INDEX idx_rce_rew_best (track, best_streak)"
+                + ");";
+    }
+
+    public static Map<String, RewardProgressRow> loadRewardProgressForUuidSync(UUID uuid) {
+        Map<String, RewardProgressRow> out = new LinkedHashMap<>();
+        if (uuid == null || !DatabaseManager.isAvailable()) {
+            return out;
+        }
+        String sql = "SELECT uuid, track, current_day, current_streak, best_streak, total_claims, last_claim_at, next_claim_at FROM "
+                + REWARD_PROGRESS_TABLE + " WHERE uuid = ?";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, uuid.toString());
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    RewardProgressRow row = readRewardProgress(rs);
+                    out.put(row.track().toLowerCase(Locale.ROOT), row);
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed loading reward progress for {}: {}", uuid, ex.getMessage());
+        }
+        return out;
+    }
+
+    public static boolean saveRewardProgressSync(RewardProgressRow row) {
+        if (row == null || row.uuid() == null || row.track() == null || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String sql = DatabaseManager.isSQLite()
+                ? "INSERT INTO " + REWARD_PROGRESS_TABLE
+                + " (uuid, track, current_day, current_streak, best_streak, total_claims, last_claim_at, next_claim_at)"
+                + " VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(uuid, track) DO UPDATE SET"
+                + " current_day=excluded.current_day, current_streak=excluded.current_streak,"
+                + " best_streak=excluded.best_streak, total_claims=excluded.total_claims,"
+                + " last_claim_at=excluded.last_claim_at, next_claim_at=excluded.next_claim_at"
+                : "INSERT INTO " + REWARD_PROGRESS_TABLE
+                + " (uuid, track, current_day, current_streak, best_streak, total_claims, last_claim_at, next_claim_at)"
+                + " VALUES (?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE"
+                + " current_day=VALUES(current_day), current_streak=VALUES(current_streak),"
+                + " best_streak=VALUES(best_streak), total_claims=VALUES(total_claims),"
+                + " last_claim_at=VALUES(last_claim_at), next_claim_at=VALUES(next_claim_at)";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, row.uuid().toString());
+            stmt.setString(2, truncate(row.track().toLowerCase(Locale.ROOT), 16));
+            stmt.setInt(3, Math.max(0, row.currentDay()));
+            stmt.setInt(4, Math.max(0, row.currentStreak()));
+            stmt.setInt(5, Math.max(0, row.bestStreak()));
+            stmt.setInt(6, Math.max(0, row.totalClaims()));
+            stmt.setLong(7, Math.max(0L, row.lastClaimAt()));
+            stmt.setLong(8, Math.max(0L, row.nextClaimAt()));
+            stmt.executeUpdate();
+            return true;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed saving reward progress ({} / {}): {}",
+                    row.uuid(), row.track(), ex.getMessage());
+            return false;
+        }
+    }
+
+    public static boolean claimRewardAtomicSync(
+            UUID uuid,
+            String track,
+            int nextDay,
+            int nextStreak,
+            int nextBestStreak,
+            int nextTotalClaims,
+            long nowMs,
+            long nextClaimAt,
+            String statDate
+    ) {
+        if (uuid == null || track == null || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String normTrack = truncate(track.toLowerCase(Locale.ROOT), 16);
+        try (Connection conn = DatabaseManager.getConnection()) {
+            boolean previousAutoCommit = conn.getAutoCommit();
+            conn.setAutoCommit(false);
+            try {
+                boolean updated = false;
+                String updateSql = "UPDATE " + REWARD_PROGRESS_TABLE
+                        + " SET current_day = ?, current_streak = ?, best_streak = ?, total_claims = ?,"
+                        + " last_claim_at = ?, next_claim_at = ?"
+                        + " WHERE uuid = ? AND track = ? AND next_claim_at <= ?";
+                try (PreparedStatement upd = conn.prepareStatement(updateSql)) {
+                    upd.setInt(1, Math.max(1, nextDay));
+                    upd.setInt(2, Math.max(1, nextStreak));
+                    upd.setInt(3, Math.max(nextStreak, nextBestStreak));
+                    upd.setInt(4, Math.max(1, nextTotalClaims));
+                    upd.setLong(5, nowMs);
+                    upd.setLong(6, nextClaimAt);
+                    upd.setString(7, uuid.toString());
+                    upd.setString(8, normTrack);
+                    upd.setLong(9, nowMs);
+                    updated = upd.executeUpdate() > 0;
+                }
+                if (!updated) {
+                    String existsSql = "SELECT next_claim_at FROM " + REWARD_PROGRESS_TABLE
+                            + " WHERE uuid = ? AND track = ?";
+                    boolean exists = false;
+                    try (PreparedStatement chk = conn.prepareStatement(existsSql)) {
+                        chk.setString(1, uuid.toString());
+                        chk.setString(2, normTrack);
+                        try (ResultSet rs = chk.executeQuery()) {
+                            exists = rs.next();
+                        }
+                    }
+                    if (exists) {
+                        conn.rollback();
+                        return false;
+                    }
+                    String insertSql = "INSERT INTO " + REWARD_PROGRESS_TABLE
+                            + " (uuid, track, current_day, current_streak, best_streak, total_claims, last_claim_at, next_claim_at)"
+                            + " VALUES (?,?,?,?,?,?,?,?)";
+                    try (PreparedStatement ins = conn.prepareStatement(insertSql)) {
+                        ins.setString(1, uuid.toString());
+                        ins.setString(2, normTrack);
+                        ins.setInt(3, Math.max(1, nextDay));
+                        ins.setInt(4, Math.max(1, nextStreak));
+                        ins.setInt(5, Math.max(nextStreak, nextBestStreak));
+                        ins.setInt(6, Math.max(1, nextTotalClaims));
+                        ins.setLong(7, nowMs);
+                        ins.setLong(8, nextClaimAt);
+                        ins.executeUpdate();
+                    }
+                }
+                if (statDate != null && !statDate.isBlank()) {
+                    String statsSql = DatabaseManager.isSQLite()
+                            ? "INSERT INTO " + REWARD_STATS_TABLE + " (stat_date, track, claim_count) VALUES (?,?,1)"
+                            + " ON CONFLICT(stat_date, track) DO UPDATE SET claim_count = claim_count + 1"
+                            : "INSERT INTO " + REWARD_STATS_TABLE + " (stat_date, track, claim_count) VALUES (?,?,1)"
+                            + " ON DUPLICATE KEY UPDATE claim_count = claim_count + 1";
+                    try (PreparedStatement st = conn.prepareStatement(statsSql)) {
+                        st.setString(1, truncate(statDate, 16));
+                        st.setString(2, normTrack);
+                        st.executeUpdate();
+                    }
+                }
+                conn.commit();
+                return true;
+            } catch (SQLException ex) {
+                try {
+                    conn.rollback();
+                } catch (SQLException rbEx) {
+                    LOGGER.error("[RareCandyEssentials] Rollback failed on atomic reward claim: {}", rbEx.getMessage());
+                }
+                LOGGER.warn("[RareCandyEssentials] Atomic reward claim denied/failed ({} / {}): {}",
+                        uuid, normTrack, ex.getMessage());
+                return false;
+            } finally {
+                conn.setAutoCommit(previousAutoCommit);
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] DB error during atomic reward claim ({} / {}): {}",
+                    uuid, normTrack, ex.getMessage());
+            return false;
+        }
+    }
+
+    public static List<RewardProgressRow> loadRewardTopSync(String track, int limit) {
+        List<RewardProgressRow> out = new ArrayList<>();
+        if (track == null || !DatabaseManager.isAvailable()) {
+            return out;
+        }
+        int safeLimit = Math.max(1, Math.min(50, limit));
+        String sql = "SELECT uuid, track, current_day, current_streak, best_streak, total_claims, last_claim_at, next_claim_at FROM "
+                + REWARD_PROGRESS_TABLE + " WHERE track = ? ORDER BY current_streak DESC, best_streak DESC, total_claims DESC LIMIT ?";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, track.toLowerCase(Locale.ROOT));
+            stmt.setInt(2, safeLimit);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    out.add(readRewardProgress(rs));
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed loading reward leaderboard for {}: {}", track, ex.getMessage());
+        }
+        return out;
+    }
+
+    public static RewardStatsSummary loadRewardStatsSummarySync(String todayDate, String weekStartDate) {
+        if (!DatabaseManager.isAvailable()) {
+            return new RewardStatsSummary(0L, 0L, 0L, 0, 0.0, "none");
+        }
+        long today = 0L;
+        long week = 0L;
+        long allTime = 0L;
+        String topTrack = "none";
+        try (Connection conn = DatabaseManager.getConnection()) {
+            try (PreparedStatement stmt = conn.prepareStatement(
+                    "SELECT COALESCE(SUM(claim_count), 0) FROM " + REWARD_STATS_TABLE + " WHERE stat_date = ?")) {
+                stmt.setString(1, todayDate);
+                try (ResultSet rs = stmt.executeQuery()) {
+                    if (rs.next()) {
+                        today = rs.getLong(1);
+                    }
+                }
+            }
+            try (PreparedStatement stmt = conn.prepareStatement(
+                    "SELECT COALESCE(SUM(claim_count), 0) FROM " + REWARD_STATS_TABLE + " WHERE stat_date >= ?")) {
+                stmt.setString(1, weekStartDate);
+                try (ResultSet rs = stmt.executeQuery()) {
+                    if (rs.next()) {
+                        week = rs.getLong(1);
+                    }
+                }
+            }
+            try (PreparedStatement stmt = conn.prepareStatement(
+                    "SELECT track, SUM(claim_count) AS total FROM " + REWARD_STATS_TABLE + " GROUP BY track ORDER BY total DESC")) {
+                try (ResultSet rs = stmt.executeQuery()) {
+                    boolean first = true;
+                    while (rs.next()) {
+                        long tTotal = rs.getLong("total");
+                        allTime += tTotal;
+                        if (first) {
+                            topTrack = rs.getString("track");
+                            first = false;
+                        }
+                    }
+                }
+            }
+            int activeStreaks = 0;
+            double avgStreak = 0.0;
+            try (PreparedStatement stmt = conn.prepareStatement(
+                    "SELECT COUNT(*), COALESCE(AVG(current_streak), 0) FROM " + REWARD_PROGRESS_TABLE
+                            + " WHERE track = 'daily' AND current_streak > 0");
+                 ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) {
+                    activeStreaks = rs.getInt(1);
+                    avgStreak = rs.getDouble(2);
+                }
+            }
+            return new RewardStatsSummary(today, week, allTime, activeStreaks, avgStreak, topTrack);
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed loading reward stats summary: {}", ex.getMessage());
+            return new RewardStatsSummary(today, week, allTime, 0, 0.0, topTrack);
+        }
+    }
+
+    public static List<RewardChestRow> loadAllRewardChestsSync() {
+        List<RewardChestRow> out = new ArrayList<>();
+        if (!DatabaseManager.isAvailable()) {
+            return out;
+        }
+        String sql = "SELECT world, x, y, z, track_or_hub FROM " + REWARD_CHESTS_TABLE;
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+            while (rs.next()) {
+                out.add(new RewardChestRow(
+                        rs.getString("world"),
+                        rs.getInt("x"),
+                        rs.getInt("y"),
+                        rs.getInt("z"),
+                        rs.getString("track_or_hub")
+                ));
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed loading reward chests: {}", ex.getMessage());
+        }
+        return out;
+    }
+
+    public static boolean saveRewardChestSync(RewardChestRow row) {
+        if (row == null || row.world() == null || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String sql = DatabaseManager.isSQLite()
+                ? "INSERT INTO " + REWARD_CHESTS_TABLE + " (world, x, y, z, track_or_hub) VALUES (?,?,?,?,?)"
+                + " ON CONFLICT(world, x, y, z) DO UPDATE SET track_or_hub=excluded.track_or_hub"
+                : "INSERT INTO " + REWARD_CHESTS_TABLE + " (world, x, y, z, track_or_hub) VALUES (?,?,?,?,?)"
+                + " ON DUPLICATE KEY UPDATE track_or_hub=VALUES(track_or_hub)";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, truncate(row.world(), 128));
+            stmt.setInt(2, row.x());
+            stmt.setInt(3, row.y());
+            stmt.setInt(4, row.z());
+            stmt.setString(5, truncate(row.trackOrHub().toLowerCase(Locale.ROOT), 16));
+            stmt.executeUpdate();
+            return true;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed saving reward chest at {} ({},{},{}): {}",
+                    row.world(), row.x(), row.y(), row.z(), ex.getMessage());
+            return false;
+        }
+    }
+
+    public static boolean deleteRewardChestSync(String world, int x, int y, int z) {
+        if (world == null || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String sql = "DELETE FROM " + REWARD_CHESTS_TABLE + " WHERE world = ? AND x = ? AND y = ? AND z = ?";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, truncate(world, 128));
+            stmt.setInt(2, x);
+            stmt.setInt(3, y);
+            stmt.setInt(4, z);
+            return stmt.executeUpdate() > 0;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed deleting reward chest at {} ({},{},{}): {}",
+                    world, x, y, z, ex.getMessage());
+            return false;
+        }
+    }
+
+    public static int eraseRewardDataSync(UUID uuidOrNull) {
+        if (!DatabaseManager.isAvailable()) {
+            return 0;
+        }
+        try (Connection conn = DatabaseManager.getConnection()) {
+            if (uuidOrNull == null) {
+                int count;
+                try (PreparedStatement s1 = conn.prepareStatement("DELETE FROM " + REWARD_PROGRESS_TABLE)) {
+                    count = s1.executeUpdate();
+                }
+                try (PreparedStatement s2 = conn.prepareStatement("DELETE FROM " + REWARD_STATS_TABLE)) {
+                    s2.executeUpdate();
+                }
+                return count;
+            }
+            try (PreparedStatement stmt = conn.prepareStatement("DELETE FROM " + REWARD_PROGRESS_TABLE + " WHERE uuid = ?")) {
+                stmt.setString(1, uuidOrNull.toString());
+                return stmt.executeUpdate();
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed erasing reward data: {}", ex.getMessage());
+            return 0;
+        }
+    }
+
+    private static RewardProgressRow readRewardProgress(ResultSet rs) throws SQLException {
+        return new RewardProgressRow(
+                UUID.fromString(rs.getString("uuid")),
+                rs.getString("track"),
+                rs.getInt("current_day"),
+                rs.getInt("current_streak"),
+                rs.getInt("best_streak"),
+                rs.getInt("total_claims"),
+                rs.getLong("last_claim_at"),
+                rs.getLong("next_claim_at")
+        );
+    }
+
+    private static String buildCrateHistoryDdl() {
+        if (DatabaseManager.isSQLite()) {
+            return "CREATE TABLE IF NOT EXISTS " + CRATE_HISTORY_TABLE + " ("
+                    + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                    + "uuid VARCHAR(36) NOT NULL, "
+                    + "player_name VARCHAR(32) NOT NULL, "
+                    + "crate_id VARCHAR(48) NOT NULL, "
+                    + "reward_id VARCHAR(64) NOT NULL, "
+                    + "rarity VARCHAR(16) NOT NULL, "
+                    + "created_at_ms BIGINT NOT NULL"
+                    + "); "
+                    + "CREATE INDEX IF NOT EXISTS idx_rce_crate_hist_uuid ON " + CRATE_HISTORY_TABLE + " (uuid); "
+                    + "CREATE INDEX IF NOT EXISTS idx_rce_crate_hist_crate ON " + CRATE_HISTORY_TABLE + " (crate_id);";
+        }
+        return "CREATE TABLE IF NOT EXISTS " + CRATE_HISTORY_TABLE + " ("
+                + "id BIGINT PRIMARY KEY AUTO_INCREMENT, "
+                + "uuid VARCHAR(36) NOT NULL, "
+                + "player_name VARCHAR(32) NOT NULL, "
+                + "crate_id VARCHAR(48) NOT NULL, "
+                + "reward_id VARCHAR(64) NOT NULL, "
+                + "rarity VARCHAR(16) NOT NULL, "
+                + "created_at_ms BIGINT NOT NULL, "
+                + "INDEX idx_rce_crate_hist_uuid (uuid), "
+                + "INDEX idx_rce_crate_hist_crate (crate_id)"
+                + ");";
+    }
+
+    private static String buildCratePendingDdl() {
+        if (DatabaseManager.isSQLite()) {
+            return "CREATE TABLE IF NOT EXISTS " + CRATE_PENDING_TABLE + " ("
+                    + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                    + "uuid VARCHAR(36) NOT NULL, "
+                    + "crate_id VARCHAR(48) NOT NULL, "
+                    + "reward_id VARCHAR(64) NOT NULL, "
+                    + "reward_json TEXT, "
+                    + "created_at_ms BIGINT NOT NULL"
+                    + "); "
+                    + "CREATE INDEX IF NOT EXISTS idx_rce_crate_pend_uuid ON " + CRATE_PENDING_TABLE + " (uuid);";
+        }
+        return "CREATE TABLE IF NOT EXISTS " + CRATE_PENDING_TABLE + " ("
+                + "id BIGINT PRIMARY KEY AUTO_INCREMENT, "
+                + "uuid VARCHAR(36) NOT NULL, "
+                + "crate_id VARCHAR(48) NOT NULL, "
+                + "reward_id VARCHAR(64) NOT NULL, "
+                + "reward_json TEXT, "
+                + "created_at_ms BIGINT NOT NULL, "
+                + "INDEX idx_rce_crate_pend_uuid (uuid)"
+                + ");";
+    }
+
+    public static Map<String, CrateKeyRow> loadCrateKeysForUuidSync(UUID uuid) {
+        Map<String, CrateKeyRow> out = new LinkedHashMap<>();
+        if (uuid == null || !DatabaseManager.isAvailable()) {
+            return out;
+        }
+        String sql = "SELECT uuid, crate_id, amount, total_opened, pity_counter FROM " + CRATE_KEYS_TABLE + " WHERE uuid = ?";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, uuid.toString());
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    CrateKeyRow row = new CrateKeyRow(
+                            uuid, rs.getString("crate_id"), rs.getInt("amount"),
+                            rs.getInt("total_opened"), rs.getInt("pity_counter")
+                    );
+                    out.put(row.crateId().toLowerCase(Locale.ROOT), row);
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed loading crate keys for {}: {}", uuid, ex.getMessage());
+        }
+        return out;
+    }
+
+    public static boolean modifyVirtualKeysSync(UUID uuid, String crateId, int delta, boolean setExact) {
+        if (uuid == null || crateId == null || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String norm = truncate(crateId.toLowerCase(Locale.ROOT), 48);
+        try (Connection conn = DatabaseManager.getConnection()) {
+            boolean exists;
+            int current = 0;
+            try (PreparedStatement sel = conn.prepareStatement(
+                    "SELECT amount FROM " + CRATE_KEYS_TABLE + " WHERE uuid = ? AND crate_id = ?")) {
+                sel.setString(1, uuid.toString());
+                sel.setString(2, norm);
+                try (ResultSet rs = sel.executeQuery()) {
+                    exists = rs.next();
+                    if (exists) {
+                        current = rs.getInt(1);
+                    }
+                }
+            }
+            int next = Math.max(0, setExact ? delta : current + delta);
+            if (!exists) {
+                try (PreparedStatement ins = conn.prepareStatement(
+                        "INSERT INTO " + CRATE_KEYS_TABLE + " (uuid, crate_id, amount, total_opened, pity_counter) VALUES (?,?,?,0,0)")) {
+                    ins.setString(1, uuid.toString());
+                    ins.setString(2, norm);
+                    ins.setInt(3, next);
+                    ins.executeUpdate();
+                    return true;
+                }
+            }
+            try (PreparedStatement upd = conn.prepareStatement(
+                    "UPDATE " + CRATE_KEYS_TABLE + " SET amount = ? WHERE uuid = ? AND crate_id = ?")) {
+                upd.setInt(1, next);
+                upd.setString(2, uuid.toString());
+                upd.setString(3, norm);
+                upd.executeUpdate();
+                return true;
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed modifying virtual keys ({} / {}): {}", uuid, norm, ex.getMessage());
+            return false;
+        }
+    }
+
+    public static boolean consumeVirtualKeyAtomicSync(UUID uuid, String crateId, int count) {
+        if (uuid == null || crateId == null || count <= 0 || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String norm = truncate(crateId.toLowerCase(Locale.ROOT), 48);
+        String sql = "UPDATE " + CRATE_KEYS_TABLE
+                + " SET amount = amount - ? WHERE uuid = ? AND crate_id = ? AND amount >= ?";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, count);
+            stmt.setString(2, uuid.toString());
+            stmt.setString(3, norm);
+            stmt.setInt(4, count);
+            return stmt.executeUpdate() > 0;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Atomic virtual key deduction failed ({} / {}): {}", uuid, norm, ex.getMessage());
+            return false;
+        }
+    }
+
+    public static boolean recordCrateOpenStatsSync(UUID uuid, String crateId, boolean resetPity, int opensAdded) {
+        if (uuid == null || crateId == null || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String norm = truncate(crateId.toLowerCase(Locale.ROOT), 48);
+        try (Connection conn = DatabaseManager.getConnection()) {
+            boolean exists;
+            int opened = 0;
+            int pity = 0;
+            try (PreparedStatement sel = conn.prepareStatement(
+                    "SELECT total_opened, pity_counter FROM " + CRATE_KEYS_TABLE + " WHERE uuid = ? AND crate_id = ?")) {
+                sel.setString(1, uuid.toString());
+                sel.setString(2, norm);
+                try (ResultSet rs = sel.executeQuery()) {
+                    exists = rs.next();
+                    if (exists) {
+                        opened = rs.getInt(1);
+                        pity = rs.getInt(2);
+                    }
+                }
+            }
+            int nextOpened = opened + Math.max(1, opensAdded);
+            int nextPity = resetPity ? 0 : pity + Math.max(1, opensAdded);
+            if (!exists) {
+                try (PreparedStatement ins = conn.prepareStatement(
+                        "INSERT INTO " + CRATE_KEYS_TABLE + " (uuid, crate_id, amount, total_opened, pity_counter) VALUES (?,?,0,?,?)")) {
+                    ins.setString(1, uuid.toString());
+                    ins.setString(2, norm);
+                    ins.setInt(3, nextOpened);
+                    ins.setInt(4, nextPity);
+                    ins.executeUpdate();
+                    return true;
+                }
+            }
+            try (PreparedStatement upd = conn.prepareStatement(
+                    "UPDATE " + CRATE_KEYS_TABLE + " SET total_opened = ?, pity_counter = ? WHERE uuid = ? AND crate_id = ?")) {
+                upd.setInt(1, nextOpened);
+                upd.setInt(2, nextPity);
+                upd.setString(3, uuid.toString());
+                upd.setString(4, norm);
+                upd.executeUpdate();
+                return true;
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed updating crate open stats ({} / {}): {}", uuid, norm, ex.getMessage());
+            return false;
+        }
+    }
+
+    public static Map<String, Integer> loadCrateWinCountsSync(UUID uuid, String crateId) {
+        Map<String, Integer> out = new LinkedHashMap<>();
+        if (uuid == null || crateId == null || !DatabaseManager.isAvailable()) {
+            return out;
+        }
+        String sql = "SELECT reward_id, win_count FROM " + CRATE_WIN_COUNTS_TABLE + " WHERE uuid = ? AND crate_id = ?";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, uuid.toString());
+            stmt.setString(2, truncate(crateId.toLowerCase(Locale.ROOT), 48));
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    out.put(rs.getString("reward_id"), rs.getInt("win_count"));
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed loading crate win counts ({} / {}): {}", uuid, crateId, ex.getMessage());
+        }
+        return out;
+    }
+
+    public static void incrementCrateWinCountSync(UUID uuid, String crateId, String rewardId) {
+        if (uuid == null || crateId == null || rewardId == null || !DatabaseManager.isAvailable()) {
+            return;
+        }
+        String sql = DatabaseManager.isSQLite()
+                ? "INSERT INTO " + CRATE_WIN_COUNTS_TABLE + " (uuid, crate_id, reward_id, win_count) VALUES (?,?,?,1)"
+                + " ON CONFLICT(uuid, crate_id, reward_id) DO UPDATE SET win_count = win_count + 1"
+                : "INSERT INTO " + CRATE_WIN_COUNTS_TABLE + " (uuid, crate_id, reward_id, win_count) VALUES (?,?,?,1)"
+                + " ON DUPLICATE KEY UPDATE win_count = win_count + 1";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, uuid.toString());
+            stmt.setString(2, truncate(crateId.toLowerCase(Locale.ROOT), 48));
+            stmt.setString(3, truncate(rewardId.toLowerCase(Locale.ROOT), 64));
+            stmt.executeUpdate();
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed incrementing crate win count: {}", ex.getMessage());
+        }
+    }
+
+    public static List<CrateLocationRow> loadAllCrateLocationsSync() {
+        List<CrateLocationRow> out = new ArrayList<>();
+        if (!DatabaseManager.isAvailable()) {
+            return out;
+        }
+        String sql = "SELECT world, x, y, z, crate_id FROM " + CRATE_LOCATIONS_TABLE;
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+            while (rs.next()) {
+                out.add(new CrateLocationRow(
+                        rs.getString("world"), rs.getInt("x"), rs.getInt("y"), rs.getInt("z"), rs.getString("crate_id")
+                ));
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed loading crate locations: {}", ex.getMessage());
+        }
+        return out;
+    }
+
+    public static boolean saveCrateLocationSync(CrateLocationRow row) {
+        if (row == null || row.world() == null || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String sql = DatabaseManager.isSQLite()
+                ? "INSERT INTO " + CRATE_LOCATIONS_TABLE + " (world, x, y, z, crate_id) VALUES (?,?,?,?,?)"
+                + " ON CONFLICT(world, x, y, z) DO UPDATE SET crate_id=excluded.crate_id"
+                : "INSERT INTO " + CRATE_LOCATIONS_TABLE + " (world, x, y, z, crate_id) VALUES (?,?,?,?,?)"
+                + " ON DUPLICATE KEY UPDATE crate_id=VALUES(crate_id)";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, truncate(row.world(), 128));
+            stmt.setInt(2, row.x());
+            stmt.setInt(3, row.y());
+            stmt.setInt(4, row.z());
+            stmt.setString(5, truncate(row.crateId().toLowerCase(Locale.ROOT), 48));
+            stmt.executeUpdate();
+            return true;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed saving crate location: {}", ex.getMessage());
+            return false;
+        }
+    }
+
+    public static boolean deleteCrateLocationSync(String world, int x, int y, int z) {
+        if (world == null || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(
+                     "DELETE FROM " + CRATE_LOCATIONS_TABLE + " WHERE world = ? AND x = ? AND y = ? AND z = ?")) {
+            stmt.setString(1, truncate(world, 128));
+            stmt.setInt(2, x);
+            stmt.setInt(3, y);
+            stmt.setInt(4, z);
+            return stmt.executeUpdate() > 0;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed deleting crate location: {}", ex.getMessage());
+            return false;
+        }
+    }
+
+    public static void insertCrateHistorySync(UUID uuid, String playerName, String crateId, String rewardId, String rarity, long nowMs) {
+        if (uuid == null || !DatabaseManager.isAvailable()) {
+            return;
+        }
+        String sql = "INSERT INTO " + CRATE_HISTORY_TABLE + " (uuid, player_name, crate_id, reward_id, rarity, created_at_ms) VALUES (?,?,?,?,?,?)";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, uuid.toString());
+            stmt.setString(2, truncate(playerName != null ? playerName : "unknown", 32));
+            stmt.setString(3, truncate(crateId != null ? crateId : "", 48));
+            stmt.setString(4, truncate(rewardId != null ? rewardId : "", 64));
+            stmt.setString(5, truncate(rarity != null ? rarity : "COMMON", 16));
+            stmt.setLong(6, nowMs);
+            stmt.executeUpdate();
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed inserting crate history: {}", ex.getMessage());
+        }
+    }
+
+    public static List<CrateHistoryRow> loadCrateHistorySync(UUID uuidOrNull, int limit) {
+        List<CrateHistoryRow> out = new ArrayList<>();
+        if (!DatabaseManager.isAvailable()) {
+            return out;
+        }
+        int safeLimit = Math.max(1, Math.min(200, limit));
+        String sql = uuidOrNull != null
+                ? "SELECT id, uuid, player_name, crate_id, reward_id, rarity, created_at_ms FROM " + CRATE_HISTORY_TABLE
+                + " WHERE uuid = ? ORDER BY created_at_ms DESC LIMIT ?"
+                : "SELECT id, uuid, player_name, crate_id, reward_id, rarity, created_at_ms FROM " + CRATE_HISTORY_TABLE
+                + " ORDER BY created_at_ms DESC LIMIT ?";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            if (uuidOrNull != null) {
+                stmt.setString(1, uuidOrNull.toString());
+                stmt.setInt(2, safeLimit);
+            } else {
+                stmt.setInt(1, safeLimit);
+            }
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    out.add(new CrateHistoryRow(
+                            rs.getLong("id"), UUID.fromString(rs.getString("uuid")), rs.getString("player_name"),
+                            rs.getString("crate_id"), rs.getString("reward_id"), rs.getString("rarity"),
+                            rs.getLong("created_at_ms")
+                    ));
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed loading crate history: {}", ex.getMessage());
+        }
+        return out;
+    }
+
+    public static long insertCratePendingClaimSync(UUID uuid, String crateId, String rewardId, boolean usedFallback, long nowMs) {
+        if (uuid == null || !DatabaseManager.isAvailable()) {
+            return -1L;
+        }
+        String sql = "INSERT INTO " + CRATE_PENDING_TABLE + " (uuid, crate_id, reward_id, reward_json, created_at_ms) VALUES (?,?,?,?,?)";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql, PreparedStatement.RETURN_GENERATED_KEYS)) {
+            stmt.setString(1, uuid.toString());
+            stmt.setString(2, truncate(crateId, 48));
+            stmt.setString(3, truncate(rewardId, 64));
+            stmt.setString(4, usedFallback ? "fallback=true" : "fallback=false");
+            stmt.setLong(5, nowMs);
+            stmt.executeUpdate();
+            try (ResultSet keys = stmt.getGeneratedKeys()) {
+                return keys.next() ? keys.getLong(1) : 1L;
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed inserting pending crate claim: {}", ex.getMessage());
+            return -1L;
+        }
+    }
+
+    public static List<CratePendingRow> popAllCratePendingClaimsSync(UUID uuid) {
+        List<CratePendingRow> out = new ArrayList<>();
+        if (uuid == null || !DatabaseManager.isAvailable()) {
+            return out;
+        }
+        String sel = "SELECT id, uuid, crate_id, reward_id, reward_json, created_at_ms FROM "
+                + CRATE_PENDING_TABLE + " WHERE uuid = ? ORDER BY created_at_ms ASC";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sel)) {
+            stmt.setString(1, uuid.toString());
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    String meta = rs.getString("reward_json");
+                    out.add(new CratePendingRow(
+                            rs.getLong("id"), uuid, rs.getString("crate_id"), rs.getString("reward_id"),
+                            "fallback=true".equals(meta), rs.getLong("created_at_ms")
+                    ));
+                }
+            }
+            if (!out.isEmpty()) {
+                try (PreparedStatement del = conn.prepareStatement("DELETE FROM " + CRATE_PENDING_TABLE + " WHERE uuid = ?")) {
+                    del.setString(1, uuid.toString());
+                    del.executeUpdate();
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed popping pending crate claims for {}: {}", uuid, ex.getMessage());
+        }
+        return out;
+    }
+
+    public static void applySqlitePragmas() {
+        if (!DatabaseManager.isAvailable() || !DatabaseManager.isSQLite()) {
+            return;
+        }
+        try (Connection conn = DatabaseManager.getConnection();
+             java.sql.Statement stmt = conn.createStatement()) {
+            stmt.execute("PRAGMA journal_mode=WAL;");
+            stmt.execute("PRAGMA synchronous=NORMAL;");
+            stmt.execute("PRAGMA busy_timeout=5000;");
+            SqlitePragmaSnapshot snap = readSqlitePragmaSnapshot(conn);
+            LOGGER.info("[RareCandyEssentials] SQLite hardened (journal_mode={}, synchronous={}, busy_timeout={}ms, maxPoolSize={}).",
+                    snap.journalMode(), snap.synchronous(), snap.busyTimeoutMs(), snap.maxPoolSize());
+        } catch (SQLException ex) {
+            LOGGER.warn("[RareCandyEssentials] Failed applying SQLite WAL pragmas: {}", ex.getMessage());
+        }
+    }
+
+    public static SqlitePragmaSnapshot getSqlitePragmaSnapshot() {
+        if (!DatabaseManager.isAvailable() || !DatabaseManager.isSQLite()) {
+            return new SqlitePragmaSnapshot("none", -1, -1, 0);
+        }
+        try (Connection conn = DatabaseManager.getConnection()) {
+            return readSqlitePragmaSnapshot(conn);
+        } catch (SQLException ex) {
+            LOGGER.warn("[RareCandyEssentials] Failed reading SQLite pragma snapshot: {}", ex.getMessage());
+            return new SqlitePragmaSnapshot("error", -1, -1, 0);
+        }
+    }
+
+    private static SqlitePragmaSnapshot readSqlitePragmaSnapshot(Connection conn) throws SQLException {
+        String mode = "unknown";
+        int sync = -1;
+        int timeout = -1;
+        try (java.sql.Statement s = conn.createStatement()) {
+            try (ResultSet rs = s.executeQuery("PRAGMA journal_mode;")) {
+                if (rs.next()) {
+                    mode = String.valueOf(rs.getString(1));
+                }
+            }
+            try (ResultSet rs = s.executeQuery("PRAGMA synchronous;")) {
+                if (rs.next()) {
+                    sync = rs.getInt(1);
+                }
+            }
+            try (ResultSet rs = s.executeQuery("PRAGMA busy_timeout;")) {
+                if (rs.next()) {
+                    timeout = rs.getInt(1);
+                }
+            }
+        }
+        int poolMax = resolvePoolMaxSizeViaReflection();
+        return new SqlitePragmaSnapshot(mode, sync, timeout, poolMax);
+    }
+
+    private static int resolvePoolMaxSizeViaReflection() {
+        try {
+            java.lang.reflect.Field field = DatabaseManager.class.getDeclaredField("dataSource");
+            field.setAccessible(true);
+            Object ds = field.get(null);
+            if (ds == null) {
+                return 0;
+            }
+            Object val = ds.getClass().getMethod("getMaximumPoolSize").invoke(ds);
+            return val instanceof Number n ? n.intValue() : 0;
+        } catch (Exception ex) {
+            LOGGER.debug("[RareCandyEssentials] Could not inspect pool maximumPoolSize: {}", ex.getMessage());
+            return 0;
+        }
+    }
+
+    public static boolean upsertIpAllowlistSync(AllowlistRow row) {
+        if (row == null || row.uuid() == null || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String sql = DatabaseManager.isSQLite()
+                ? "INSERT INTO " + IP_ALLOWLIST_TABLE + " (uuid, username, added_by, created_at_ms) VALUES (?,?,?,?)"
+                + " ON CONFLICT(uuid) DO UPDATE SET username=excluded.username, added_by=excluded.added_by, created_at_ms=excluded.created_at_ms"
+                : "INSERT INTO " + IP_ALLOWLIST_TABLE + " (uuid, username, added_by, created_at_ms) VALUES (?,?,?,?)"
+                + " ON DUPLICATE KEY UPDATE username=VALUES(username), added_by=VALUES(added_by), created_at_ms=VALUES(created_at_ms)";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, row.uuid().toString());
+            stmt.setString(2, truncate(row.username(), 32));
+            stmt.setString(3, truncate(row.addedBy(), 64));
+            stmt.setLong(4, row.createdAtMs());
+            stmt.executeUpdate();
+            return true;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed saving IP allowlist entry: {}", ex.getMessage());
+            return false;
+        }
+    }
+
+    public static boolean deleteIpAllowlistSync(UUID uuid) {
+        if (uuid == null || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement("DELETE FROM " + IP_ALLOWLIST_TABLE + " WHERE uuid = ?")) {
+            stmt.setString(1, uuid.toString());
+            return stmt.executeUpdate() > 0;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed deleting IP allowlist entry: {}", ex.getMessage());
+            return false;
+        }
+    }
+
+    public static List<AllowlistRow> loadAllIpAllowlistSync() {
+        List<AllowlistRow> out = new ArrayList<>();
+        if (!DatabaseManager.isAvailable()) {
+            return out;
+        }
+        String sql = "SELECT uuid, username, added_by, created_at_ms FROM " + IP_ALLOWLIST_TABLE + " ORDER BY username ASC";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+            while (rs.next()) {
+                out.add(new AllowlistRow(
+                        UUID.fromString(rs.getString("uuid")),
+                        rs.getString("username"),
+                        rs.getString("added_by"),
+                        rs.getLong("created_at_ms")
+                ));
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed loading IP allowlist: {}", ex.getMessage());
+        }
+        return out;
+    }
+
+    public static int deleteIpHistoryByUuidSync(UUID uuid) {
+        if (uuid == null || !DatabaseManager.isAvailable()) {
+            return 0;
+        }
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement("DELETE FROM " + IP_HISTORY_TABLE + " WHERE uuid = ?")) {
+            stmt.setString(1, uuid.toString());
+            return stmt.executeUpdate();
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed clearing IP history for {}: {}", uuid, ex.getMessage());
+            return 0;
+        }
+    }
+
+    public static List<NameHistoryEntry> findNameHistorySync(UUID uuidOrNull, String usernameOrNull) {
+        List<NameHistoryEntry> out = new ArrayList<>();
+        if (!DatabaseManager.isAvailable()) {
+            return out;
+        }
+        String sql = uuidOrNull != null
+                ? "SELECT uuid, username, MIN(first_seen_ms) AS first_ms, MAX(last_seen_ms) AS last_ms FROM "
+                + IP_HISTORY_TABLE + " WHERE uuid = ? GROUP BY uuid, username ORDER BY last_ms DESC"
+                : "SELECT uuid, username, MIN(first_seen_ms) AS first_ms, MAX(last_seen_ms) AS last_ms FROM "
+                + IP_HISTORY_TABLE + " WHERE LOWER(username) = LOWER(?) GROUP BY uuid, username ORDER BY last_ms DESC";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            if (uuidOrNull != null) {
+                stmt.setString(1, uuidOrNull.toString());
+            } else {
+                stmt.setString(1, usernameOrNull != null ? usernameOrNull.trim() : "");
+            }
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    out.add(new NameHistoryEntry(
+                            UUID.fromString(rs.getString("uuid")),
+                            rs.getString("username"),
+                            rs.getLong("first_ms"),
+                            rs.getLong("last_ms")
+                    ));
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed loading name history: {}", ex.getMessage());
+        }
+        return out;
+    }
+
+    public static Optional<AllowlistRow> findLatestUuidByNameSync(String username) {
+        if (username == null || username.isBlank() || !DatabaseManager.isAvailable()) {
+            return Optional.empty();
+        }
+        String sql = "SELECT uuid, username, last_join_ms FROM " + USERS_TABLE
+                + " WHERE LOWER(username) = LOWER(?) ORDER BY last_join_ms DESC LIMIT 1";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, username.trim());
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) {
+                    return Optional.of(new AllowlistRow(
+                            UUID.fromString(rs.getString("uuid")),
+                            rs.getString("username"),
+                            "users",
+                            rs.getLong("last_join_ms")
+                    ));
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed looking up latest UUID for {}: {}", username, ex.getMessage());
+        }
+        return Optional.empty();
+    }
+
+    public static Set<String> loadKitUnlocksForUuidSync(UUID uuid) {
+        Set<String> out = new LinkedHashSet<>();
+        if (uuid == null || !DatabaseManager.isAvailable()) {
+            return out;
+        }
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(
+                     "SELECT kit_id FROM " + KIT_UNLOCKS_TABLE + " WHERE uuid = ?")) {
+            stmt.setString(1, uuid.toString());
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    out.add(rs.getString("kit_id").toLowerCase(Locale.ROOT));
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed loading kit unlocks for {}: {}", uuid, ex.getMessage());
+        }
+        return out;
+    }
+
+    public static boolean recordKitUnlockSync(UUID uuid, String kitId, long nowMs) {
+        if (uuid == null || kitId == null || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String sql = DatabaseManager.isSQLite()
+                ? "INSERT OR IGNORE INTO " + KIT_UNLOCKS_TABLE + " (uuid, kit_id, unlocked_at_ms) VALUES (?,?,?)"
+                : "INSERT IGNORE INTO " + KIT_UNLOCKS_TABLE + " (uuid, kit_id, unlocked_at_ms) VALUES (?,?,?)";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, uuid.toString());
+            stmt.setString(2, truncate(kitId.toLowerCase(Locale.ROOT), 48));
+            stmt.setLong(3, nowMs);
+            stmt.executeUpdate();
+            return true;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed recording kit unlock: {}", ex.getMessage());
+            return false;
+        }
+    }
+
+    public static int countRewardIpClaimsInWindowSync(String ip, String track, String windowKey, UUID excludeUuid) {
+        if (ip == null || ip.isBlank() || !DatabaseManager.isAvailable()) {
+            return 0;
+        }
+        String sql = "SELECT COUNT(DISTINCT uuid) FROM " + REWARD_IP_CLAIMS_TABLE
+                + " WHERE ip_address = ? AND track = ? AND window_key = ? AND uuid <> ?";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, truncate(ip.trim(), 64));
+            stmt.setString(2, truncate(track.toLowerCase(Locale.ROOT), 16));
+            stmt.setString(3, truncate(windowKey, 32));
+            stmt.setString(4, excludeUuid != null ? excludeUuid.toString() : "");
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed counting reward IP claims: {}", ex.getMessage());
+            return 0;
+        }
+    }
+
+    public static boolean recordRewardIpClaimSync(String ip, String track, UUID uuid, String windowKey, long nowMs) {
+        if (ip == null || ip.isBlank() || uuid == null || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String sql = DatabaseManager.isSQLite()
+                ? "INSERT OR IGNORE INTO " + REWARD_IP_CLAIMS_TABLE
+                + " (ip_address, track, uuid, window_key, claimed_at_ms) VALUES (?,?,?,?,?)"
+                : "INSERT IGNORE INTO " + REWARD_IP_CLAIMS_TABLE
+                + " (ip_address, track, uuid, window_key, claimed_at_ms) VALUES (?,?,?,?,?)";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, truncate(ip.trim(), 64));
+            stmt.setString(2, truncate(track.toLowerCase(Locale.ROOT), 16));
+            stmt.setString(3, uuid.toString());
+            stmt.setString(4, truncate(windowKey, 32));
+            stmt.setLong(5, nowMs);
+            stmt.executeUpdate();
+            return true;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed recording reward IP claim: {}", ex.getMessage());
+            return false;
+        }
+    }
+
+    public static boolean tryClaimCrateMilestoneSync(UUID uuid, String crateId, int threshold, long nowMs) {
+        if (uuid == null || crateId == null || threshold <= 0 || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String sql = DatabaseManager.isSQLite()
+                ? "INSERT OR IGNORE INTO " + CRATE_MILESTONES_TABLE + " (uuid, crate_id, threshold, claimed_at_ms) VALUES (?,?,?,?)"
+                : "INSERT IGNORE INTO " + CRATE_MILESTONES_TABLE + " (uuid, crate_id, threshold, claimed_at_ms) VALUES (?,?,?,?)";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, uuid.toString());
+            stmt.setString(2, truncate(crateId.toLowerCase(Locale.ROOT), 48));
+            stmt.setInt(3, threshold);
+            stmt.setLong(4, nowMs);
+            return stmt.executeUpdate() > 0;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed claiming crate milestone: {}", ex.getMessage());
+            return false;
+        }
+    }
+
+    public static Set<Integer> loadClaimedCrateMilestonesSync(UUID uuid, String crateId) {
+        Set<Integer> out = new LinkedHashSet<>();
+        if (uuid == null || crateId == null || !DatabaseManager.isAvailable()) {
+            return out;
+        }
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(
+                     "SELECT threshold FROM " + CRATE_MILESTONES_TABLE + " WHERE uuid = ? AND crate_id = ?")) {
+            stmt.setString(1, uuid.toString());
+            stmt.setString(2, truncate(crateId.toLowerCase(Locale.ROOT), 48));
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    out.add(rs.getInt("threshold"));
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed loading crate milestones: {}", ex.getMessage());
+        }
+        return out;
+    }
+
+    public static boolean tryConsumeCrateGlobalLimitSync(String crateId, String rewardId, int maxWins, int resetHours, long nowMs) {
+        if (crateId == null || rewardId == null || maxWins <= 0 || !DatabaseManager.isAvailable()) {
+            return true;
+        }
+        String normCrate = truncate(crateId.toLowerCase(Locale.ROOT), 48);
+        String normReward = truncate(rewardId.toLowerCase(Locale.ROOT), 64);
+        long nextReset = resetHours > 0 ? nowMs + (resetHours * 3_600_000L) : 0L;
+        try (Connection conn = DatabaseManager.getConnection()) {
+            int count = 0;
+            long resetAt = 0L;
+            boolean exists;
+            try (PreparedStatement sel = conn.prepareStatement(
+                    "SELECT win_count, reset_at_ms FROM " + CRATE_GLOBAL_LIMITS_TABLE + " WHERE crate_id = ? AND reward_id = ?")) {
+                sel.setString(1, normCrate);
+                sel.setString(2, normReward);
+                try (ResultSet rs = sel.executeQuery()) {
+                    exists = rs.next();
+                    if (exists) {
+                        count = rs.getInt(1);
+                        resetAt = rs.getLong(2);
+                    }
+                }
+            }
+            if (exists && resetAt > 0L && nowMs >= resetAt) {
+                count = 0;
+                resetAt = nextReset;
+            }
+            if (count >= maxWins) {
+                return false;
+            }
+            int updatedCount = count + 1;
+            long updatedReset = (resetAt > 0L) ? resetAt : nextReset;
+            if (!exists) {
+                try (PreparedStatement ins = conn.prepareStatement(
+                        "INSERT INTO " + CRATE_GLOBAL_LIMITS_TABLE + " (crate_id, reward_id, win_count, reset_at_ms) VALUES (?,?,?,?)")) {
+                    ins.setString(1, normCrate);
+                    ins.setString(2, normReward);
+                    ins.setInt(3, updatedCount);
+                    ins.setLong(4, updatedReset);
+                    ins.executeUpdate();
+                }
+            } else {
+                try (PreparedStatement upd = conn.prepareStatement(
+                        "UPDATE " + CRATE_GLOBAL_LIMITS_TABLE + " SET win_count = ?, reset_at_ms = ? WHERE crate_id = ? AND reward_id = ?")) {
+                    upd.setInt(1, updatedCount);
+                    upd.setLong(2, updatedReset);
+                    upd.setString(3, normCrate);
+                    upd.setString(4, normReward);
+                    upd.executeUpdate();
+                }
+            }
+            return true;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed updating crate global win limit: {}", ex.getMessage());
+            return false;
+        }
+    }
+
+    public static boolean trySpendKeySerialSync(String serialId, String crateId, UUID uuid, String playerName, long nowMs) {
+        if (serialId == null || serialId.isBlank() || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String sql = DatabaseManager.isSQLite()
+                ? "INSERT OR IGNORE INTO " + CRATE_SPENT_SERIALS_TABLE
+                + " (serial_id, crate_id, used_by_uuid, used_by_name, used_at_ms) VALUES (?,?,?,?,?)"
+                : "INSERT IGNORE INTO " + CRATE_SPENT_SERIALS_TABLE
+                + " (serial_id, crate_id, used_by_uuid, used_by_name, used_at_ms) VALUES (?,?,?,?,?)";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, truncate(serialId.trim(), 64));
+            stmt.setString(2, truncate(crateId != null ? crateId.toLowerCase(Locale.ROOT) : "", 48));
+            stmt.setString(3, uuid != null ? uuid.toString() : "");
+            stmt.setString(4, truncate(playerName != null ? playerName : "unknown", 32));
+            stmt.setLong(5, nowMs);
+            return stmt.executeUpdate() > 0;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed recording spent crate key serial: {}", ex.getMessage());
+            return false;
+        }
+    }
+
+    public static boolean deleteCratePendingClaimByIdSync(long id) {
+        if (id <= 0L || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement del = conn.prepareStatement("DELETE FROM " + CRATE_PENDING_TABLE + " WHERE id = ?")) {
+            del.setLong(1, id);
+            return del.executeUpdate() > 0;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed deleting pending crate claim #{}: {}", id, ex.getMessage());
             return false;
         }
     }

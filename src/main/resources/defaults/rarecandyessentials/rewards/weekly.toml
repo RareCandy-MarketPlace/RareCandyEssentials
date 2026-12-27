@@ -1,0 +1,77 @@
+# =============================================================================
+# RareCandyEssentials - Weekly Reward Track
+# =============================================================================
+# Each [[tiers]] block defines one weekly reward tier in sequence.
+# Placeholders for commands: {player}, {uuid}, {day}, {streak}, {track}.
+# Item entries accept shorthand ("minecraft:diamond x4") or lossless 1.21.1 SNBT
+# (generated automatically by /daily edit weekly).
+# =============================================================================
+config_version = 1
+
+[[tiers]]
+day = 1
+display_name = "&b&lWeek 1 Reward"
+icon = "minecraft:iron_block"
+lore = ["&7Claim your first weekly bonus!", "&a+$2,500 &7and starter valuables."]
+milestone = false
+permission = ""
+currency = "dollars"
+economy_amount = "2500"
+items = ["minecraft:diamond x4", "minecraft:golden_apple x6", "minecraft:experience_bottle x16"]
+commands = []
+sound = "minecraft:entity.player.levelup"
+particle = "minecraft:end_rod"
+title = "&bWeekly Reward"
+subtitle = "&fWeek 1 Claimed!"
+broadcast = false
+
+[[tiers]]
+day = 2
+display_name = "&b&lWeek 2 Reward"
+icon = "minecraft:gold_block"
+lore = ["&7Two consecutive weeks!", "&a+$3,500 &7and upgraded loot."]
+milestone = false
+permission = ""
+currency = "dollars"
+economy_amount = "3500"
+items = ["minecraft:diamond x6", "minecraft:emerald x8", "minecraft:golden_apple x8"]
+commands = []
+sound = "minecraft:entity.player.levelup"
+particle = "minecraft:end_rod"
+title = "&bWeekly Reward"
+subtitle = "&fWeek 2 Claimed!"
+broadcast = false
+
+[[tiers]]
+day = 3
+display_name = "&b&lWeek 3 Reward"
+icon = "minecraft:emerald_block"
+lore = ["&7Three consecutive weeks!", "&a+$5,000 &7and rare treasures."]
+milestone = false
+permission = ""
+currency = "dollars"
+economy_amount = "5000"
+items = ["minecraft:diamond x8", "minecraft:emerald x12", "minecraft:enchanted_golden_apple x1"]
+commands = []
+sound = "minecraft:entity.player.levelup"
+particle = "minecraft:firework"
+title = "&bWeekly Reward"
+subtitle = "&fWeek 3 Claimed!"
+broadcast = false
+
+[[tiers]]
+day = 4
+display_name = "&6&lWeek 4 Milestone"
+icon = "minecraft:diamond_block"
+lore = ["&eFull month of weekly streaks!", "&a+$7,500 &7and milestone loot."]
+milestone = true
+permission = ""
+currency = "dollars"
+economy_amount = "7500"
+items = ["minecraft:diamond_block x1", "minecraft:netherite_scrap x2", "minecraft:enchanted_golden_apple x2"]
+commands = []
+sound = "minecraft:ui.toast.challenge_complete"
+particle = "minecraft:totem_of_undying"
+title = "&6Weekly Milestone!"
+subtitle = "&eWeek 4 Streak Complete!"
+broadcast = true

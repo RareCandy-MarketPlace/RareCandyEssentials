@@ -3,6 +3,7 @@ build/
 logs/
 run/
 runs/
+run-smoke/
 .idea/
 *.iml
 .vscode/

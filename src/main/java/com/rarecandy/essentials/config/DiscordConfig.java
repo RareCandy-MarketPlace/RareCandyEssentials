@@ -48,6 +48,30 @@ public final class DiscordConfig {
 
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final AtomicReference<DiscordSnapshot> SNAPSHOT = new AtomicReference<>(DiscordSnapshot.defaults());
+    private static volatile Set<String> DEBUG_CATEGORIES = Set.of();
+
+    public static Set<String> getDebugCategories() {
+        return DEBUG_CATEGORIES;
+    }
+
+    public static boolean isDebugCategoryEnabled(String category) {
+        if (category == null || category.isBlank()) {
+            return false;
+        }
+        return DEBUG_CATEGORIES.contains(category.trim().toUpperCase(Locale.ROOT));
+    }
+
+    public static void setDebugCategoriesForTest(Set<String> categories) {
+        java.util.Set<String> norm = new java.util.LinkedHashSet<>();
+        if (categories != null) {
+            for (String c : categories) {
+                if (c != null && !c.isBlank()) {
+                    norm.add(c.trim().toUpperCase(Locale.ROOT));
+                }
+            }
+        }
+        DEBUG_CATEGORIES = Collections.unmodifiableSet(norm);
+    }
 
     public record TextChannelUpdater(
             String channelId,
@@ -143,6 +167,8 @@ public final class DiscordConfig {
                 TomlConfigLoader.save(file, cfg);
             }
         }
+        List<String> debugCats = TomlConfigLoader.getStringList(cfg, List.of("debug", "categories"), List.of());
+        setDebugCategoriesForTest(new java.util.LinkedHashSet<>(debugCats));
         RawDiscordConfig raw = fromToml(cfg, connections, userHasGlobalBlocked);
         DiscordSnapshot snapshot = DiscordSnapshot.fromRaw(raw);
         SNAPSHOT.set(snapshot);

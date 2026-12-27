@@ -2,8 +2,10 @@
 
 All configuration lives inside `config/rarecandyessentials/`:
 
-- `connections.toml` (isolated secrets: Discord bot token, webhook URLs, optional remote DB credentials; NEVER share publicly).
-- `config/` (7 self-documenting TOML files safe to share: `core.toml`, `gameplay.toml`, `social.toml`, `economy.toml`, `discord.toml`, `kits.toml`, `custom_commands.toml`).
+- `connections.toml` (isolated secrets: Discord bot token, webhook URLs, optional remote DB credentials; never share publicly).
+- `config/` (10 self-documenting TOML files safe to share: `core.toml`, `gameplay.toml`, `social.toml`, `economy.toml`, `moderation.toml`, `rewards.toml`, `crates.toml`, `discord.toml`, `kits.toml`, `custom_commands.toml`).
+- `crates/` (`vote.toml`, `rare.toml`, `legendary.toml` crate definitions).
+- `rewards/` (`daily.toml`, `weekly.toml`, `monthly.toml` reward track definitions).
 - `kits/` (individual kit TOML files).
 - `lang/messages.toml` (localized player messages).
 - `libraries/` (SHA-256-verified optional runtime JARs and `libraries.toml` manifest).
@@ -21,9 +23,9 @@ All configuration lives inside `config/rarecandyessentials/`:
 - `automatic_configuration_upgrade = true`: Backs up modified TOML files to `backups/`, merges missing keys with their `#` comments, and prunes explicitly deprecated keys.
 - `[libraries]`: `auto_download_libraries`, `maven_repository`, `download_timeout_seconds`. See [Runtime Libraries](libraries.md).
 - `[database]`: Backend hint (`SQLITE` or `MYSQL`) and `sqlite_file` path relative to `config/rarecandyessentials/`.
-- `[modules]`: All 16 module toggles (`core` locked `true`, `discord` default `false`, rest `true`). Restart required after toggling.
+- `[modules]`: Master switches (`enable_essentials_core`, `enable_moderation`, `enable_kits`, `enable_rewards`, `enable_crates`, `enable_discord`; disabling registers zero commands, listeners, or ticks; inspect via `/ess modules`) plus all 18 granular sub-module toggles. Restart required after toggling.
 - `[permissions]`: `strict_luckperms_mode = true`, `strict_luckperms_op_bypass = true`.
-- `[coexistence]`: `respect_ecobridge = true`, `enable_root_eco_commands = false`, and `override_vanilla_*` flags (all default `false`).
+- `[coexistence]`: `respect_ecobridge = true`, `enable_root_eco_commands = false`, and `override_vanilla_*` flags (all default `false`). Set `override_vanilla_moderation = true` if you want `/ban`, `/ban-ip`, `/pardon`, `/pardon-ip`, and `/kick` to route directly to the LiteBans moderation suite.
 - `[gui]`: `homes_gui_default`, `warps_gui_default`, `staff_gui_enabled`.
 
 ## `config/gameplay.toml` (`config_version = 1`)
@@ -36,7 +38,11 @@ All configuration lives inside `config/rarecandyessentials/`:
 
 ## `config/social.toml` (`config_version = 1`)
 
-- `[chat_formatting]`, `[join_and_quit]`, `[staff_chat]`, `[tablist]`, `[auto_broadcast]`, `[social_and_afk]`, `[moderation]`, and `[command_cooldowns]`.
+- `[chat_formatting]`, `[join_and_quit]`, `[staff_chat]`, `[tablist]`, `[auto_broadcast]`, `[social_and_afk]`, legacy `[moderation]` (jail, vanish, standalone webhook settings), and `[command_cooldowns]`.
+
+## `config/moderation.toml` (`config_version = 1`)
+
+Controls the LiteBans-style punishment suite. Includes `[general]` (silent default, reason requirement, IP history logging, warning expiry), `[vanilla_sync]`, `[exempt_and_limits]` (LuckPerms weight hierarchy and per-group max duration caps), `[mute_settings]` (blocked command list and IP-mute alt enforcement), `[warnings_and_actions]` (automatic threshold escalations), `[templates]` (`@hacking`, `@toxicity`, `@spam`, `@griefing` ladders), `[lockdown]`, `[screens]`, and `[broadcasts]` (with hover tooltip format). See [Moderation Suite Guide](moderation.md).
 
 ## `config/economy.toml` (`config_version = 1`)
 
@@ -44,11 +50,19 @@ All configuration lives inside `config/rarecandyessentials/`:
 
 ## `config/discord.toml` (`config_version = 3`)
 
-Free of secrets (stored in `connections.toml`). Includes `[avatar_provider]`, `[chat_and_commands]` (replies, clickable attachments, `delay_millis`, regex `content_filters`, LuckPerms formats), `[events]` (distinct first-join/join/leave embed colors, `ignore_if_left_within_ms`, vanish fake join/leave), `[console_relay]` (duplicate exception suppression, message edit batching), `[console_commands]` (per-role RBAC), `[presence_and_topic]`, `[channel_updater]` (multi-channel text topics and voice names, `>= 600s`), `[linking_and_rewards]` (`once_per_both`, `needs_online`, `online_role_id`), `[linking_pestering]`, `[punishment_sync.mute_sync]`, `[punishment_sync.ban_sync]`, and `[advanced]`. See [Discord Setup](discord-setup.md).
+Free of secrets (stored in `connections.toml`). Includes `[avatar_provider]`, `[chat_and_commands]`, `[events]`, `[console_relay]`, `[console_commands]`, `[presence_and_topic]`, `[channel_updater]`, `[linking_and_rewards]`, `[linking_pestering]`, `[punishment_sync.mute_sync]`, `[punishment_sync.ban_sync]`, and `[advanced]`. See [Discord Setup](discord-setup.md).
+
+## `config/crates.toml` and `crates/*.toml`
+
+Server-side crates configuration (7 animation modes, holograms, bulk open, anti-dupe key tag, optional Discord rare-win channel ID, and per-crate reward definitions supporting `RareCandyAPI 1.1.0` `ItemCodecHelper` shorthand, `@item:<id>`, SNBT, components, and `[[rewards.item_specs]]`). See [Crates Guide](crates.md).
+
+## `config/rewards.toml` and `rewards/*.toml`
+
+Daily, weekly, and monthly reward tracks (`cooldown` vs `calendar` resets, timezone, playtime gate, join reminders, holograms, sounds/particles, and `RareCandyAPI 1.1.0` `ItemCodecHelper` item formats). See [Rewards Guide](rewards.md).
 
 ## `config/kits.toml` and `kits/<id>.toml`
 
-Categorized kit configuration and lossless 1.21.1 SNBT items. See [Categorized Kits](kits.md).
+Categorized kit configuration supporting `RareCandyAPI 1.1.0` `ItemCodecHelper` shorthand, `@item:<id>`, inline bracket components, lossless 1.21.1 SNBT, optional icon metadata fields, and `[[item_specs]]`. See [Categorized Kits](kits.md).
 
 ## `config/custom_commands.toml`
 

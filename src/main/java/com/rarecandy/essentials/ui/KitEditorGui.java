@@ -43,7 +43,10 @@ public final class KitEditorGui {
         ));
 
         gui.setItem(11, GuiItem.of(
-                ItemBuilder.of(KitItemSerializer.resolveIcon(kit.icon())).name("&bSet Icon From Hand")
+                ItemBuilder.of(KitItemSerializer.resolveIconStack(
+                                kit.icon(), kit.iconSnbt(), kit.iconComponents(),
+                                kit.iconCustomModelData(), kit.iconGlint(), admin.registryAccess(), Items.CHEST))
+                        .name("&bSet Icon From Hand")
                         .lore("&7Current icon: &f" + kit.icon(), "&7Hold an item and click.")
                         .build(),
                 ctx -> {
@@ -54,11 +57,12 @@ public final class KitEditorGui {
                                 LocaleConfig.withPrefix(locale, "&cHold an item in your main hand first."));
                         return;
                     }
-                    String iconId = KitItemSerializer.describeItemId(held);
-                    KitDefinition updated = kit.withIcon(iconId);
+                    KitItemSerializer.IconCapture capture = KitItemSerializer.captureIconMeta(held, admin.registryAccess());
+                    KitDefinition updated = kit.withIconAndMeta(
+                            capture.iconId(), capture.snbt(), capture.components(), capture.customModelData(), capture.glint());
                     KitService.updateDefinition(updated);
                     CommandHelper.sendSuccess(admin.createCommandSourceStack(),
-                            LocaleConfig.withPrefix(locale, "&aUpdated icon for '" + kit.id() + "' to &f" + iconId + "&a."));
+                            LocaleConfig.withPrefix(locale, "&aUpdated icon for '" + kit.id() + "' to &f" + capture.iconId() + "&a."));
                     open(admin, updated);
                 }
         ));
@@ -112,7 +116,10 @@ public final class KitEditorGui {
                         .lore("&7Permanently removes kits/" + kit.id() + ".toml.")
                         .build(),
                 ctx -> ConfirmGui.create("&cDelete kit " + kit.id() + "?")
-                        .displayItem(ItemBuilder.of(KitItemSerializer.resolveIcon(kit.icon())).name(kit.displayName()))
+                        .displayItem(ItemBuilder.of(KitItemSerializer.resolveIconStack(
+                                        kit.icon(), kit.iconSnbt(), kit.iconComponents(),
+                                        kit.iconCustomModelData(), kit.iconGlint(), admin.registryAccess(), Items.CHEST))
+                                .name(kit.displayName()))
                         .confirmItem(ItemBuilder.of(Items.LIME_WOOL).name("&aConfirm Delete"))
                         .cancelItem(ItemBuilder.of(Items.RED_WOOL).name("&cCancel"))
                         .onConfirm(p -> {

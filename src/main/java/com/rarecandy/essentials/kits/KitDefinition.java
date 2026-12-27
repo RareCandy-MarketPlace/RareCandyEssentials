@@ -1,10 +1,14 @@
 package com.rarecandy.essentials.kits;
 
 import com.rarecandy.essentials.storage.EssentialsDatabase;
+import com.rarecandy.rarecandyapi.item.ItemSpec;
 
 import java.math.BigDecimal;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 public record KitDefinition(
         String id,
@@ -25,8 +29,90 @@ public record KitDefinition(
         List<String> commands,
         List<String> commandDescriptions,
         String createdBy,
-        long updatedAtMs
+        long updatedAtMs,
+        KitExtras extras
 ) {
+    public record KitExtras(
+            boolean autoArmor,
+            boolean autoOffhand,
+            List<String> placeholderConditions,
+            boolean oneTimeRequirements,
+            Map<String, String> stateIcons,
+            List<String> onClaimActions,
+            List<String> onErrorActions,
+            boolean dropOnFullInventory,
+            String iconSnbt,
+            String iconComponents,
+            Integer iconCustomModelData,
+            Boolean iconGlint,
+            List<ItemSpec> itemSpecs
+    ) {
+        public KitExtras(
+                boolean autoArmor,
+                boolean autoOffhand,
+                List<String> placeholderConditions,
+                boolean oneTimeRequirements,
+                Map<String, String> stateIcons,
+                List<String> onClaimActions,
+                List<String> onErrorActions,
+                boolean dropOnFullInventory
+        ) {
+            this(autoArmor, autoOffhand, placeholderConditions, oneTimeRequirements,
+                    stateIcons, onClaimActions, onErrorActions, dropOnFullInventory,
+                    "", "", null, null, List.of());
+        }
+
+        public static KitExtras defaults() {
+            return new KitExtras(false, false, List.of(), false, Map.of(), List.of(), List.of(), false,
+                    "", "", null, null, List.of());
+        }
+
+        public KitExtras {
+            placeholderConditions = placeholderConditions == null ? List.of() : List.copyOf(placeholderConditions);
+            stateIcons = stateIcons == null ? Map.of() : Collections.unmodifiableMap(new LinkedHashMap<>(stateIcons));
+            onClaimActions = onClaimActions == null ? List.of() : List.copyOf(onClaimActions);
+            onErrorActions = onErrorActions == null ? List.of() : List.copyOf(onErrorActions);
+            iconSnbt = iconSnbt == null ? "" : iconSnbt.trim();
+            iconComponents = iconComponents == null ? "" : iconComponents.trim();
+            itemSpecs = itemSpecs == null ? List.of() : List.copyOf(itemSpecs);
+        }
+
+        public KitExtras withIconMeta(String nextSnbt, String nextComponents, Integer nextCmd, Boolean nextGlint) {
+            return new KitExtras(autoArmor, autoOffhand, placeholderConditions, oneTimeRequirements,
+                    stateIcons, onClaimActions, onErrorActions, dropOnFullInventory,
+                    nextSnbt, nextComponents, nextCmd, nextGlint, itemSpecs);
+        }
+    }
+
+    public KitDefinition(
+            String id,
+            String displayName,
+            String category,
+            String icon,
+            int displayOrder,
+            List<String> description,
+            String permission,
+            long cooldownSeconds,
+            boolean oneTime,
+            boolean firstJoin,
+            BigDecimal cost,
+            String currency,
+            boolean requireInventorySpace,
+            boolean dropOverflowItems,
+            List<String> itemsRaw,
+            List<String> commands,
+            List<String> commandDescriptions,
+            String createdBy,
+            long updatedAtMs
+    ) {
+        this(
+                id, displayName, category, icon, displayOrder, description, permission,
+                cooldownSeconds, oneTime, firstJoin, cost, currency, requireInventorySpace,
+                dropOverflowItems, itemsRaw, commands, commandDescriptions, createdBy, updatedAtMs,
+                KitExtras.defaults()
+        );
+    }
+
     public KitDefinition {
         id = normalizeId(id);
         displayName = (displayName == null || displayName.isBlank()) ? id : displayName;
@@ -43,6 +129,7 @@ public record KitDefinition(
         commands = commands == null ? List.of() : List.copyOf(commands);
         commandDescriptions = commandDescriptions == null ? List.of() : List.copyOf(commandDescriptions);
         createdBy = (createdBy == null || createdBy.isBlank()) ? "Console" : createdBy.trim();
+        extras = extras != null ? extras : KitExtras.defaults();
     }
 
     public static String normalizeId(String raw) {
@@ -51,6 +138,48 @@ public record KitDefinition(
 
     public boolean hasCost() {
         return cost.compareTo(BigDecimal.ZERO) > 0;
+    }
+
+    public boolean autoArmor() {
+        return extras.autoArmor();
+    }
+
+    public boolean autoOffhand() {
+        return extras.autoOffhand();
+    }
+
+    public boolean dropOnFullInventory() {
+        return extras.dropOnFullInventory();
+    }
+
+    public List<String> placeholderConditions() {
+        return extras.placeholderConditions();
+    }
+
+    public boolean oneTimeRequirements() {
+        return extras.oneTimeRequirements();
+    }
+
+    public Map<String, String> stateIcons() {
+        return extras.stateIcons();
+    }
+
+    public List<String> onClaimActions() {
+        return extras.onClaimActions();
+    }
+
+    public List<String> onErrorActions() {
+        return extras.onErrorActions();
+    }
+
+    public String resolveIconForState(String stateKey) {
+        if (stateKey != null) {
+            String mapped = extras.stateIcons().get(stateKey.toLowerCase(Locale.ROOT));
+            if (mapped != null && !mapped.isBlank()) {
+                return mapped;
+            }
+        }
+        return icon;
     }
 
     public EssentialsDatabase.KitRow toLegacyRow() {
@@ -65,11 +194,21 @@ public record KitDefinition(
         );
     }
 
+    public KitDefinition withExtras(KitExtras newExtras) {
+        return new KitDefinition(
+                id, displayName, category, icon, displayOrder, description, permission,
+                cooldownSeconds, oneTime, firstJoin, cost, currency, requireInventorySpace,
+                dropOverflowItems, itemsRaw, commands, commandDescriptions, createdBy,
+                System.currentTimeMillis(), newExtras
+        );
+    }
+
     public KitDefinition withCategory(String newCategory) {
         return new KitDefinition(
                 id, displayName, newCategory, icon, displayOrder, description, permission,
                 cooldownSeconds, oneTime, firstJoin, cost, currency, requireInventorySpace,
-                dropOverflowItems, itemsRaw, commands, commandDescriptions, createdBy, System.currentTimeMillis()
+                dropOverflowItems, itemsRaw, commands, commandDescriptions, createdBy,
+                System.currentTimeMillis(), extras
         );
     }
 
@@ -77,7 +216,8 @@ public record KitDefinition(
         return new KitDefinition(
                 id, displayName, category, icon, displayOrder, description, permission,
                 Math.max(0L, newCooldownSeconds), oneTime, firstJoin, cost, currency, requireInventorySpace,
-                dropOverflowItems, itemsRaw, commands, commandDescriptions, createdBy, System.currentTimeMillis()
+                dropOverflowItems, itemsRaw, commands, commandDescriptions, createdBy,
+                System.currentTimeMillis(), extras
         );
     }
 
@@ -87,7 +227,7 @@ public record KitDefinition(
                 cooldownSeconds, oneTime, firstJoin, newCost,
                 (newCurrency == null || newCurrency.isBlank()) ? currency : newCurrency,
                 requireInventorySpace, dropOverflowItems, itemsRaw, commands, commandDescriptions,
-                createdBy, System.currentTimeMillis()
+                createdBy, System.currentTimeMillis(), extras
         );
     }
 
@@ -95,7 +235,8 @@ public record KitDefinition(
         return new KitDefinition(
                 id, displayName, category, icon, displayOrder, description, permission,
                 cooldownSeconds, newOneTime, firstJoin, cost, currency, requireInventorySpace,
-                dropOverflowItems, itemsRaw, commands, commandDescriptions, createdBy, System.currentTimeMillis()
+                dropOverflowItems, itemsRaw, commands, commandDescriptions, createdBy,
+                System.currentTimeMillis(), extras
         );
     }
 
@@ -103,15 +244,46 @@ public record KitDefinition(
         return new KitDefinition(
                 id, displayName, category, icon, displayOrder, description, permission,
                 cooldownSeconds, oneTime, newFirstJoin, cost, currency, requireInventorySpace,
-                dropOverflowItems, itemsRaw, commands, commandDescriptions, createdBy, System.currentTimeMillis()
+                dropOverflowItems, itemsRaw, commands, commandDescriptions, createdBy,
+                System.currentTimeMillis(), extras
         );
+    }
+
+    public String iconSnbt() {
+        return extras.iconSnbt();
+    }
+
+    public String iconComponents() {
+        return extras.iconComponents();
+    }
+
+    public Integer iconCustomModelData() {
+        return extras.iconCustomModelData();
+    }
+
+    public Boolean iconGlint() {
+        return extras.iconGlint();
+    }
+
+    public List<ItemSpec> itemSpecs() {
+        return extras.itemSpecs();
     }
 
     public KitDefinition withIcon(String newIcon) {
         return new KitDefinition(
                 id, displayName, category, newIcon, displayOrder, description, permission,
                 cooldownSeconds, oneTime, firstJoin, cost, currency, requireInventorySpace,
-                dropOverflowItems, itemsRaw, commands, commandDescriptions, createdBy, System.currentTimeMillis()
+                dropOverflowItems, itemsRaw, commands, commandDescriptions, createdBy,
+                System.currentTimeMillis(), extras.withIconMeta("", "", null, null)
+        );
+    }
+
+    public KitDefinition withIconAndMeta(String newIcon, String snbt, String components, Integer cmd, Boolean glint) {
+        return new KitDefinition(
+                id, displayName, category, newIcon, displayOrder, description, permission,
+                cooldownSeconds, oneTime, firstJoin, cost, currency, requireInventorySpace,
+                dropOverflowItems, itemsRaw, commands, commandDescriptions, createdBy,
+                System.currentTimeMillis(), extras.withIconMeta(snbt, components, cmd, glint)
         );
     }
 
@@ -119,7 +291,8 @@ public record KitDefinition(
         return new KitDefinition(
                 id, displayName, category, icon, displayOrder, description, permission,
                 cooldownSeconds, oneTime, firstJoin, cost, currency, requireInventorySpace,
-                dropOverflowItems, newItems, commands, commandDescriptions, createdBy, System.currentTimeMillis()
+                dropOverflowItems, newItems, commands, commandDescriptions, createdBy,
+                System.currentTimeMillis(), extras
         );
     }
 
@@ -127,7 +300,8 @@ public record KitDefinition(
         return new KitDefinition(
                 id, displayName, category, icon, displayOrder, description, permission,
                 cooldownSeconds, oneTime, firstJoin, cost, currency, requireInventorySpace,
-                dropOverflowItems, itemsRaw, newCommands, newDescriptions, createdBy, System.currentTimeMillis()
+                dropOverflowItems, itemsRaw, newCommands, newDescriptions, createdBy,
+                System.currentTimeMillis(), extras
         );
     }
 }

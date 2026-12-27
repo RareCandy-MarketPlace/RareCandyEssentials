@@ -5,6 +5,13 @@
 #   Configures global kit delivery rules and GUI category tabs.
 #   Individual kits live in config/rarecandyessentials/kits/<id>.toml.
 #
+# Custom Items & Icons (RareCandyAPI 1.1.0 ItemCodecHelper):
+#   Hold any item in-game and run /rcapi iteminfo or /rcapi item save <id>.
+#   items = [...] accepts shorthand ("minecraft:diamond x3"), "@item:<id> x<count>",
+#   inline components ("minecraft:paper[custom_model_data=5]"), or full 1.21.1 SNBT.
+#   Categories and kits also support optional icon_snbt, icon_components,
+#   icon_custom_model_data, icon_glint, and structured [[item_specs]] tables.
+#
 # Reload Behavior:
 #   Run /ess reload after editing this file or any kits/<id>.toml file.
 # Documentation: docs/kits.md
@@ -19,6 +26,10 @@ skip_category_menu_when_single = false
 default_require_inventory_space = true
 # Drop leftover items at the player's feet if space checks are disabled.
 drop_overflow_items = false
+# Default per-kit drop_on_full_inventory (false = require free slots).
+drop_on_full_inventory = false
+# Allow /kit <id> short claim command directly.
+claim_kit_short_command = true
 default_currency = "dollars"
 
 [categories.starter]

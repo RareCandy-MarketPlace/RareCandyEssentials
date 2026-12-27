@@ -1,0 +1,208 @@
+# =============================================================================
+# RareCandyEssentials - Moderation & LiteBans-Style Punishment Suite
+# =============================================================================
+# Purpose:
+#   Configures bans, tempbans, IP/wildcard bans, mutes, warnings, escalation
+#   templates (@hacking, @spam, @toxicity, @griefing), exempt/duration limits,
+#   vanilla banlist synchronization, lockdown mode, kick screens, and broadcasts.
+#
+# Command Flags (accepted before OR after duration/reason):
+#   -s          Silent: broadcast only to console + mod.notify.silent staff.
+#   -S          Extra silent: console + database only (suppresses Discord too).
+#   -p          Force public: overrides silent_by_default = true.
+#   --override  Replace an existing active ban/mute (needs mod.override).
+#   @<template> Apply an escalation ladder defined in [templates].
+#
+# Duration Syntax:
+#   Units: s, m, h, d, w, mo (30d), y (365d), perm / permanent.
+#   Compound examples: 1d12h30m, 2w, 3mo, 1y.
+#
+# Available Placeholders (screens & broadcasts):
+#   {id}        Database punishment ID
+#   {target}    Target player name or IP pattern
+#   {actor}     Staff member name or Console
+#   {reason}    Punishment reason text
+#   {duration}  Original duration (e.g. 7d or Permanent)
+#   {remaining} Remaining time until expiry (e.g. 6d 23h)
+#   {expires}   UTC expiry timestamp (or Never)
+#   {server}    Configured server_name below
+#   {template}  Template ladder name if used (or none)
+#   {ip}        IP address or wildcard pattern (when IP-scoped)
+#   {count}     Count value (kickall / active warnings)
+#
+# Reload Behavior:
+#   Run /ess reload after editing this file.
+#   To override vanilla /ban, /ban-ip, /pardon, /pardon-ip, /kick directly,
+#   set override_vanilla_moderation = true in config/core.toml.
+#   Fallback aliases (/eban, /ebanip, /eunban, /eunbanip, /ekick) always work.
+# Documentation: docs/moderation.md | docs/permissions.md
+# =============================================================================
+config_version = 1
+
+[general]
+# Server label shown in {server} across kick screens and broadcasts.
+server_name = "RareCandy Network"
+# When true, punishments default to -s (silent) unless -p is passed.
+silent_by_default = false
+# Broadcast punishments in-game when not silent or extra-silent.
+broadcast_punishments = true
+# Require an explicit reason (or @template) on ban/mute/warn commands.
+# Console may still omit reasons if false; when true, blank reasons are denied.
+require_reason = false
+# Record player login IPs in rce_ip_history for /dupeip and /iphistory.
+record_ip_history = true
+# Allow IP-banning loopback addresses (127.0.0.1, ::1). Keep false for proxy/local safety.
+allow_loopback_ipban = false
+# Default reasons when a staff member omits one (if require_reason = false).
+default_ban_reason = "Banned by an operator."
+default_tempban_reason = "Temporarily banned by an operator."
+default_ipban_reason = "IP banned by an operator."
+default_mute_reason = "Muted by an operator."
+default_warn_reason = "Warned by an operator."
+default_kick_reason = "Kicked by an operator."
+# Pagination sizes for /history, /staffhistory, /warnings, /iphistory, /banlist.
+history_entries_per_page = 8
+banlist_entries_per_page = 10
+# Number of days before active warnings expire automatically (0 = never expire).
+warn_expiry_days = 30
+
+[vanilla_sync]
+# Mirror player bans and unbans into Minecraft's banned-players.json.
+sync_bans_to_vanilla = true
+# Mirror exact IP bans and unbans into Minecraft's banned-ips.json.
+# Wildcard IPv4 patterns (for example 192.168.1.*) are enforced by our cache.
+sync_ip_bans_to_vanilla = true
+# Also deny login if a player or IP exists only in vanilla ban JSON files.
+check_vanilla_banlist_on_login = true
+
+[exempt_and_limits]
+# Allow rarecandyessentials.mod.exempt.bypass holders to bypass exempt checks.
+# Keep false unless strictly required for network owners.
+allow_exempt_bypass = false
+# Compare LuckPerms primary group weight so staff cannot punish equal/higher ranks.
+enforce_luckperms_weight = true
+
+# Per-group max ban durations (bypassed by rarecandyessentials.mod.unlimited).
+# Keys must be lowercase LuckPerms group names. Values: 0s, 6h, 7d, 30d, perm.
+[exempt_and_limits.max_ban_duration_by_group]
+helper = "0s"
+mod = "7d"
+sr_mod = "30d"
+admin = "perm"
+
+# Per-group max mute durations (bypassed by rarecandyessentials.mod.unlimited).
+[exempt_and_limits.max_mute_duration_by_group]
+helper = "6h"
+mod = "7d"
+sr_mod = "30d"
+admin = "perm"
+
+# Per-group max warning expiry durations (bypassed by rarecandyessentials.mod.unlimited).
+[exempt_and_limits.max_warn_duration_by_group]
+helper = "30d"
+mod = "90d"
+admin = "perm"
+
+[mute_settings]
+# Commands blocked for muted players (leading slash and namespace stripped).
+blocked_commands = [
+  "msg", "m", "w", "tell", "emsg", "etell", "ewhisper",
+  "r", "reply", "me", "eme", "mail", "say", "esay",
+  "teammsg", "tm", "broadcast", "bc"
+]
+# Notify the player immediately when they are muted or unmuted.
+notify_target_on_mute = true
+# Enforce IP mutes against alt accounts sharing the same IP or wildcard pattern.
+mute_blocks_ip_alts = true
+
+[warnings_and_actions]
+# Default duration assigned to /warn (override per command with /tempwarn).
+default_warn_duration = "30d"
+# If true, active warnings clear once an escalation threshold fires.
+clear_warns_after_action = false
+
+# Automatic escalation thresholds triggered when active warnings reach threshold.
+# Supported actions: KICK, MUTE, TEMPMUTE, BAN, TEMPBAN.
+[[warnings_and_actions.actions]]
+threshold = 3
+action = "TEMPMUTE"
+duration = "1h"
+reason = "Automatic action: reached 3 active warnings."
+
+[[warnings_and_actions.actions]]
+threshold = 5
+action = "TEMPBAN"
+duration = "1d"
+reason = "Automatic action: reached 5 active warnings."
+
+[[warnings_and_actions.actions]]
+threshold = 7
+action = "TEMPBAN"
+duration = "7d"
+reason = "Automatic action: reached 7 active warnings."
+
+# Escalation template ladders invoked with @<name>, e.g. /ban Ash @hacking.
+# Each repeat offense for that template advances to the next step; once past
+# the final step, the last step repeats.
+# Step syntax: "<TYPE> [duration]" where TYPE is WARN, TEMPWARN, KICK, MUTE,
+# TEMPMUTE, MUTEIP, TEMPMUTEIP, BAN, TEMPBAN, BANIP, or TEMPBANIP.
+[templates]
+enabled = true
+
+[templates.hacking]
+reason = "Unfair advantage or hacked client"
+steps = ["TEMPBAN 7d", "TEMPBAN 30d", "BAN perm"]
+
+[templates.toxicity]
+reason = "Harassment or severe toxicity"
+steps = ["TEMPMUTE 30m", "TEMPMUTE 6h", "TEMPMUTE 3d", "TEMPBAN 7d"]
+
+[templates.spam]
+reason = "Chat spam or advertising"
+steps = ["WARN 7d", "TEMPMUTE 15m", "TEMPMUTE 2h", "TEMPMUTE 1d"]
+
+[templates.griefing]
+reason = "Griefing or stealing"
+steps = ["TEMPBAN 3d", "TEMPBAN 14d", "BAN perm"]
+
+[lockdown]
+# Controlled live by /lockdown [reason] and /lockdown end.
+enabled = false
+default_reason = "Server maintenance in progress."
+# Kick online players lacking rarecandyessentials.mod.lockdown.bypass when enabled.
+kick_non_bypass_on_enable = false
+
+[screens]
+ban_screen = "&c&lYou are permanently banned from {server}\n&7Reason: &f{reason}\n&7Banned by: &e{actor}\n&8ID: #{id}"
+tempban_screen = "&c&lYou are temporarily banned from {server}\n&7Reason: &f{reason}\n&7Remaining: &e{remaining}\n&7Expires: &f{expires}\n&8ID: #{id}"
+ipban_screen = "&c&lYour IP is permanently banned from {server}\n&7Reason: &f{reason}\n&7Banned by: &e{actor}\n&8ID: #{id}"
+tempipban_screen = "&c&lYour IP is temporarily banned from {server}\n&7Reason: &f{reason}\n&7Remaining: &e{remaining}\n&7Expires: &f{expires}\n&8ID: #{id}"
+kick_screen = "&c&lKicked from {server}\n&7Reason: &f{reason}\n&7By: &e{actor}"
+lockdown_screen = "&e&l{server} is in Lockdown\n&7Reason: &f{reason}\n&7Please try again shortly."
+
+[broadcasts]
+silent_prefix = "&8[Silent] &r"
+# Hover tooltip shown only to holders of rarecandyessentials.mod.hover_text.
+hover_tooltip = "&7ID: &f#{id}\n&7Actor: &e{actor}\n&7Duration: &f{duration}\n&7Expires: &f{expires}\n&7Template: &f{template}\n&7Reason: &f{reason}"
+ban = "&c{actor} &7banned &f{target}&7: &e{reason}"
+tempban = "&c{actor} &7temp-banned &f{target} &7for &f{duration}&7: &e{reason}"
+ipban = "&c{actor} &7IP-banned &f{target}&7: &e{reason}"
+tempipban = "&c{actor} &7temp IP-banned &f{target} &7for &f{duration}&7: &e{reason}"
+unban = "&a{actor} &7unbanned &f{target}&7."
+unbanip = "&a{actor} &7unbanned IP &f{target}&7."
+mute = "&c{actor} &7muted &f{target}&7: &e{reason}"
+tempmute = "&c{actor} &7temp-muted &f{target} &7for &f{duration}&7: &e{reason}"
+ipmute = "&c{actor} &7IP-muted &f{target}&7: &e{reason}"
+tempipmute = "&c{actor} &7temp IP-muted &f{target} &7for &f{duration}&7: &e{reason}"
+unmute = "&a{actor} &7unmuted &f{target}&7."
+unmuteip = "&a{actor} &7unmuted IP &f{target}&7."
+warn = "&e{actor} &7warned &f{target}&7: &f{reason}"
+tempwarn = "&e{actor} &7warned &f{target} &7({duration}): &f{reason}"
+unwarn = "&a{actor} &7removed &f{count} &7warning(s) from &f{target}&7."
+kick = "&c{actor} &7kicked &f{target}&7: &e{reason}"
+kickall = "&c{actor} &7kicked &f{count} &7player(s): &e{reason}"
+clearchat = "&7Chat was cleared by &e{actor}&7."
+mutechat_on = "&cChat has been muted by &e{actor}&c: &f{reason}"
+mutechat_off = "&aChat has been unmuted by &e{actor}&a."
+lockdown_on = "&eServer lockdown enabled by &f{actor}&e: &f{reason}"
+lockdown_off = "&aServer lockdown disabled by &f{actor}&a."

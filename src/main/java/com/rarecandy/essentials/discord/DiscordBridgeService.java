@@ -124,6 +124,52 @@ public final class DiscordBridgeService {
         return rows.size();
     }
 
+    public static boolean relayCrateRareWin(
+            String channelId,
+            String playerName,
+            String crateName,
+            String rewardName,
+            String rarityName,
+            int colorRgb
+    ) {
+        if (!active || !isBridgeEnabled() || channelId == null || channelId.isBlank()) {
+            return false;
+        }
+        String safePlayer = playerName != null ? playerName : "Player";
+        String safeCrate = ColorUtils.stripColors(crateName != null ? crateName : "Crate");
+        String safeReward = ColorUtils.stripColors(rewardName != null ? rewardName : "Reward");
+        String safeRarity = rarityName != null ? rarityName : "RARE";
+        String title = safeRarity + " Crate Win!";
+        String desc = "**" + safePlayer + "** opened **" + safeCrate + "** and won **" + safeReward + "**!";
+        REST_CLIENT.sendChannelEmbed(channelId.trim(), title, desc, colorRgb);
+        return true;
+    }
+
+    public static boolean relaySecurityAlert(String title, String description) {
+        DiscordConfig.DiscordSnapshot cfg = DiscordConfig.get();
+        if (!active || !isBridgeEnabled() || cfg.moderationChannelId() == null || cfg.moderationChannelId().isBlank()) {
+            return false;
+        }
+        REST_CLIENT.sendChannelEmbed(cfg.moderationChannelId().trim(), title, description, 0xFF3333);
+        return true;
+    }
+
+    public static void debugLog(String category, String message, Object... args) {
+        if (DiscordConfig.isDebugCategoryEnabled(category)) {
+            LOGGER.info("[RareCandyEssentials] [Discord:{}] " + message, prependArg(category, args));
+        }
+    }
+
+    private static Object[] prependArg(Object first, Object[] rest) {
+        int len = rest != null ? rest.length : 0;
+        Object[] out = new Object[len + 1];
+        out[0] = first;
+        if (len > 0) {
+            System.arraycopy(rest, 0, out, 1, len);
+        }
+        return out;
+    }
+
     public static synchronized void start() {
         stopInternal(false);
         if (!isBridgeEnabled()) {
@@ -585,6 +631,21 @@ public final class DiscordBridgeService {
     }
 
     public static boolean relayModeration(String action, String target, String actor, String reason, String duration, int colorRgb) {
+        return relayModeration(action, target, actor, reason, duration, colorRgb, false);
+    }
+
+    public static boolean relayModeration(
+            String action,
+            String target,
+            String actor,
+            String reason,
+            String duration,
+            int colorRgb,
+            boolean extraSilent
+    ) {
+        if (extraSilent) {
+            return true;
+        }
         if (!active || !isBridgeEnabled()) {
             return false;
         }

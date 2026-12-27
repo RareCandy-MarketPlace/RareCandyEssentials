@@ -3,13 +3,17 @@ package com.rarecandy.essentials.placeholder;
 import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.discord.DiscordBridgeService;
 import com.rarecandy.essentials.service.AfkService;
+import com.rarecandy.essentials.service.CrateService;
 import com.rarecandy.essentials.service.EconomyService;
 import com.rarecandy.essentials.service.HomeService;
 import com.rarecandy.essentials.service.JailService;
 import com.rarecandy.essentials.service.MailService;
 import com.rarecandy.essentials.service.NicknameService;
+import com.rarecandy.essentials.rewards.RewardPolicy;
+import com.rarecandy.essentials.rewards.RewardTrackType;
 import com.rarecandy.essentials.service.PlayerUtilityService;
 import com.rarecandy.essentials.service.PunishmentService;
+import com.rarecandy.essentials.service.RewardService;
 import com.rarecandy.essentials.service.VanishService;
 import com.rarecandy.essentials.service.WarpService;
 import com.rarecandy.essentials.storage.UserData;
@@ -44,7 +48,15 @@ public final class EssentialsPlaceholders {
             "rc_vanished",
             "rc_homes",
             "rc_playtime",
-            "rc_total_joined"
+            "rc_total_joined",
+            "rc_daily_streak",
+            "rc_daily_best_streak",
+            "rc_daily_cooldown",
+            "rc_weekly_cooldown",
+            "rc_monthly_cooldown",
+            "rc_rewards_ready",
+            "rc_crate_keys_total",
+            "rc_crate_opens_total"
     );
 
     private EssentialsPlaceholders() {
@@ -63,6 +75,31 @@ public final class EssentialsPlaceholders {
         RareCandyPlaceholders.registerPlayer("rc_playtime", 1000, EssentialsPlaceholders::resolveRcPlaytime);
         RareCandyPlaceholders.registerServer("rc_total_joined", 5000,
                 () -> String.valueOf(Math.max(0, DiscordBridgeService.getCachedTotalJoinedUsers())));
+        RareCandyPlaceholders.registerPlayer("rc_daily_streak", 1000,
+                uuid -> String.valueOf(RewardService.getProgress(uuid, RewardTrackType.DAILY).currentStreak()));
+        RareCandyPlaceholders.registerPlayer("rc_daily_best_streak", 1000,
+                uuid -> String.valueOf(RewardService.getProgress(uuid, RewardTrackType.DAILY).bestStreak()));
+        RareCandyPlaceholders.registerPlayer("rc_daily_cooldown", 1000,
+                uuid -> resolveRewardCooldown(uuid, RewardTrackType.DAILY));
+        RareCandyPlaceholders.registerPlayer("rc_weekly_cooldown", 1000,
+                uuid -> resolveRewardCooldown(uuid, RewardTrackType.WEEKLY));
+        RareCandyPlaceholders.registerPlayer("rc_monthly_cooldown", 1000,
+                uuid -> resolveRewardCooldown(uuid, RewardTrackType.MONTHLY));
+        RareCandyPlaceholders.registerPlayer("rc_rewards_ready", 1000,
+                uuid -> String.valueOf(RewardService.countReadyTracks(uuid, System.currentTimeMillis())));
+        RareCandyPlaceholders.registerPlayer("rc_crate_keys_total", 1000,
+                uuid -> String.valueOf(CrateService.getTotalVirtualKeys(uuid)));
+        RareCandyPlaceholders.registerPlayer("rc_crate_opens_total", 1000,
+                uuid -> String.valueOf(CrateService.getTotalOpens(uuid)));
+    }
+
+    private static String resolveRewardCooldown(UUID uuid, RewardTrackType track) {
+        if (uuid == null || track == null) {
+            return "Ready";
+        }
+        long next = RewardService.getProgress(uuid, track).nextClaimAt();
+        long rem = Math.max(0L, next - System.currentTimeMillis());
+        return RewardPolicy.formatCountdown(rem);
     }
 
     public static void unregisterRareCandyPlaceholders() {

@@ -19,11 +19,13 @@ import com.rarecandy.essentials.libs.RuntimeLibraryManager;
 import com.rarecandy.essentials.migration.FtbEssentialsImporter;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.placeholder.EssentialsPlaceholders;
+import com.rarecandy.essentials.service.CrateService;
 import com.rarecandy.essentials.service.DiagnosticsDumpService;
 import com.rarecandy.essentials.service.EssentialsSignService;
 import com.rarecandy.essentials.service.JailService;
 import com.rarecandy.essentials.service.KitService;
 import com.rarecandy.essentials.service.PunishmentService;
+import com.rarecandy.essentials.service.RewardService;
 import com.rarecandy.essentials.service.VanishService;
 import com.rarecandy.essentials.service.WarpService;
 import com.rarecandy.essentials.service.WorldTimeWeatherService;
@@ -71,6 +73,9 @@ public final class EssentialsAdminCommand {
                 .then(Commands.literal("info")
                         .requires(EssentialsPermissions.require(EssentialsPermissions.ADMIN))
                         .executes(ctx -> showInfo(ctx.getSource())))
+                .then(Commands.literal("modules")
+                        .requires(EssentialsPermissions.require(EssentialsPermissions.ADMIN))
+                        .executes(ctx -> listModules(ctx.getSource())))
                 .then(Commands.literal("reload")
                         .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_RELOAD))
                         .executes(ctx -> reloadAll(ctx.getSource())))
@@ -163,6 +168,8 @@ public final class EssentialsAdminCommand {
                 + " &7(enabled=" + CustomCommandConfig.get().enabled() + ")");
         CommandHelper.sendSuccess(source, "&7Worth Entries: &f" + WorthConfig.get().prices().size()
                 + " &7| Registered Signs: &f" + EssentialsSignService.size());
+        CommandHelper.sendSuccess(source, "&7Crates: &f" + CrateService.size()
+                + " &7(blocks=" + CrateService.locationSize() + ")");
         CommandHelper.sendSuccess(source, "&7Moderation: &fmutes=" + PunishmentService.getActiveMuteCount()
                 + ", jails=" + JailService.getActiveJailCount()
                 + ", vanished=" + VanishService.getVanishedCount());
@@ -237,11 +244,35 @@ public final class EssentialsAdminCommand {
         }
 
         try {
+            RewardService.reload(configRoot);
+            if (DatabaseManager.isAvailable()) {
+                RewardService.reloadChestsFromDatabase();
+            }
+        } catch (Exception ex) {
+            issues.add("config/rewards.toml");
+            LOGGER.error("[RareCandyEssentials] Failed to reload rewards configs: {}", ex.getMessage(), ex);
+        }
+
+        try {
+            CrateService.reload(configRoot);
+            if (DatabaseManager.isAvailable()) {
+                CrateService.reloadLocationsFromDatabase();
+            }
+            for (String crateId : CrateService.getCrateIds()) {
+                CrateService.refreshAllHologramsForCrate(crateId);
+            }
+        } catch (Exception ex) {
+            issues.add("config/crates.toml");
+            LOGGER.error("[RareCandyEssentials] Failed to reload crates configs: {}", ex.getMessage(), ex);
+        }
+
+        try {
             if (DatabaseManager.isAvailable()) {
                 spawns = SpawnService.reloadFromDatabase();
                 warps = WarpService.reloadFromDatabase();
                 JailService.reloadFromDatabase();
                 EssentialsSignService.reloadFromDatabase();
+                PunishmentService.warmCachesFromDatabase(System.currentTimeMillis());
             } else {
                 spawns = SpawnService.size();
                 warps = WarpService.size();
@@ -273,6 +304,10 @@ public final class EssentialsAdminCommand {
         LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
         EssentialsConfig.ConfigSnapshot config = EssentialsConfig.get();
         CommandHelper.sendSuccess(source, locale.moduleListHeader());
+        for (Map.Entry<String, Boolean> master : EssentialsConfig.masterModules().asMap().entrySet()) {
+            String state = Boolean.TRUE.equals(master.getValue()) ? "&aenabled" : "&cdisabled";
+            CommandHelper.sendSuccess(source, "&7[Master] &e" + master.getKey() + "&7: " + state);
+        }
         for (Map.Entry<String, Boolean> entry : config.modules().entrySet()) {
             String state = Boolean.TRUE.equals(entry.getValue()) ? "&aenabled" : "&cdisabled";
             String line = LocaleConfig.render(locale.moduleListEntry(), Map.of(
@@ -281,6 +316,7 @@ public final class EssentialsAdminCommand {
             ));
             CommandHelper.sendSuccess(source, line);
         }
+        CommandHelper.sendSuccess(source, "&7Note: Toggling modules takes full effect after a server restart for command safety.");
         return 1;
     }
 

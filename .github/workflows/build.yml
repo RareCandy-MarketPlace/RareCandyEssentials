@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: RareCandy-MarketPlace/RareCandyAPI
-          ref: v1.0.0
+          ref: v1.1.0
           path: .ci/rarecandyapi
           token: ${{ secrets.RARECANDY_API_TOKEN || github.token }}
 

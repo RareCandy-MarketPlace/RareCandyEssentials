@@ -84,7 +84,16 @@ public final class KitListGui {
             lore.add("&7Left-click: &aclaim");
             lore.add("&7Right-click: &bpreview");
 
-            ItemBuilder builder = ItemBuilder.of(KitItemSerializer.resolveIcon(kit.icon()))
+            String stateIconKey = switch (eval.state()) {
+                case AVAILABLE -> "available";
+                case LOCKED_PERMISSION -> "no_permission";
+                case ON_COOLDOWN -> "on_cooldown";
+                case ONE_TIME_CLAIMED -> "one_time_claimed";
+                case REQUIREMENTS_NOT_MET, INSUFFICIENT_FUNDS -> "requirements_not_met";
+            };
+            ItemBuilder builder = ItemBuilder.of(KitItemSerializer.resolveIconStack(
+                            kit.resolveIconForState(stateIconKey), kit.iconSnbt(), kit.iconComponents(),
+                            kit.iconCustomModelData(), kit.iconGlint(), viewer.registryAccess(), Items.CHEST))
                     .name(kit.displayName())
                     .lore(lore);
             return GuiItem.of(builder.build(), ctx -> {
@@ -95,7 +104,9 @@ public final class KitListGui {
                 if (kit.hasCost() && !bypassCost && eval.isAvailable()) {
                     String priceLabel = formatMoney(kit.currency(), kit.cost());
                     ConfirmGui.create("&ePurchase " + kit.id() + "?")
-                            .displayItem(ItemBuilder.of(KitItemSerializer.resolveIcon(kit.icon()))
+                            .displayItem(ItemBuilder.of(KitItemSerializer.resolveIconStack(
+                                            kit.icon(), kit.iconSnbt(), kit.iconComponents(),
+                                            kit.iconCustomModelData(), kit.iconGlint(), viewer.registryAccess(), Items.CHEST))
                                     .name(kit.displayName())
                                     .lore("&7Cost: &e" + priceLabel))
                             .confirmItem(ItemBuilder.of(Items.LIME_WOOL).name("&aConfirm Claim"))
@@ -127,6 +138,7 @@ public final class KitListGui {
             case ONE_TIME_CLAIMED -> "&c[CLAIMED]";
             case LOCKED_PERMISSION -> "&c[LOCKED]";
             case INSUFFICIENT_FUNDS -> "&c[COST: " + formatMoney(eval.currency(), eval.cost()) + "]";
+            case REQUIREMENTS_NOT_MET -> "&c[REQUIREMENTS]";
         };
     }
 
@@ -169,6 +181,8 @@ public final class KitListGui {
                             "name", kit.id(),
                             "cost", formatMoney(result.currency(), result.cost())
                     ))));
+            case REQUIREMENTS_NOT_MET -> CommandHelper.sendError(player.createCommandSourceStack(),
+                    LocaleConfig.withPrefix(locale, "&cYou do not meet the requirements for kit '" + kit.id() + "'."));
             case PAYMENT_FAILED, DELIVERY_FAILED -> CommandHelper.sendError(player.createCommandSourceStack(),
                     LocaleConfig.withPrefix(locale, "&cFailed to deliver kit '" + kit.id() + "'. Any charge was refunded."));
         }
