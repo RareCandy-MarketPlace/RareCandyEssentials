@@ -1,9 +1,7 @@
 package com.rarecandy.essentials.placeholder;
 
 import com.rarecandy.essentials.config.EssentialsConfig;
-import com.rarecandy.essentials.discord.DiscordBridgeService;
 import com.rarecandy.essentials.service.AfkService;
-import com.rarecandy.essentials.service.CrateService;
 import com.rarecandy.essentials.service.EconomyService;
 import com.rarecandy.essentials.service.HomeService;
 import com.rarecandy.essentials.service.JailService;
@@ -16,6 +14,7 @@ import com.rarecandy.essentials.service.PunishmentService;
 import com.rarecandy.essentials.service.RewardService;
 import com.rarecandy.essentials.service.VanishService;
 import com.rarecandy.essentials.service.WarpService;
+import com.rarecandy.essentials.storage.EssentialsDatabase;
 import com.rarecandy.essentials.storage.UserData;
 import com.rarecandy.essentials.storage.UserRepository;
 import com.rarecandy.rarecandyapi.placeholder.PlaceholderRegistry;
@@ -40,7 +39,7 @@ public final class EssentialsPlaceholders {
             "nick", "nick_stripped", "realname", "homes_used", "homes_max",
             "afk", "afk_tag", "vanished", "playtime", "playtime_hours",
             "mail_unread", "bal", "bal_formatted", "world", "jail",
-            "muted", "god", "fly", "discord_linked"
+            "muted", "god", "fly"
     );
     public static final List<String> RC_PLACEHOLDER_IDS = List.of(
             "rc_nickname",
@@ -54,9 +53,7 @@ public final class EssentialsPlaceholders {
             "rc_daily_cooldown",
             "rc_weekly_cooldown",
             "rc_monthly_cooldown",
-            "rc_rewards_ready",
-            "rc_crate_keys_total",
-            "rc_crate_opens_total"
+            "rc_rewards_ready"
     );
 
     private EssentialsPlaceholders() {
@@ -74,7 +71,7 @@ public final class EssentialsPlaceholders {
         RareCandyPlaceholders.registerPlayer("rc_homes", 1000, uuid -> String.valueOf(HomeService.getCachedHomeCount(uuid)));
         RareCandyPlaceholders.registerPlayer("rc_playtime", 1000, EssentialsPlaceholders::resolveRcPlaytime);
         RareCandyPlaceholders.registerServer("rc_total_joined", 5000,
-                () -> String.valueOf(Math.max(0, DiscordBridgeService.getCachedTotalJoinedUsers())));
+                () -> String.valueOf(Math.max(0, EssentialsDatabase.countUniqueUsers())));
         RareCandyPlaceholders.registerPlayer("rc_daily_streak", 1000,
                 uuid -> String.valueOf(RewardService.getProgress(uuid, RewardTrackType.DAILY).currentStreak()));
         RareCandyPlaceholders.registerPlayer("rc_daily_best_streak", 1000,
@@ -87,10 +84,6 @@ public final class EssentialsPlaceholders {
                 uuid -> resolveRewardCooldown(uuid, RewardTrackType.MONTHLY));
         RareCandyPlaceholders.registerPlayer("rc_rewards_ready", 1000,
                 uuid -> String.valueOf(RewardService.countReadyTracks(uuid, System.currentTimeMillis())));
-        RareCandyPlaceholders.registerPlayer("rc_crate_keys_total", 1000,
-                uuid -> String.valueOf(CrateService.getTotalVirtualKeys(uuid)));
-        RareCandyPlaceholders.registerPlayer("rc_crate_opens_total", 1000,
-                uuid -> String.valueOf(CrateService.getTotalOpens(uuid)));
     }
 
     private static String resolveRewardCooldown(UUID uuid, RewardTrackType track) {
@@ -211,7 +204,6 @@ public final class EssentialsPlaceholders {
             case "muted" -> String.valueOf(PunishmentService.getActiveMute(uuid, now).isPresent());
             case "god" -> String.valueOf(PlayerUtilityService.isGodMode(uuid));
             case "fly" -> String.valueOf(PlayerUtilityService.getOrCreate(uuid).isFlyEnabled());
-            case "discord_linked" -> String.valueOf(DiscordBridgeService.isLinked(uuid));
             default -> null;
         };
     }
@@ -221,7 +213,7 @@ public final class EssentialsPlaceholders {
             case "nick", "nick_stripped", "realname", "homes_used", "homes_max",
                  "afk", "afk_tag", "vanished", "playtime", "playtime_hours",
                  "mail_unread", "bal", "bal_formatted", "world", "jail",
-                 "muted", "god", "fly", "discord_linked" -> true;
+                 "muted", "god", "fly" -> true;
             default -> false;
         };
     }

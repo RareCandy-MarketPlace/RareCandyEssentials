@@ -1,15 +1,11 @@
 package com.rarecandy.essentials;
 
-import com.rarecandy.essentials.config.DiscordConfig;
 import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.ModerationConfig;
-import com.rarecandy.essentials.crates.CrateAnimationType;
-import com.rarecandy.essentials.crates.CrateMilestone;
 import com.rarecandy.essentials.kits.KitEquipmentHelper;
 import com.rarecandy.essentials.kits.KitRequirementsEvaluator;
 import com.rarecandy.essentials.moderation.PunishmentType;
 import com.rarecandy.essentials.rewards.RewardTrackType;
-import com.rarecandy.essentials.service.CrateService;
 import com.rarecandy.essentials.service.KitService;
 import com.rarecandy.essentials.service.PunishmentService;
 import com.rarecandy.essentials.service.RewardService;
@@ -21,7 +17,6 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -140,7 +135,7 @@ class HardeningGapPatchTest {
     }
 
     @Test
-    void rewardsIpCapAndCrateSerialsMilestonesGlobalLimitsAndCaps(@TempDir Path tempDir) {
+    void rewardsIpCapAndFourMasterModulesEnforced(@TempDir Path tempDir) {
         try {
             DatabaseManager.initStandalone(tempDir);
             assertTrue(EssentialsDatabase.init());
@@ -153,34 +148,12 @@ class HardeningGapPatchTest {
             assertFalse(RewardService.isIpClaimAllowed("198.51.100.20", RewardTrackType.DAILY, p3, "2026-12-27", 2));
             assertTrue(RewardService.isIpClaimAllowed("198.51.100.20", RewardTrackType.DAILY, p1, "2026-12-27", 2));
 
-            assertTrue(EssentialsDatabase.trySpendKeySerialSync("serial-abc", "rare", p1, "Ash", 1000L));
-            assertFalse(EssentialsDatabase.trySpendKeySerialSync("serial-abc", "rare", p2, "Misty", 2000L));
-
-            CrateMilestone m10 = new CrateMilestone(10, false, "10 Opens", List.of("say 10"));
-            CrateMilestone mRep = new CrateMilestone(25, true, "Every 25", List.of("say 25"));
-            assertTrue(m10.matchesOpenCount(10));
-            assertFalse(m10.matchesOpenCount(20));
-            assertTrue(mRep.matchesOpenCount(25));
-            assertTrue(mRep.matchesOpenCount(50));
-            assertTrue(EssentialsDatabase.tryClaimCrateMilestoneSync(p1, "vote", 10, 1000L));
-            assertFalse(EssentialsDatabase.tryClaimCrateMilestoneSync(p1, "vote", 10, 2000L));
-
-            assertTrue(EssentialsDatabase.tryConsumeCrateGlobalLimitSync("legendary", "mythic", 2, 24, 1000L));
-            assertTrue(EssentialsDatabase.tryConsumeCrateGlobalLimitSync("legendary", "mythic", 2, 24, 2000L));
-            assertFalse(EssentialsDatabase.tryConsumeCrateGlobalLimitSync("legendary", "mythic", 2, 24, 3000L));
-            assertTrue(EssentialsDatabase.tryConsumeCrateGlobalLimitSync("legendary", "mythic", 2, 24, 1000L + (25L * 3_600_000L)));
-
-            assertTrue(CrateService.isWithinEffectRadius(10, 64, 0, 0, 64, 0, 24));
-            assertFalse(CrateService.isWithinEffectRadius(25, 64, 0, 0, 64, 0, 24));
-            assertEquals(CrateAnimationType.QUICK, CrateService.resolveEffectiveAnimation(CrateAnimationType.QUICK, 2, 3));
-            assertEquals(CrateAnimationType.CSGO, CrateService.resolveEffectiveAnimation(CrateAnimationType.QUICK, 3, 3));
-
-            DiscordConfig.setDebugCategoriesForTest(Set.of("RATE_LIMITS", "BAN_SYNC"));
-            assertTrue(DiscordConfig.isDebugCategoryEnabled("rate_limits"));
-            assertFalse(DiscordConfig.isDebugCategoryEnabled("GROUP_SYNC"));
-            assertEquals(true, EssentialsConfig.masterModules().crates());
+            assertEquals(4, EssentialsConfig.masterModules().asMap().size());
+            assertTrue(EssentialsConfig.masterModules().essentialsCore());
+            assertTrue(EssentialsConfig.masterModules().moderation());
+            assertTrue(EssentialsConfig.masterModules().kits());
+            assertTrue(EssentialsConfig.masterModules().rewards());
         } finally {
-            DiscordConfig.setDebugCategoriesForTest(Set.of());
             EssentialsDatabase.resetState();
             DatabaseManager.close();
         }

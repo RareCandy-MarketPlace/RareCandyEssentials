@@ -13,12 +13,11 @@ Server-side EssentialsX-parity core utility mod for the RareCandy Mod Suite.
 ## Installation & Zero-JarJar Architecture
 
 1. Install `RareCandy API-Neoforge-1.21.1-1.1.0.jar` (owns shared `HikariCP`, `sqlite-jdbc`, and `mysql-connector-j`; zero `org.slf4j` embeds).
-2. Drop `RareCandyEssentials-NeoForge-1.21.1-1.2.0-rc.6.jar` into `mods/`.
+2. Drop `RareCandyEssentials-NeoForge-1.21.1-1.2.0-rc.7.jar` into `mods/`.
 3. `RareCandyEssentials` contains zero embedded `META-INF/jarjar/` dependencies and uses NeoForge's built-in NightConfig TOML parser.
 4. Configure database backend (SQLite default or MySQL) via `RareCandyAPI`.
 5. All mod configs generate cleanly inside `config/rarecandyessentials/`:
-   - `config/`: `core.toml`, `gameplay.toml`, `social.toml`, `economy.toml` (includes `[worth_prices]`), `moderation.toml` (LiteBans-style punishment suite), `rewards.toml` (Daily/Weekly/Monthly rewards), `crates.toml` (server-side crates), `discord.toml` (isolated for secret safety), `kits.toml`, and `custom_commands.toml`.
-   - `crates/`: per-crate TOML definitions (`vote.toml`, `rare.toml`, `legendary.toml` seeded when empty).
+   - `config/`: `core.toml`, `gameplay.toml`, `social.toml`, `economy.toml` (includes `[worth_prices]`), `moderation.toml` (LiteBans-style punishment suite), `rewards.toml` (Daily/Weekly/Monthly rewards), `kits.toml`, and `custom_commands.toml`.
    - `rewards/`: `daily.toml` (30-day calendar), `weekly.toml`, and `monthly.toml`.
    - `kits/`: per-kit TOML definitions (`starter.toml`, `rank_vip.toml`, `gym_badge_1.toml` seeded when empty).
    - `lang/`: `messages.toml`.
@@ -30,14 +29,11 @@ Server-side EssentialsX-parity core utility mod for the RareCandy Mod Suite.
 - [Command Reference](docs/commands.md)
 - [Moderation Suite (LiteBans Parity)](docs/moderation.md)
 - [Daily, Weekly & Monthly Rewards](docs/rewards.md)
-- [Server-Side Crates](docs/crates.md)
 - [Configuration Reference](docs/configuration.md)
-- [Discord Bridge Setup](docs/discord-setup.md)
 - [Categorized Kits](docs/kits.md)
 - [Custom Commands Bridge](docs/custom-commands.md)
 - [Signs and Economy](docs/signs-and-economy.md)
 - [Permissions Reference](docs/permissions.md)
-- [Runtime Libraries](docs/libraries.md)
 - [Migration and Coexistence](docs/migration.md)
 
 ## Coexistence & Migration
@@ -62,15 +58,13 @@ Server-side EssentialsX-parity core utility mod for the RareCandy Mod Suite.
 | `chat` | `true` | `/emsg`, `/r`, `/msgtoggle`, `/ignore`, `/socialspy`, `/nick`, `/realname`, `/broadcast`, `/helpop`, `/seen`, `/list`, `/whois`, `/ping`, `/near`, `/suicide` |
 | `mail` | `true` | `/mail send|read|clear|sendall`, offline delivery, clickable join notice, O(1) unread cache |
 | `afk` | `true` | `/afk [reason]`, 20-tick sweep, head-turn tolerance, optional auto-kick, vanish-aware broadcasts |
-| `moderation` | `true` | Full LiteBans-style suite (`-s`/`-S`/`-p`/`--override`, `@templates`, `/eban`, `/tempban`, `/ipban`, `/tempipban`, `/unban`, `/unbanip`, `/mute`, `/tempmute`, `/ipmute`, `/tempipmute`, `/unmute`, `/unmuteip`, `/warn`, `/tempwarn`, `/unwarn`, `/warnings`, `/ekick`, `/kickall`, `/history`, `/staffhistory`, `/checkban`, `/checkmute`, `/banlist`, `/dupeip`/`/alts`, `/iphistory`, `/prunehistory`, `/staffrollback`, `/lockdown`, `/clearchat`, `/mutechat`, `/togglechat`), jails, vanish, `/invsee`, `/ec`, `/ci`, `/sudo`, Discord audit |
+| `moderation` | `true` | Full LiteBans-style suite (`-s`/`-S`/`-p`/`--override`, `@templates`, `/eban`, `/tempban`, `/ipban`, `/tempipban`, `/unban`, `/unbanip`, `/mute`, `/tempmute`, `/ipmute`, `/tempipmute`, `/unmute`, `/unmuteip`, `/warn`, `/tempwarn`, `/unwarn`, `/warnings`, `/ekick`, `/kickall`, `/history`, `/staffhistory`, `/checkban`, `/checkmute`, `/banlist`, `/dupeip`/`/alts`, `/iphistory`, `/prunehistory`, `/staffrollback`, `/lockdown`, `/clearchat`, `/mutechat`, `/togglechat`), jails, vanish, `/invsee`, `/ec`, `/ci`, `/sudo`, webhook audit |
 | `kits` | `true` | `/kit [name|preview <name>]`, `/kits`, `/createkit`, `/delkit`, SNBT DataComponent preservation, first-join kit |
 | `utility` | `true` | `/heal`, `/feed`, `/fly` (`CREATIVE_FLIGHT`), `/god`, `/speed`, `/egamemode`, `/ext`, `/burn`, `/eexp`, `/rest`, `/repair`, `/hat`, `/rename`, `/lore`, `/eenchant`, `/egive`, `/item`, `/more`, `/skull`, `/condense`, `/book`, 7 portable workstations, `/disposal`, `/break`, `/compass`, `/depth`, `/getpos`, `/recipe`, `/powertool`, `/unlimited` |
 | `world` | `true` | `/etime`, `/day`, `/night`, `/eweather`, `/sun`, `/rain`, `/thunder`, `/ptime`, `/pweather`, Pixelmon-safe `/killall`/`/butcher`/`/remove`, `/spawnmob`, `/lightning`, zero-grief fun commands, `/spawner`, `/tree`, `/bigtree`, `/ice`, `/snow`, `/gc`, `/itemdb`, `/worlds`, `/world`, `keepinv`/`keepxp` |
 | `economy` | `true` | `/balance`, `/baltop` (async cached), `/pay` (transactional + confirm), `/paytoggle`, `/payconfirmtoggle`, `/worth`, `/setworth`, `/sell`, `/sellgui`, command costs |
 | `signs` | `true` | All 16 EssentialsX sign types (including `[Trade]`) with waxing, anti-forgery, break/support-block protection, and explosion protection |
 | `rewards` | `true` | `/rewards`, `/daily` (30-day calendar), `/weekly`, `/monthly`, streak tracking, playtime gate, physical reward chest holograms, `/daily top`, `/daily stats`, `/daily edit`, and `%rc_daily_*%` placeholders |
-| `crates` | `true` | `/crate` (`/crates`), 7 animation modes (`CSGO`, `ROULETTE`, `WHEEL`, `COSMIC`, `WONDER`, `QUICK`, `INSTANT`), physical/virtual keys, crash-safe pending claims, holograms, pity, `/crate edit`, and `%rc_crate_*%` placeholders |
-| `discord` | `false` | Pure JDK 21 Discord Gateway v10 + REST v10 + Webhook + Log4j2 console + account link, anti-farming link rewards, `!list`/`!tps`/`!whois`, topic updater, nick/ban/mute sync, and link-to-join gate (`connections.toml` + `config/discord.toml`) |
 
 ## Pure Server-Side Vanish Notes
 
@@ -80,7 +74,7 @@ Server-side EssentialsX-parity core utility mod for the RareCandy Mod Suite.
 
 ## Placeholders (`PlaceholderRegistry` prefix: `ess`)
 
-- Player: `%ess_nick%`, `%ess_nick_stripped%`, `%ess_realname%`, `%ess_homes_used%`, `%ess_homes_max%`, `%ess_afk%`, `%ess_afk_tag%`, `%ess_vanished%`, `%ess_playtime%`, `%ess_playtime_hours%`, `%ess_mail_unread%`, `%ess_bal%`, `%ess_bal_formatted%`, `%ess_world%`, `%ess_jail%`, `%ess_muted%`, `%ess_god%`, `%ess_fly%`, `%ess_discord_linked%`
+- Player: `%ess_nick%`, `%ess_nick_stripped%`, `%ess_realname%`, `%ess_homes_used%`, `%ess_homes_max%`, `%ess_afk%`, `%ess_afk_tag%`, `%ess_vanished%`, `%ess_playtime%`, `%ess_playtime_hours%`, `%ess_mail_unread%`, `%ess_bal%`, `%ess_bal_formatted%`, `%ess_world%`, `%ess_jail%`, `%ess_muted%`, `%ess_god%`, `%ess_fly%`
 - Server: `%ess_online_visible%`, `%ess_warps_count%`
 
 ## Essentials Signs Quick Reference

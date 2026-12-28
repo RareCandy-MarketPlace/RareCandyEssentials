@@ -30,17 +30,33 @@ public final class RewardConfigStore {
             RewardPolicy.ResetMode resetMode,
             long cooldownSeconds,
             long streakResetHours,
-            boolean loopAfterFinalDay
+            boolean loopAfterFinalDay,
+            long minPlaytimeMinutes,
+            RewardPolicy.PlaytimeMode playtimeMode
     ) {
+        public TrackSettings(
+                boolean enabled,
+                RewardPolicy.ResetMode resetMode,
+                long cooldownSeconds,
+                long streakResetHours,
+                boolean loopAfterFinalDay
+        ) {
+            this(enabled, resetMode, cooldownSeconds, streakResetHours, loopAfterFinalDay,
+                    -1L, RewardPolicy.PlaytimeMode.LIFETIME);
+        }
+
         public long streakResetMs() {
             return streakResetHours <= 0L ? 0L : streakResetHours * 3_600_000L;
         }
 
         public static TrackSettings defaultFor(RewardTrackType type) {
             return switch (type) {
-                case DAILY -> new TrackSettings(true, RewardPolicy.ResetMode.COOLDOWN, 86_400L, 48L, true);
-                case WEEKLY -> new TrackSettings(true, RewardPolicy.ResetMode.COOLDOWN, 604_800L, 336L, true);
-                case MONTHLY -> new TrackSettings(true, RewardPolicy.ResetMode.COOLDOWN, 2_592_000L, 1440L, true);
+                case DAILY -> new TrackSettings(true, RewardPolicy.ResetMode.COOLDOWN, 86_400L, 48L, true,
+                        10L, RewardPolicy.PlaytimeMode.DAY_AFTER_RESET);
+                case WEEKLY -> new TrackSettings(true, RewardPolicy.ResetMode.COOLDOWN, 604_800L, 336L, true,
+                        30L, RewardPolicy.PlaytimeMode.SINCE_RESET_CAPPED);
+                case MONTHLY -> new TrackSettings(true, RewardPolicy.ResetMode.COOLDOWN, 2_592_000L, 1440L, true,
+                        60L, RewardPolicy.PlaytimeMode.SINCE_RESET_CAPPED);
             };
         }
     }
@@ -192,7 +208,7 @@ public final class RewardConfigStore {
                 "   3) Inline components: \"minecraft:paper[custom_model_data=1005] x1\"",
                 "   4) Lossless SNBT:     '{id:\"minecraft:diamond\",count:2}' (via /rcapi iteminfo)",
                 " Command Placeholders: {player}, {uuid}, {day}, {streak}, {track}",
-                " Crate Key Example: commands = [\"crate key give {player} vote 1 --virtual\"]",
+                " Economy Example: commands = [\"eco give {player} 500\"]",
                 " VIP Bypass: rewards.resetbypass | .playtimebypass | .ipbypass | .autoclaim",
                 " Documentation: docs/rewards.md | docs/permissions.md",
                 " ============================================================================="
@@ -272,7 +288,11 @@ public final class RewardConfigStore {
             long cdSec = Math.max(1L, TomlConfigLoader.getLong(cfg, List.of("tracks", sec, "cooldown_seconds"), td.cooldownSeconds()));
             long resetHours = Math.max(0L, TomlConfigLoader.getLong(cfg, List.of("tracks", sec, "streak_reset_hours"), td.streakResetHours()));
             boolean loop = TomlConfigLoader.getBool(cfg, List.of("tracks", sec, "loop_after_final_day"), td.loopAfterFinalDay());
-            tracks.put(t, new TrackSettings(tEnabled, RewardPolicy.ResetMode.fromString(modeRaw), cdSec, resetHours, loop));
+            long fallbackPlay = cfg.contains(List.of("playtime_gate", "min_playtime_minutes")) ? minPlay : td.minPlaytimeMinutes();
+            long trackMinPlay = Math.max(0L, TomlConfigLoader.getLong(cfg, List.of("tracks", sec, "min_playtime_minutes"), fallbackPlay));
+            String playModeRaw = TomlConfigLoader.getString(cfg, List.of("tracks", sec, "playtime_mode"), td.playtimeMode().name());
+            RewardPolicy.PlaytimeMode playMode = RewardPolicy.PlaytimeMode.fromString(playModeRaw, td.playtimeMode());
+            tracks.put(t, new TrackSettings(tEnabled, RewardPolicy.ResetMode.fromString(modeRaw), cdSec, resetHours, loop, trackMinPlay, playMode));
         }
 
         return new RewardsSettings(

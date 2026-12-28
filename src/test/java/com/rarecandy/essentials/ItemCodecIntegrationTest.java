@@ -1,8 +1,5 @@
 package com.rarecandy.essentials;
 
-import com.rarecandy.essentials.crates.CrateConfigStore;
-import com.rarecandy.essentials.crates.CrateDefinition;
-import com.rarecandy.essentials.crates.CrateReward;
 import com.rarecandy.essentials.kits.KitCategory;
 import com.rarecandy.essentials.kits.KitConfigStore;
 import com.rarecandy.essentials.kits.KitDefinition;
@@ -135,12 +132,10 @@ class ItemCodecIntegrationTest {
     }
 
     @Test
-    void rewardsAndCratesLoadAndRoundTripStructuredItemSpecsAndKeyMeta(@TempDir Path tempDir) throws Exception {
+    void rewardsLoadAndRoundTripStructuredItemSpecs(@TempDir Path tempDir) throws Exception {
         Path modDir = tempDir.resolve("rarecandyessentials");
         Path rewardsDir = modDir.resolve("rewards");
-        Path cratesDir = modDir.resolve("crates");
         Files.createDirectories(rewardsDir);
-        Files.createDirectories(cratesDir);
 
         String dailyToml = """
                 config_version = 1
@@ -177,53 +172,5 @@ class ItemCodecIntegrationTest {
         RewardTier reloadedTier = RewardConfigStore.loadAll(tempDir).tiersByTrack().get(RewardTrackType.DAILY).get(0);
         assertEquals(321, reloadedTier.iconCustomModelData());
         assertEquals(1, reloadedTier.itemSpecs().size());
-
-        String crateToml = """
-                config_version = 1
-                id = "codec"
-                display_name = "&6Codec Crate"
-                [key]
-                mode = "BOTH"
-                material = "@item:codec_key"
-                custom_model_data = 555
-                glint = true
-                snbt = '{id:"minecraft:tripwire_hook",count:1}'
-                components = '{"minecraft:custom_model_data":555}'
-                [[rewards]]
-                id = "custom_prize"
-                display_name = "&dCustom Prize"
-                rarity_tier = "EPIC"
-                weight = 10.0
-                icon = "minecraft:nether_star"
-                icon_custom_model_data = 666
-                icon_glint = true
-                icon_components = '{"minecraft:custom_model_data":666}'
-                items = ["@item:epic_orb x1", '{id:"minecraft:gold_ingot",count:8}']
-                [[rewards.item_specs]]
-                material = "minecraft:diamond"
-                amount = 2
-                glint = true
-                custom_model_data = 77
-                """;
-        Files.writeString(cratesDir.resolve("codec.toml"), crateToml, StandardCharsets.UTF_8);
-
-        CrateConfigStore.LoadedCrates crates = CrateConfigStore.loadAll(tempDir);
-        CrateDefinition crate = crates.crates().get("codec");
-        assertNotNull(crate);
-        assertEquals("@item:codec_key", crate.keyMaterial());
-        assertEquals("{id:\"minecraft:tripwire_hook\",count:1}", crate.keySnbt());
-        assertEquals("{\"minecraft:custom_model_data\":555}", crate.keyComponents());
-        assertEquals(1, crate.rewards().size());
-        CrateReward reward = crate.rewards().get(0);
-        assertEquals(666, reward.iconCustomModelData());
-        assertEquals(Boolean.TRUE, reward.iconGlint());
-        assertEquals(2, reward.itemsRaw().size());
-        assertEquals(1, reward.itemSpecs().size());
-        assertEquals("minecraft:diamond", reward.itemSpecs().get(0).material());
-
-        assertTrue(CrateConfigStore.saveCrate(tempDir, crate));
-        CrateDefinition reloadedCrate = CrateConfigStore.loadAll(tempDir).crates().get("codec");
-        assertEquals("{id:\"minecraft:tripwire_hook\",count:1}", reloadedCrate.keySnbt());
-        assertEquals(1, reloadedCrate.rewards().get(0).itemSpecs().size());
     }
 }

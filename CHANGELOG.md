@@ -2,6 +2,21 @@
 
 All notable changes to `RareCandyEssentials` are documented here.
 
+## 1.2.0-rc.7 - Module Streamlining, Home Bed Guard, Pixelmon 9.4.4 Compat & RTP Chunk Fix
+
+- Permanently removed the built-in Crates module, Discord bridge module, isolated runtime library loader (`RuntimeLibraryManager` / `MiniMessageRuntimeAdapter`), and `connections.toml` (`ConnectionsConfig`) since the server uses external StellarCrates and FlectonePulse; extracted `CapturingCommandSource` to `com.rarecandy.essentials.util` and inlined `stripMinecraftFormatting` in `RankPlaceholderResolver`.
+- Removed `rce_crate_*` and `rce_discord_*` table creation on fresh databases by converting migrations `16`, `17`, `20`, `26-30`, and `34-36` to harmless `SELECT 1;` no-ops (zero `DROP TABLE` statements on existing databases).
+- Fixed `/home bed` permission leak across `/home` tab-completion, `/homes`, `HomeBrowserGui`, and `/home bed` execution (`HomeService.isBedHomeName`, `canAccessHomeName`, `filterVisibleHomes`).
+- Added bytecode-verified `PixelmonPermissionCompat` (`core.toml` `[permissions].fix_pixelmon_missing_permission_nodes = true`) registering the 4 missing Pixelmon 9.4.4 `.other` nodes (`pixelmon.command.givemoney.other`, `lightdrain.other`, `pokerestart.other`, `teraorb.other`) into `PlayerHelper.PERMISSION_NODES` and `PermissionGatherEvent.Nodes` at `EventPriority.LOW` without overwriting existing entries.
+- Fixed `/rtp` and `/tpr` chunk-loading root cause on NeoForge 1.21.1 (`level.getChunk(..., ChunkStatus.FULL, true)` + `chunk.getHeight(...)` instead of reading unloaded chunks at `minBuildHeight = -64`), added dimension ID normalization (`overworld` <-> `minecraft:overworld`), `avoid_ocean_biomes = true`, sturdy/collision/hazard checks, per-player in-flight lock, and structured rejection counter `WARN` logs.
+- Added `HomeBedPermissionTest`, `PixelmonPermissionCompatTest`, and `RtpSafetyAndNormalizationTest`.
+
+## 1.2.0-rc.7 - Per-Track Cycle Playtime Gates & Spaced Rewards GUIs
+
+- Added per-track `min_playtime_minutes` and `playtime_mode` (`DAY_AFTER_RESET`, `SINCE_RESET_CAPPED`, `LIFETIME`) in `config/rewards.toml` (`daily = 10m DAY_AFTER_RESET`, `weekly = 30m SINCE_RESET_CAPPED`, `monthly = 60m SINCE_RESET_CAPPED`), backed by migration `v37` (`rce_reward_progress.cycle_playtime_ms` and `cycle_day_key`, zeroed atomically on claim).
+- Updated `DailyCalendarGui` and `TrackRewardGui` to render 1-slot-spaced layouts (`[10, 12, 14, 16, 28, 30, 32, 34]` on 6-row calendars, `[10, 12, 14, 16]` for 4 weekly tiers, `[11, 13, 15]` for 3 monthly tiers), hidden-tooltip black/gray framing, cycle playtime clocks, and themed `tier.icon()` icons (including Master Ball icons on locked milestones).
+- Added unit and SQLite regression coverage in `RewardsSystemTest`.
+
 ## 1.2.0-rc.6 - Self-Documenting TOMLs, Kits GUI Customization, Creative Ghost Defense & Live QA Fixes
 
 - Upgraded all 22 bundled `.toml` templates and programmatic TOML writers (`KitConfigStore.saveKit`, `RewardConfigStore.saveTrackTiers`, `CrateConfigStore.saveCrate`) to the ASCII `#` self-documenting configuration standard; added `TomlTemplateDocumentationTest`.

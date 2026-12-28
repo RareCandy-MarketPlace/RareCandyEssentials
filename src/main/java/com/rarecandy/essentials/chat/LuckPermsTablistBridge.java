@@ -1,7 +1,6 @@
 package com.rarecandy.essentials.chat;
 
 import com.mojang.logging.LogUtils;
-import com.rarecandy.essentials.discord.DiscordBridgeService;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
@@ -37,7 +36,7 @@ public final class LuckPermsTablistBridge {
             Consumer<Object> listener = LuckPermsTablistBridge::handleUserDataRecalculate;
             Object subscription = subscribeMethod.invoke(eventBus, eventClass, listener);
             SUBSCRIPTION.set(subscription);
-            LOGGER.info("[RareCandyEssentials] Subscribed to LuckPerms UserDataRecalculateEvent for live tablist and Discord sync.");
+            LOGGER.info("[RareCandyEssentials] Subscribed to LuckPerms UserDataRecalculateEvent for live tablist sync.");
         } catch (ClassNotFoundException ex) {
             LOGGER.debug("[RareCandyEssentials] LuckPerms API not present; skipping live rank-change listener.");
         } catch (Throwable ex) {
@@ -80,7 +79,6 @@ public final class LuckPermsTablistBridge {
                     if (TablistService.isActive()) {
                         TablistService.refreshPlayer(online);
                     }
-                    DiscordBridgeService.syncNicknameForPlayer(online);
                 }
             });
         } catch (Throwable ex) {

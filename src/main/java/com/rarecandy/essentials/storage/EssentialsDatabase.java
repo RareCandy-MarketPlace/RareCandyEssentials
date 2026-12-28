@@ -40,24 +40,13 @@ public final class EssentialsDatabase {
     public static final String USER_UTILITY_TABLE = "rce_user_utility";
     public static final String USER_ECONOMY_TABLE = "rce_user_economy";
     public static final String SIGNS_TABLE = "rce_signs";
-    public static final String DISCORD_LINKS_TABLE = "rce_discord_links";
-    public static final String DISCORD_LINK_REWARDS_TABLE = "rce_discord_link_rewards";
-    public static final String DISCORD_PENDING_REWARDS_TABLE = "rce_discord_pending_rewards";
     public static final String USER_CI_CONFIRM_TABLE = "rce_user_ci_confirm";
     public static final String REWARD_PROGRESS_TABLE = "rce_reward_progress";
     public static final String REWARD_CHESTS_TABLE = "rce_reward_chests";
     public static final String REWARD_STATS_TABLE = "rce_reward_stats";
-    public static final String CRATE_KEYS_TABLE = "rce_crate_keys";
-    public static final String CRATE_LOCATIONS_TABLE = "rce_crate_locations";
-    public static final String CRATE_HISTORY_TABLE = "rce_crate_history";
-    public static final String CRATE_PENDING_TABLE = "rce_crate_pending_claims";
-    public static final String CRATE_WIN_COUNTS_TABLE = "rce_crate_win_counts";
     public static final String IP_ALLOWLIST_TABLE = "rce_ip_allowlist";
     public static final String KIT_UNLOCKS_TABLE = "rce_kit_unlocks";
     public static final String REWARD_IP_CLAIMS_TABLE = "rce_reward_ip_claims";
-    public static final String CRATE_MILESTONES_TABLE = "rce_crate_milestones_claimed";
-    public static final String CRATE_GLOBAL_LIMITS_TABLE = "rce_crate_global_limits";
-    public static final String CRATE_SPENT_SERIALS_TABLE = "rce_crate_spent_serials";
 
     public record SqlitePragmaSnapshot(String journalMode, int synchronous, int busyTimeoutMs, int maxPoolSize) {
     }
@@ -66,9 +55,6 @@ public final class EssentialsDatabase {
     }
 
     public record NameHistoryEntry(UUID uuid, String username, long firstSeenMs, long lastSeenMs) {
-    }
-
-    public record GlobalLimitRow(String crateId, String rewardId, int winCount, long resetAtMs) {
     }
 
     private static final String DDL_IP_ALLOWLIST = "CREATE TABLE IF NOT EXISTS " + IP_ALLOWLIST_TABLE + " ("
@@ -92,30 +78,6 @@ public final class EssentialsDatabase {
             + "window_key VARCHAR(32) NOT NULL, "
             + "claimed_at_ms BIGINT NOT NULL, "
             + "PRIMARY KEY (ip_address, track, uuid, window_key)"
-            + ");";
-
-    private static final String DDL_CRATE_MILESTONES = "CREATE TABLE IF NOT EXISTS " + CRATE_MILESTONES_TABLE + " ("
-            + "uuid VARCHAR(36) NOT NULL, "
-            + "crate_id VARCHAR(48) NOT NULL, "
-            + "threshold INT NOT NULL, "
-            + "claimed_at_ms BIGINT NOT NULL, "
-            + "PRIMARY KEY (uuid, crate_id, threshold)"
-            + ");";
-
-    private static final String DDL_CRATE_GLOBAL_LIMITS = "CREATE TABLE IF NOT EXISTS " + CRATE_GLOBAL_LIMITS_TABLE + " ("
-            + "crate_id VARCHAR(48) NOT NULL, "
-            + "reward_id VARCHAR(64) NOT NULL, "
-            + "win_count INT NOT NULL, "
-            + "reset_at_ms BIGINT NOT NULL, "
-            + "PRIMARY KEY (crate_id, reward_id)"
-            + ");";
-
-    private static final String DDL_CRATE_SPENT_SERIALS = "CREATE TABLE IF NOT EXISTS " + CRATE_SPENT_SERIALS_TABLE + " ("
-            + "serial_id VARCHAR(64) PRIMARY KEY, "
-            + "crate_id VARCHAR(48) NOT NULL, "
-            + "used_by_uuid VARCHAR(36) NOT NULL, "
-            + "used_by_name VARCHAR(32) NOT NULL, "
-            + "used_at_ms BIGINT NOT NULL"
             + ");";
 
     private static final AtomicBoolean MIGRATIONS_REGISTERED = new AtomicBoolean(false);
@@ -275,8 +237,22 @@ public final class EssentialsDatabase {
             int bestStreak,
             int totalClaims,
             long lastClaimAt,
-            long nextClaimAt
+            long nextClaimAt,
+            long cyclePlaytimeMs,
+            String cycleDayKey
     ) {
+        public RewardProgressRow(
+                UUID uuid,
+                String track,
+                int currentDay,
+                int currentStreak,
+                int bestStreak,
+                int totalClaims,
+                long lastClaimAt,
+                long nextClaimAt
+        ) {
+            this(uuid, track, currentDay, currentStreak, bestStreak, totalClaims, lastClaimAt, nextClaimAt, 0L, "");
+        }
     }
 
     public record RewardChestRow(
@@ -296,18 +272,6 @@ public final class EssentialsDatabase {
             double averageStreak,
             String topTrack
     ) {
-    }
-
-    public record CrateKeyRow(UUID uuid, String crateId, int amount, int totalOpened, int pityCounter) {
-    }
-
-    public record CrateLocationRow(String world, int x, int y, int z, String crateId) {
-    }
-
-    public record CrateHistoryRow(long id, UUID uuid, String playerName, String crateId, String rewardId, String rarity, long createdAtMs) {
-    }
-
-    public record CratePendingRow(long id, UUID uuid, String crateId, String rewardId, boolean usedFallback, long createdAtMs) {
     }
 
     private static final String DDL_JAILS = "CREATE TABLE IF NOT EXISTS " + JAILS_TABLE + " ("
@@ -394,41 +358,6 @@ public final class EssentialsDatabase {
             + "PRIMARY KEY (world_id, x, y, z)"
             + ");";
 
-    private static final String DDL_DISCORD_LINKS = "CREATE TABLE IF NOT EXISTS " + DISCORD_LINKS_TABLE + " ("
-            + "uuid VARCHAR(36) PRIMARY KEY, "
-            + "discord_id VARCHAR(32) NOT NULL UNIQUE, "
-            + "discord_tag VARCHAR(64), "
-            + "linked_at_ms BIGINT NOT NULL"
-            + ");";
-
-    public record DiscordLinkRow(UUID uuid, String discordId, String discordTag, long linkedAtMs) {
-    }
-
-    private static final String DDL_DISCORD_LINK_REWARDS = "CREATE TABLE IF NOT EXISTS " + DISCORD_LINK_REWARDS_TABLE + " ("
-            + "uuid VARCHAR(36) PRIMARY KEY, "
-            + "discord_id VARCHAR(32) NOT NULL UNIQUE, "
-            + "claimed_at_ms BIGINT NOT NULL"
-            + ");";
-
-    private static final String DDL_DISCORD_PENDING_REWARDS = "CREATE TABLE IF NOT EXISTS " + DISCORD_PENDING_REWARDS_TABLE + " ("
-            + "uuid VARCHAR(36) PRIMARY KEY, "
-            + "discord_id VARCHAR(32) NOT NULL, "
-            + "currency VARCHAR(64), "
-            + "amount VARCHAR(64), "
-            + "kit_name VARCHAR(64), "
-            + "queued_at_ms BIGINT NOT NULL"
-            + ");";
-
-    public record DiscordPendingRewardRow(
-            UUID uuid,
-            String discordId,
-            String currency,
-            String amount,
-            String kitName,
-            long queuedAtMs
-    ) {
-    }
-
     private static final String DDL_USER_CI_CONFIRM = "CREATE TABLE IF NOT EXISTS " + USER_CI_CONFIRM_TABLE + " ("
             + "uuid VARCHAR(36) PRIMARY KEY, "
             + "ci_confirm INT NOT NULL DEFAULT 0, "
@@ -449,32 +378,6 @@ public final class EssentialsDatabase {
             + "track VARCHAR(16) NOT NULL, "
             + "claim_count INT NOT NULL DEFAULT 0, "
             + "PRIMARY KEY (stat_date, track)"
-            + ");";
-
-    private static final String DDL_CRATE_KEYS = "CREATE TABLE IF NOT EXISTS " + CRATE_KEYS_TABLE + " ("
-            + "uuid VARCHAR(36) NOT NULL, "
-            + "crate_id VARCHAR(48) NOT NULL, "
-            + "amount INT NOT NULL DEFAULT 0, "
-            + "total_opened INT NOT NULL DEFAULT 0, "
-            + "pity_counter INT NOT NULL DEFAULT 0, "
-            + "PRIMARY KEY (uuid, crate_id)"
-            + ");";
-
-    private static final String DDL_CRATE_LOCATIONS = "CREATE TABLE IF NOT EXISTS " + CRATE_LOCATIONS_TABLE + " ("
-            + "world VARCHAR(128) NOT NULL, "
-            + "x INT NOT NULL, "
-            + "y INT NOT NULL, "
-            + "z INT NOT NULL, "
-            + "crate_id VARCHAR(48) NOT NULL, "
-            + "PRIMARY KEY (world, x, y, z)"
-            + ");";
-
-    private static final String DDL_CRATE_WIN_COUNTS = "CREATE TABLE IF NOT EXISTS " + CRATE_WIN_COUNTS_TABLE + " ("
-            + "uuid VARCHAR(36) NOT NULL, "
-            + "crate_id VARCHAR(48) NOT NULL, "
-            + "reward_id VARCHAR(64) NOT NULL, "
-            + "win_count INT NOT NULL DEFAULT 0, "
-            + "PRIMARY KEY (uuid, crate_id, reward_id)"
             + ");";
 
     public record UserEconomyRow(UUID uuid, boolean payToggle, boolean payConfirm, long updatedAtMs) {
@@ -544,27 +447,28 @@ public final class EssentialsDatabase {
             DatabaseManager.registerMigration(MOD_ID, 13, "create_rce_user_utility", DDL_USER_UTILITY);
             DatabaseManager.registerMigration(MOD_ID, 14, "create_rce_user_economy", DDL_USER_ECONOMY);
             DatabaseManager.registerMigration(MOD_ID, 15, "create_rce_signs", DDL_SIGNS);
-            DatabaseManager.registerMigration(MOD_ID, 16, "create_rce_discord_links", DDL_DISCORD_LINKS);
-            DatabaseManager.registerMigration(MOD_ID, 17, "create_rce_discord_link_rewards", DDL_DISCORD_LINK_REWARDS);
+            DatabaseManager.registerMigration(MOD_ID, 16, "noop_removed_module_16", "SELECT 1;");
+            DatabaseManager.registerMigration(MOD_ID, 17, "noop_removed_module_17", "SELECT 1;");
             DatabaseManager.registerMigration(MOD_ID, 18, "create_rce_user_ci_confirm", DDL_USER_CI_CONFIRM);
             DatabaseManager.registerMigration(MOD_ID, 19, "ensure_rce_users_last_location", "SELECT 1;");
-            DatabaseManager.registerMigration(MOD_ID, 20, "create_rce_discord_pending_rewards", DDL_DISCORD_PENDING_REWARDS);
+            DatabaseManager.registerMigration(MOD_ID, 20, "noop_removed_module_20", "SELECT 1;");
             DatabaseManager.registerMigration(MOD_ID, 21, "ensure_rce_punishments_litebans_columns", "SELECT 1;");
             DatabaseManager.registerMigration(MOD_ID, 22, "create_rce_ip_history", buildIpHistoryDdl());
             DatabaseManager.registerMigration(MOD_ID, 23, "create_rce_reward_progress", buildRewardProgressDdl());
             DatabaseManager.registerMigration(MOD_ID, 24, "create_rce_reward_chests", DDL_REWARD_CHESTS);
             DatabaseManager.registerMigration(MOD_ID, 25, "create_rce_reward_stats", DDL_REWARD_STATS);
-            DatabaseManager.registerMigration(MOD_ID, 26, "create_rce_crate_keys", DDL_CRATE_KEYS);
-            DatabaseManager.registerMigration(MOD_ID, 27, "create_rce_crate_locations", DDL_CRATE_LOCATIONS);
-            DatabaseManager.registerMigration(MOD_ID, 28, "create_rce_crate_history", buildCrateHistoryDdl());
-            DatabaseManager.registerMigration(MOD_ID, 29, "create_rce_crate_pending_claims", buildCratePendingDdl());
-            DatabaseManager.registerMigration(MOD_ID, 30, "create_rce_crate_win_counts", DDL_CRATE_WIN_COUNTS);
+            DatabaseManager.registerMigration(MOD_ID, 26, "noop_removed_module_26", "SELECT 1;");
+            DatabaseManager.registerMigration(MOD_ID, 27, "noop_removed_module_27", "SELECT 1;");
+            DatabaseManager.registerMigration(MOD_ID, 28, "noop_removed_module_28", "SELECT 1;");
+            DatabaseManager.registerMigration(MOD_ID, 29, "noop_removed_module_29", "SELECT 1;");
+            DatabaseManager.registerMigration(MOD_ID, 30, "noop_removed_module_30", "SELECT 1;");
             DatabaseManager.registerMigration(MOD_ID, 31, "create_rce_ip_allowlist", DDL_IP_ALLOWLIST);
             DatabaseManager.registerMigration(MOD_ID, 32, "create_rce_kit_unlocks", DDL_KIT_UNLOCKS);
             DatabaseManager.registerMigration(MOD_ID, 33, "create_rce_reward_ip_claims", DDL_REWARD_IP_CLAIMS);
-            DatabaseManager.registerMigration(MOD_ID, 34, "create_rce_crate_milestones_claimed", DDL_CRATE_MILESTONES);
-            DatabaseManager.registerMigration(MOD_ID, 35, "create_rce_crate_global_limits", DDL_CRATE_GLOBAL_LIMITS);
-            DatabaseManager.registerMigration(MOD_ID, 36, "create_rce_crate_spent_serials", DDL_CRATE_SPENT_SERIALS);
+            DatabaseManager.registerMigration(MOD_ID, 34, "noop_removed_module_34", "SELECT 1;");
+            DatabaseManager.registerMigration(MOD_ID, 35, "noop_removed_module_35", "SELECT 1;");
+            DatabaseManager.registerMigration(MOD_ID, 36, "noop_removed_module_36", "SELECT 1;");
+            DatabaseManager.registerMigration(MOD_ID, 37, "ensure_rce_reward_progress_playtime_columns", "SELECT 1;");
         }
         try {
             if (DatabaseManager.isSQLite()) {
@@ -574,6 +478,7 @@ public final class EssentialsDatabase {
             if (applied) {
                 ensureUsersLastLocationColumns();
                 ensurePunishmentColumnsAndIndexes();
+                ensureRewardProgressColumns();
                 migrateLegacyPunishmentTablesIfPresent();
             }
             INITIALIZED.set(applied);
@@ -3147,279 +3052,6 @@ public final class EssentialsDatabase {
         }
     }
 
-    public static List<DiscordLinkRow> loadAllDiscordLinksSync() {
-        List<DiscordLinkRow> rows = new ArrayList<>();
-        if (!DatabaseManager.isAvailable()) {
-            return rows;
-        }
-        String sql = "SELECT uuid, discord_id, discord_tag, linked_at_ms FROM " + DISCORD_LINKS_TABLE;
-        try (Connection conn = DatabaseManager.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql);
-             ResultSet rs = stmt.executeQuery()) {
-            while (rs.next()) {
-                rows.add(new DiscordLinkRow(
-                        UUID.fromString(rs.getString("uuid")),
-                        rs.getString("discord_id"),
-                        rs.getString("discord_tag"),
-                        rs.getLong("linked_at_ms")
-                ));
-            }
-        } catch (SQLException ex) {
-            LOGGER.error("[RareCandyEssentials] Failed to load discord links: {}", ex.getMessage());
-        }
-        return rows;
-    }
-
-    public static Optional<DiscordLinkRow> loadDiscordLinkByUuidSync(UUID uuid) {
-        if (uuid == null || !DatabaseManager.isAvailable()) {
-            return Optional.empty();
-        }
-        String sql = "SELECT uuid, discord_id, discord_tag, linked_at_ms FROM " + DISCORD_LINKS_TABLE + " WHERE uuid = ?";
-        try (Connection conn = DatabaseManager.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, uuid.toString());
-            try (ResultSet rs = stmt.executeQuery()) {
-                if (rs.next()) {
-                    return Optional.of(new DiscordLinkRow(
-                            UUID.fromString(rs.getString("uuid")),
-                            rs.getString("discord_id"),
-                            rs.getString("discord_tag"),
-                            rs.getLong("linked_at_ms")
-                    ));
-                }
-            }
-        } catch (SQLException ex) {
-            LOGGER.error("[RareCandyEssentials] Failed to load discord link for {}: {}", uuid, ex.getMessage());
-        }
-        return Optional.empty();
-    }
-
-    public static Optional<DiscordLinkRow> loadDiscordLinkByDiscordIdSync(String discordId) {
-        if (discordId == null || discordId.isBlank() || !DatabaseManager.isAvailable()) {
-            return Optional.empty();
-        }
-        String sql = "SELECT uuid, discord_id, discord_tag, linked_at_ms FROM " + DISCORD_LINKS_TABLE + " WHERE discord_id = ?";
-        try (Connection conn = DatabaseManager.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, discordId.trim());
-            try (ResultSet rs = stmt.executeQuery()) {
-                if (rs.next()) {
-                    return Optional.of(new DiscordLinkRow(
-                            UUID.fromString(rs.getString("uuid")),
-                            rs.getString("discord_id"),
-                            rs.getString("discord_tag"),
-                            rs.getLong("linked_at_ms")
-                    ));
-                }
-            }
-        } catch (SQLException ex) {
-            LOGGER.error("[RareCandyEssentials] Failed to load discord link for id {}: {}", discordId, ex.getMessage());
-        }
-        return Optional.empty();
-    }
-
-    public static boolean upsertDiscordLinkSync(DiscordLinkRow row) {
-        if (row == null || row.uuid() == null || row.discordId() == null || row.discordId().isBlank()
-                || !DatabaseManager.isAvailable()) {
-            return false;
-        }
-        String sql = DatabaseManager.isSQLite()
-                ? "INSERT INTO " + DISCORD_LINKS_TABLE
-                + " (uuid, discord_id, discord_tag, linked_at_ms) VALUES (?,?,?,?) "
-                + "ON CONFLICT(uuid) DO UPDATE SET discord_id=excluded.discord_id, "
-                + "discord_tag=excluded.discord_tag, linked_at_ms=excluded.linked_at_ms"
-                : "INSERT INTO " + DISCORD_LINKS_TABLE
-                + " (uuid, discord_id, discord_tag, linked_at_ms) VALUES (?,?,?,?) "
-                + "ON DUPLICATE KEY UPDATE discord_id=VALUES(discord_id), "
-                + "discord_tag=VALUES(discord_tag), linked_at_ms=VALUES(linked_at_ms)";
-        try (Connection conn = DatabaseManager.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, row.uuid().toString());
-            stmt.setString(2, truncate(row.discordId().trim(), 32));
-            stmt.setString(3, truncate(row.discordTag() != null ? row.discordTag() : "", 64));
-            stmt.setLong(4, row.linkedAtMs());
-            stmt.executeUpdate();
-            return true;
-        } catch (SQLException ex) {
-            LOGGER.warn("[RareCandyEssentials] Failed to save discord link for {} ({}): {}",
-                    row.uuid(), row.discordId(), ex.getMessage());
-            return false;
-        }
-    }
-
-    public static boolean deleteDiscordLinkSync(UUID uuid) {
-        if (uuid == null || !DatabaseManager.isAvailable()) {
-            return false;
-        }
-        String sql = "DELETE FROM " + DISCORD_LINKS_TABLE + " WHERE uuid = ?";
-        try (Connection conn = DatabaseManager.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, uuid.toString());
-            return stmt.executeUpdate() > 0;
-        } catch (SQLException ex) {
-            LOGGER.error("[RareCandyEssentials] Failed to delete discord link for {}: {}", uuid, ex.getMessage());
-            return false;
-        }
-    }
-
-    public static boolean hasClaimedDiscordLinkRewardSync(UUID uuid, String discordId) {
-        if (!DatabaseManager.isAvailable() || (uuid == null && (discordId == null || discordId.isBlank()))) {
-            return false;
-        }
-        String sql = "SELECT 1 FROM " + DISCORD_LINK_REWARDS_TABLE + " WHERE uuid = ? OR discord_id = ? LIMIT 1";
-        try (Connection conn = DatabaseManager.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, uuid != null ? uuid.toString() : "");
-            stmt.setString(2, discordId != null ? discordId.trim() : "");
-            try (ResultSet rs = stmt.executeQuery()) {
-                return rs.next();
-            }
-        } catch (SQLException ex) {
-            LOGGER.error("[RareCandyEssentials] Failed to check discord link reward for {}: {}", uuid, ex.getMessage());
-            return true;
-        }
-    }
-
-    public static boolean tryClaimDiscordLinkRewardSync(UUID uuid, String discordId, long claimedAtMs) {
-        if (uuid == null || discordId == null || discordId.isBlank() || !DatabaseManager.isAvailable()) {
-            return false;
-        }
-        if (hasClaimedDiscordLinkRewardSync(uuid, discordId)) {
-            return false;
-        }
-        String sql = "INSERT INTO " + DISCORD_LINK_REWARDS_TABLE + " (uuid, discord_id, claimed_at_ms) VALUES (?,?,?)";
-        try (Connection conn = DatabaseManager.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, uuid.toString());
-            stmt.setString(2, truncate(discordId.trim(), 32));
-            stmt.setLong(3, claimedAtMs);
-            return stmt.executeUpdate() > 0;
-        } catch (SQLException ex) {
-            LOGGER.debug("[RareCandyEssentials] Discord link reward claim rejected for {} ({}): {}",
-                    uuid, discordId, ex.getMessage());
-            return false;
-        }
-    }
-
-    public static boolean hasClaimedDiscordRewardByUuidSync(UUID uuid) {
-        if (uuid == null || !DatabaseManager.isAvailable()) {
-            return false;
-        }
-        String sql = "SELECT 1 FROM " + DISCORD_LINK_REWARDS_TABLE + " WHERE uuid = ? LIMIT 1";
-        try (Connection conn = DatabaseManager.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, uuid.toString());
-            try (ResultSet rs = stmt.executeQuery()) {
-                return rs.next();
-            }
-        } catch (SQLException ex) {
-            LOGGER.error("[RareCandyEssentials] Failed to check discord reward claim by uuid {}: {}", uuid, ex.getMessage());
-            return true;
-        }
-    }
-
-    public static boolean hasClaimedDiscordRewardByDiscordIdSync(String discordId) {
-        if (discordId == null || discordId.isBlank() || !DatabaseManager.isAvailable()) {
-            return false;
-        }
-        String sql = "SELECT 1 FROM " + DISCORD_LINK_REWARDS_TABLE + " WHERE discord_id = ? LIMIT 1";
-        try (Connection conn = DatabaseManager.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, discordId.trim());
-            try (ResultSet rs = stmt.executeQuery()) {
-                return rs.next();
-            }
-        } catch (SQLException ex) {
-            LOGGER.error("[RareCandyEssentials] Failed to check discord reward claim by discordId {}: {}", discordId, ex.getMessage());
-            return true;
-        }
-    }
-
-    public static boolean recordDiscordLinkRewardSync(UUID uuid, String discordId, long claimedAtMs) {
-        if (uuid == null || discordId == null || discordId.isBlank() || !DatabaseManager.isAvailable()) {
-            return false;
-        }
-        String sql = DatabaseManager.isSQLite()
-                ? "INSERT OR IGNORE INTO " + DISCORD_LINK_REWARDS_TABLE + " (uuid, discord_id, claimed_at_ms) VALUES (?,?,?)"
-                : "INSERT IGNORE INTO " + DISCORD_LINK_REWARDS_TABLE + " (uuid, discord_id, claimed_at_ms) VALUES (?,?,?)";
-        try (Connection conn = DatabaseManager.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, uuid.toString());
-            stmt.setString(2, truncate(discordId.trim(), 32));
-            stmt.setLong(3, claimedAtMs);
-            return stmt.executeUpdate() > 0;
-        } catch (SQLException ex) {
-            LOGGER.debug("[RareCandyEssentials] Discord link reward record skipped for {} ({}): {}",
-                    uuid, discordId, ex.getMessage());
-            return false;
-        }
-    }
-
-    public static boolean enqueueDiscordPendingRewardSync(DiscordPendingRewardRow row) {
-        if (row == null || row.uuid() == null || row.discordId() == null || row.discordId().isBlank()
-                || !DatabaseManager.isAvailable()) {
-            return false;
-        }
-        String sql = DatabaseManager.isSQLite()
-                ? "INSERT INTO " + DISCORD_PENDING_REWARDS_TABLE
-                + " (uuid, discord_id, currency, amount, kit_name, queued_at_ms) VALUES (?,?,?,?,?,?) "
-                + "ON CONFLICT(uuid) DO UPDATE SET discord_id=excluded.discord_id, currency=excluded.currency, "
-                + "amount=excluded.amount, kit_name=excluded.kit_name, queued_at_ms=excluded.queued_at_ms"
-                : "INSERT INTO " + DISCORD_PENDING_REWARDS_TABLE
-                + " (uuid, discord_id, currency, amount, kit_name, queued_at_ms) VALUES (?,?,?,?,?,?) "
-                + "ON DUPLICATE KEY UPDATE discord_id=VALUES(discord_id), currency=VALUES(currency), "
-                + "amount=VALUES(amount), kit_name=VALUES(kit_name), queued_at_ms=VALUES(queued_at_ms)";
-        try (Connection conn = DatabaseManager.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, row.uuid().toString());
-            stmt.setString(2, truncate(row.discordId().trim(), 32));
-            stmt.setString(3, truncate(row.currency() != null ? row.currency() : "", 64));
-            stmt.setString(4, truncate(row.amount() != null ? row.amount() : "0", 64));
-            stmt.setString(5, truncate(row.kitName() != null ? row.kitName() : "", 64));
-            stmt.setLong(6, row.queuedAtMs());
-            return stmt.executeUpdate() > 0;
-        } catch (SQLException ex) {
-            LOGGER.error("[RareCandyEssentials] Failed queuing pending discord reward for {}: {}", row.uuid(), ex.getMessage());
-            return false;
-        }
-    }
-
-    public static Optional<DiscordPendingRewardRow> popDiscordPendingRewardSync(UUID uuid) {
-        if (uuid == null || !DatabaseManager.isAvailable()) {
-            return Optional.empty();
-        }
-        String selectSql = "SELECT uuid, discord_id, currency, amount, kit_name, queued_at_ms FROM "
-                + DISCORD_PENDING_REWARDS_TABLE + " WHERE uuid = ?";
-        String deleteSql = "DELETE FROM " + DISCORD_PENDING_REWARDS_TABLE + " WHERE uuid = ?";
-        try (Connection conn = DatabaseManager.getConnection();
-             PreparedStatement select = conn.prepareStatement(selectSql)) {
-            select.setString(1, uuid.toString());
-            DiscordPendingRewardRow found = null;
-            try (ResultSet rs = select.executeQuery()) {
-                if (rs.next()) {
-                    found = new DiscordPendingRewardRow(
-                            UUID.fromString(rs.getString("uuid")),
-                            rs.getString("discord_id"),
-                            rs.getString("currency"),
-                            rs.getString("amount"),
-                            rs.getString("kit_name"),
-                            rs.getLong("queued_at_ms")
-                    );
-                }
-            }
-            if (found != null) {
-                try (PreparedStatement del = conn.prepareStatement(deleteSql)) {
-                    del.setString(1, uuid.toString());
-                    del.executeUpdate();
-                }
-                return Optional.of(found);
-            }
-        } catch (SQLException ex) {
-            LOGGER.error("[RareCandyEssentials] Failed popping pending discord reward for {}: {}", uuid, ex.getMessage());
-        }
-        return Optional.empty();
-    }
-
     public static boolean loadCiConfirmSync(UUID uuid) {
         if (uuid == null || !DatabaseManager.isAvailable()) {
             return false;
@@ -3477,6 +3109,32 @@ public final class EssentialsDatabase {
         }
     }
 
+    private static void ensureRewardProgressColumns() {
+        if (!DatabaseManager.isAvailable()) {
+            return;
+        }
+        String[][] columns = {
+                {"cycle_playtime_ms", "BIGINT NOT NULL DEFAULT 0"},
+                {"cycle_day_key", "VARCHAR(16) NOT NULL DEFAULT ''"}
+        };
+        try (Connection conn = DatabaseManager.getConnection()) {
+            for (String[] col : columns) {
+                String colName = col[0];
+                String colDef = col[1];
+                if (columnExists(conn, REWARD_PROGRESS_TABLE, colName)) {
+                    continue;
+                }
+                String alterSql = "ALTER TABLE " + REWARD_PROGRESS_TABLE + " ADD COLUMN " + colName + " " + colDef;
+                try (PreparedStatement stmt = conn.prepareStatement(alterSql)) {
+                    stmt.executeUpdate();
+                    LOGGER.info("[RareCandyEssentials] Added missing column {}.{} (migration v37).", REWARD_PROGRESS_TABLE, colName);
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.warn("[RareCandyEssentials] Could not verify {} playtime columns: {}", REWARD_PROGRESS_TABLE, ex.getMessage());
+        }
+    }
+
     private static String buildRewardProgressDdl() {
         if (DatabaseManager.isSQLite()) {
             return "CREATE TABLE IF NOT EXISTS " + REWARD_PROGRESS_TABLE + " ("
@@ -3488,6 +3146,8 @@ public final class EssentialsDatabase {
                     + "total_claims INT NOT NULL DEFAULT 0, "
                     + "last_claim_at BIGINT NOT NULL DEFAULT 0, "
                     + "next_claim_at BIGINT NOT NULL DEFAULT 0, "
+                    + "cycle_playtime_ms BIGINT NOT NULL DEFAULT 0, "
+                    + "cycle_day_key VARCHAR(16) NOT NULL DEFAULT '', "
                     + "PRIMARY KEY (uuid, track)"
                     + "); "
                     + "CREATE INDEX IF NOT EXISTS idx_rce_rew_streak ON " + REWARD_PROGRESS_TABLE + " (track, current_streak); "
@@ -3502,6 +3162,8 @@ public final class EssentialsDatabase {
                 + "total_claims INT NOT NULL DEFAULT 0, "
                 + "last_claim_at BIGINT NOT NULL DEFAULT 0, "
                 + "next_claim_at BIGINT NOT NULL DEFAULT 0, "
+                + "cycle_playtime_ms BIGINT NOT NULL DEFAULT 0, "
+                + "cycle_day_key VARCHAR(16) NOT NULL DEFAULT '', "
                 + "PRIMARY KEY (uuid, track), "
                 + "INDEX idx_rce_rew_streak (track, current_streak), "
                 + "INDEX idx_rce_rew_best (track, best_streak)"
@@ -3513,7 +3175,7 @@ public final class EssentialsDatabase {
         if (uuid == null || !DatabaseManager.isAvailable()) {
             return out;
         }
-        String sql = "SELECT uuid, track, current_day, current_streak, best_streak, total_claims, last_claim_at, next_claim_at FROM "
+        String sql = "SELECT uuid, track, current_day, current_streak, best_streak, total_claims, last_claim_at, next_claim_at, cycle_playtime_ms, cycle_day_key FROM "
                 + REWARD_PROGRESS_TABLE + " WHERE uuid = ?";
         try (Connection conn = DatabaseManager.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -3536,17 +3198,19 @@ public final class EssentialsDatabase {
         }
         String sql = DatabaseManager.isSQLite()
                 ? "INSERT INTO " + REWARD_PROGRESS_TABLE
-                + " (uuid, track, current_day, current_streak, best_streak, total_claims, last_claim_at, next_claim_at)"
-                + " VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(uuid, track) DO UPDATE SET"
+                + " (uuid, track, current_day, current_streak, best_streak, total_claims, last_claim_at, next_claim_at, cycle_playtime_ms, cycle_day_key)"
+                + " VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(uuid, track) DO UPDATE SET"
                 + " current_day=excluded.current_day, current_streak=excluded.current_streak,"
                 + " best_streak=excluded.best_streak, total_claims=excluded.total_claims,"
-                + " last_claim_at=excluded.last_claim_at, next_claim_at=excluded.next_claim_at"
+                + " last_claim_at=excluded.last_claim_at, next_claim_at=excluded.next_claim_at,"
+                + " cycle_playtime_ms=excluded.cycle_playtime_ms, cycle_day_key=excluded.cycle_day_key"
                 : "INSERT INTO " + REWARD_PROGRESS_TABLE
-                + " (uuid, track, current_day, current_streak, best_streak, total_claims, last_claim_at, next_claim_at)"
-                + " VALUES (?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE"
+                + " (uuid, track, current_day, current_streak, best_streak, total_claims, last_claim_at, next_claim_at, cycle_playtime_ms, cycle_day_key)"
+                + " VALUES (?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE"
                 + " current_day=VALUES(current_day), current_streak=VALUES(current_streak),"
                 + " best_streak=VALUES(best_streak), total_claims=VALUES(total_claims),"
-                + " last_claim_at=VALUES(last_claim_at), next_claim_at=VALUES(next_claim_at)";
+                + " last_claim_at=VALUES(last_claim_at), next_claim_at=VALUES(next_claim_at),"
+                + " cycle_playtime_ms=VALUES(cycle_playtime_ms), cycle_day_key=VALUES(cycle_day_key)";
         try (Connection conn = DatabaseManager.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, row.uuid().toString());
@@ -3557,11 +3221,44 @@ public final class EssentialsDatabase {
             stmt.setInt(6, Math.max(0, row.totalClaims()));
             stmt.setLong(7, Math.max(0L, row.lastClaimAt()));
             stmt.setLong(8, Math.max(0L, row.nextClaimAt()));
+            stmt.setLong(9, Math.max(0L, row.cyclePlaytimeMs()));
+            stmt.setString(10, truncate(row.cycleDayKey() != null ? row.cycleDayKey() : "", 16));
             stmt.executeUpdate();
             return true;
         } catch (SQLException ex) {
             LOGGER.error("[RareCandyEssentials] Failed saving reward progress ({} / {}): {}",
                     row.uuid(), row.track(), ex.getMessage());
+            return false;
+        }
+    }
+
+    public static boolean updateRewardCyclePlaytimeSync(UUID uuid, String track, long cyclePlaytimeMs, String cycleDayKey) {
+        if (uuid == null || track == null || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String normTrack = truncate(track.toLowerCase(Locale.ROOT), 16);
+        String safeDay = truncate(cycleDayKey != null ? cycleDayKey : "", 16);
+        long safeMs = Math.max(0L, cyclePlaytimeMs);
+        String sql = DatabaseManager.isSQLite()
+                ? "INSERT INTO " + REWARD_PROGRESS_TABLE
+                + " (uuid, track, current_day, current_streak, best_streak, total_claims, last_claim_at, next_claim_at, cycle_playtime_ms, cycle_day_key)"
+                + " VALUES (?,?,0,0,0,0,0,0,?,?) ON CONFLICT(uuid, track) DO UPDATE SET"
+                + " cycle_playtime_ms=excluded.cycle_playtime_ms, cycle_day_key=excluded.cycle_day_key"
+                : "INSERT INTO " + REWARD_PROGRESS_TABLE
+                + " (uuid, track, current_day, current_streak, best_streak, total_claims, last_claim_at, next_claim_at, cycle_playtime_ms, cycle_day_key)"
+                + " VALUES (?,?,0,0,0,0,0,0,?,?) ON DUPLICATE KEY UPDATE"
+                + " cycle_playtime_ms=VALUES(cycle_playtime_ms), cycle_day_key=VALUES(cycle_day_key)";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, uuid.toString());
+            stmt.setString(2, normTrack);
+            stmt.setLong(3, safeMs);
+            stmt.setString(4, safeDay);
+            stmt.executeUpdate();
+            return true;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed updating reward cycle playtime ({} / {}): {}",
+                    uuid, normTrack, ex.getMessage());
             return false;
         }
     }
@@ -3588,7 +3285,7 @@ public final class EssentialsDatabase {
                 boolean updated = false;
                 String updateSql = "UPDATE " + REWARD_PROGRESS_TABLE
                         + " SET current_day = ?, current_streak = ?, best_streak = ?, total_claims = ?,"
-                        + " last_claim_at = ?, next_claim_at = ?"
+                        + " last_claim_at = ?, next_claim_at = ?, cycle_playtime_ms = 0, cycle_day_key = ''"
                         + " WHERE uuid = ? AND track = ? AND next_claim_at <= ?";
                 try (PreparedStatement upd = conn.prepareStatement(updateSql)) {
                     upd.setInt(1, Math.max(1, nextDay));
@@ -3618,8 +3315,8 @@ public final class EssentialsDatabase {
                         return false;
                     }
                     String insertSql = "INSERT INTO " + REWARD_PROGRESS_TABLE
-                            + " (uuid, track, current_day, current_streak, best_streak, total_claims, last_claim_at, next_claim_at)"
-                            + " VALUES (?,?,?,?,?,?,?,?)";
+                            + " (uuid, track, current_day, current_streak, best_streak, total_claims, last_claim_at, next_claim_at, cycle_playtime_ms, cycle_day_key)"
+                            + " VALUES (?,?,?,?,?,?,?,?,0,'')";
                     try (PreparedStatement ins = conn.prepareStatement(insertSql)) {
                         ins.setString(1, uuid.toString());
                         ins.setString(2, normTrack);
@@ -3849,404 +3546,10 @@ public final class EssentialsDatabase {
                 rs.getInt("best_streak"),
                 rs.getInt("total_claims"),
                 rs.getLong("last_claim_at"),
-                rs.getLong("next_claim_at")
+                rs.getLong("next_claim_at"),
+                rs.getLong("cycle_playtime_ms"),
+                rs.getString("cycle_day_key")
         );
-    }
-
-    private static String buildCrateHistoryDdl() {
-        if (DatabaseManager.isSQLite()) {
-            return "CREATE TABLE IF NOT EXISTS " + CRATE_HISTORY_TABLE + " ("
-                    + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
-                    + "uuid VARCHAR(36) NOT NULL, "
-                    + "player_name VARCHAR(32) NOT NULL, "
-                    + "crate_id VARCHAR(48) NOT NULL, "
-                    + "reward_id VARCHAR(64) NOT NULL, "
-                    + "rarity VARCHAR(16) NOT NULL, "
-                    + "created_at_ms BIGINT NOT NULL"
-                    + "); "
-                    + "CREATE INDEX IF NOT EXISTS idx_rce_crate_hist_uuid ON " + CRATE_HISTORY_TABLE + " (uuid); "
-                    + "CREATE INDEX IF NOT EXISTS idx_rce_crate_hist_crate ON " + CRATE_HISTORY_TABLE + " (crate_id);";
-        }
-        return "CREATE TABLE IF NOT EXISTS " + CRATE_HISTORY_TABLE + " ("
-                + "id BIGINT PRIMARY KEY AUTO_INCREMENT, "
-                + "uuid VARCHAR(36) NOT NULL, "
-                + "player_name VARCHAR(32) NOT NULL, "
-                + "crate_id VARCHAR(48) NOT NULL, "
-                + "reward_id VARCHAR(64) NOT NULL, "
-                + "rarity VARCHAR(16) NOT NULL, "
-                + "created_at_ms BIGINT NOT NULL, "
-                + "INDEX idx_rce_crate_hist_uuid (uuid), "
-                + "INDEX idx_rce_crate_hist_crate (crate_id)"
-                + ");";
-    }
-
-    private static String buildCratePendingDdl() {
-        if (DatabaseManager.isSQLite()) {
-            return "CREATE TABLE IF NOT EXISTS " + CRATE_PENDING_TABLE + " ("
-                    + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
-                    + "uuid VARCHAR(36) NOT NULL, "
-                    + "crate_id VARCHAR(48) NOT NULL, "
-                    + "reward_id VARCHAR(64) NOT NULL, "
-                    + "reward_json TEXT, "
-                    + "created_at_ms BIGINT NOT NULL"
-                    + "); "
-                    + "CREATE INDEX IF NOT EXISTS idx_rce_crate_pend_uuid ON " + CRATE_PENDING_TABLE + " (uuid);";
-        }
-        return "CREATE TABLE IF NOT EXISTS " + CRATE_PENDING_TABLE + " ("
-                + "id BIGINT PRIMARY KEY AUTO_INCREMENT, "
-                + "uuid VARCHAR(36) NOT NULL, "
-                + "crate_id VARCHAR(48) NOT NULL, "
-                + "reward_id VARCHAR(64) NOT NULL, "
-                + "reward_json TEXT, "
-                + "created_at_ms BIGINT NOT NULL, "
-                + "INDEX idx_rce_crate_pend_uuid (uuid)"
-                + ");";
-    }
-
-    public static Map<String, CrateKeyRow> loadCrateKeysForUuidSync(UUID uuid) {
-        Map<String, CrateKeyRow> out = new LinkedHashMap<>();
-        if (uuid == null || !DatabaseManager.isAvailable()) {
-            return out;
-        }
-        String sql = "SELECT uuid, crate_id, amount, total_opened, pity_counter FROM " + CRATE_KEYS_TABLE + " WHERE uuid = ?";
-        try (Connection conn = DatabaseManager.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, uuid.toString());
-            try (ResultSet rs = stmt.executeQuery()) {
-                while (rs.next()) {
-                    CrateKeyRow row = new CrateKeyRow(
-                            uuid, rs.getString("crate_id"), rs.getInt("amount"),
-                            rs.getInt("total_opened"), rs.getInt("pity_counter")
-                    );
-                    out.put(row.crateId().toLowerCase(Locale.ROOT), row);
-                }
-            }
-        } catch (SQLException ex) {
-            LOGGER.error("[RareCandyEssentials] Failed loading crate keys for {}: {}", uuid, ex.getMessage());
-        }
-        return out;
-    }
-
-    public static boolean modifyVirtualKeysSync(UUID uuid, String crateId, int delta, boolean setExact) {
-        if (uuid == null || crateId == null || !DatabaseManager.isAvailable()) {
-            return false;
-        }
-        String norm = truncate(crateId.toLowerCase(Locale.ROOT), 48);
-        try (Connection conn = DatabaseManager.getConnection()) {
-            boolean exists;
-            int current = 0;
-            try (PreparedStatement sel = conn.prepareStatement(
-                    "SELECT amount FROM " + CRATE_KEYS_TABLE + " WHERE uuid = ? AND crate_id = ?")) {
-                sel.setString(1, uuid.toString());
-                sel.setString(2, norm);
-                try (ResultSet rs = sel.executeQuery()) {
-                    exists = rs.next();
-                    if (exists) {
-                        current = rs.getInt(1);
-                    }
-                }
-            }
-            int next = Math.max(0, setExact ? delta : current + delta);
-            if (!exists) {
-                try (PreparedStatement ins = conn.prepareStatement(
-                        "INSERT INTO " + CRATE_KEYS_TABLE + " (uuid, crate_id, amount, total_opened, pity_counter) VALUES (?,?,?,0,0)")) {
-                    ins.setString(1, uuid.toString());
-                    ins.setString(2, norm);
-                    ins.setInt(3, next);
-                    ins.executeUpdate();
-                    return true;
-                }
-            }
-            try (PreparedStatement upd = conn.prepareStatement(
-                    "UPDATE " + CRATE_KEYS_TABLE + " SET amount = ? WHERE uuid = ? AND crate_id = ?")) {
-                upd.setInt(1, next);
-                upd.setString(2, uuid.toString());
-                upd.setString(3, norm);
-                upd.executeUpdate();
-                return true;
-            }
-        } catch (SQLException ex) {
-            LOGGER.error("[RareCandyEssentials] Failed modifying virtual keys ({} / {}): {}", uuid, norm, ex.getMessage());
-            return false;
-        }
-    }
-
-    public static boolean consumeVirtualKeyAtomicSync(UUID uuid, String crateId, int count) {
-        if (uuid == null || crateId == null || count <= 0 || !DatabaseManager.isAvailable()) {
-            return false;
-        }
-        String norm = truncate(crateId.toLowerCase(Locale.ROOT), 48);
-        String sql = "UPDATE " + CRATE_KEYS_TABLE
-                + " SET amount = amount - ? WHERE uuid = ? AND crate_id = ? AND amount >= ?";
-        try (Connection conn = DatabaseManager.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setInt(1, count);
-            stmt.setString(2, uuid.toString());
-            stmt.setString(3, norm);
-            stmt.setInt(4, count);
-            return stmt.executeUpdate() > 0;
-        } catch (SQLException ex) {
-            LOGGER.error("[RareCandyEssentials] Atomic virtual key deduction failed ({} / {}): {}", uuid, norm, ex.getMessage());
-            return false;
-        }
-    }
-
-    public static boolean recordCrateOpenStatsSync(UUID uuid, String crateId, boolean resetPity, int opensAdded) {
-        if (uuid == null || crateId == null || !DatabaseManager.isAvailable()) {
-            return false;
-        }
-        String norm = truncate(crateId.toLowerCase(Locale.ROOT), 48);
-        try (Connection conn = DatabaseManager.getConnection()) {
-            boolean exists;
-            int opened = 0;
-            int pity = 0;
-            try (PreparedStatement sel = conn.prepareStatement(
-                    "SELECT total_opened, pity_counter FROM " + CRATE_KEYS_TABLE + " WHERE uuid = ? AND crate_id = ?")) {
-                sel.setString(1, uuid.toString());
-                sel.setString(2, norm);
-                try (ResultSet rs = sel.executeQuery()) {
-                    exists = rs.next();
-                    if (exists) {
-                        opened = rs.getInt(1);
-                        pity = rs.getInt(2);
-                    }
-                }
-            }
-            int nextOpened = opened + Math.max(1, opensAdded);
-            int nextPity = resetPity ? 0 : pity + Math.max(1, opensAdded);
-            if (!exists) {
-                try (PreparedStatement ins = conn.prepareStatement(
-                        "INSERT INTO " + CRATE_KEYS_TABLE + " (uuid, crate_id, amount, total_opened, pity_counter) VALUES (?,?,0,?,?)")) {
-                    ins.setString(1, uuid.toString());
-                    ins.setString(2, norm);
-                    ins.setInt(3, nextOpened);
-                    ins.setInt(4, nextPity);
-                    ins.executeUpdate();
-                    return true;
-                }
-            }
-            try (PreparedStatement upd = conn.prepareStatement(
-                    "UPDATE " + CRATE_KEYS_TABLE + " SET total_opened = ?, pity_counter = ? WHERE uuid = ? AND crate_id = ?")) {
-                upd.setInt(1, nextOpened);
-                upd.setInt(2, nextPity);
-                upd.setString(3, uuid.toString());
-                upd.setString(4, norm);
-                upd.executeUpdate();
-                return true;
-            }
-        } catch (SQLException ex) {
-            LOGGER.error("[RareCandyEssentials] Failed updating crate open stats ({} / {}): {}", uuid, norm, ex.getMessage());
-            return false;
-        }
-    }
-
-    public static Map<String, Integer> loadCrateWinCountsSync(UUID uuid, String crateId) {
-        Map<String, Integer> out = new LinkedHashMap<>();
-        if (uuid == null || crateId == null || !DatabaseManager.isAvailable()) {
-            return out;
-        }
-        String sql = "SELECT reward_id, win_count FROM " + CRATE_WIN_COUNTS_TABLE + " WHERE uuid = ? AND crate_id = ?";
-        try (Connection conn = DatabaseManager.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, uuid.toString());
-            stmt.setString(2, truncate(crateId.toLowerCase(Locale.ROOT), 48));
-            try (ResultSet rs = stmt.executeQuery()) {
-                while (rs.next()) {
-                    out.put(rs.getString("reward_id"), rs.getInt("win_count"));
-                }
-            }
-        } catch (SQLException ex) {
-            LOGGER.error("[RareCandyEssentials] Failed loading crate win counts ({} / {}): {}", uuid, crateId, ex.getMessage());
-        }
-        return out;
-    }
-
-    public static void incrementCrateWinCountSync(UUID uuid, String crateId, String rewardId) {
-        if (uuid == null || crateId == null || rewardId == null || !DatabaseManager.isAvailable()) {
-            return;
-        }
-        String sql = DatabaseManager.isSQLite()
-                ? "INSERT INTO " + CRATE_WIN_COUNTS_TABLE + " (uuid, crate_id, reward_id, win_count) VALUES (?,?,?,1)"
-                + " ON CONFLICT(uuid, crate_id, reward_id) DO UPDATE SET win_count = win_count + 1"
-                : "INSERT INTO " + CRATE_WIN_COUNTS_TABLE + " (uuid, crate_id, reward_id, win_count) VALUES (?,?,?,1)"
-                + " ON DUPLICATE KEY UPDATE win_count = win_count + 1";
-        try (Connection conn = DatabaseManager.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, uuid.toString());
-            stmt.setString(2, truncate(crateId.toLowerCase(Locale.ROOT), 48));
-            stmt.setString(3, truncate(rewardId.toLowerCase(Locale.ROOT), 64));
-            stmt.executeUpdate();
-        } catch (SQLException ex) {
-            LOGGER.error("[RareCandyEssentials] Failed incrementing crate win count: {}", ex.getMessage());
-        }
-    }
-
-    public static List<CrateLocationRow> loadAllCrateLocationsSync() {
-        List<CrateLocationRow> out = new ArrayList<>();
-        if (!DatabaseManager.isAvailable()) {
-            return out;
-        }
-        String sql = "SELECT world, x, y, z, crate_id FROM " + CRATE_LOCATIONS_TABLE;
-        try (Connection conn = DatabaseManager.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql);
-             ResultSet rs = stmt.executeQuery()) {
-            while (rs.next()) {
-                out.add(new CrateLocationRow(
-                        rs.getString("world"), rs.getInt("x"), rs.getInt("y"), rs.getInt("z"), rs.getString("crate_id")
-                ));
-            }
-        } catch (SQLException ex) {
-            LOGGER.error("[RareCandyEssentials] Failed loading crate locations: {}", ex.getMessage());
-        }
-        return out;
-    }
-
-    public static boolean saveCrateLocationSync(CrateLocationRow row) {
-        if (row == null || row.world() == null || !DatabaseManager.isAvailable()) {
-            return false;
-        }
-        String sql = DatabaseManager.isSQLite()
-                ? "INSERT INTO " + CRATE_LOCATIONS_TABLE + " (world, x, y, z, crate_id) VALUES (?,?,?,?,?)"
-                + " ON CONFLICT(world, x, y, z) DO UPDATE SET crate_id=excluded.crate_id"
-                : "INSERT INTO " + CRATE_LOCATIONS_TABLE + " (world, x, y, z, crate_id) VALUES (?,?,?,?,?)"
-                + " ON DUPLICATE KEY UPDATE crate_id=VALUES(crate_id)";
-        try (Connection conn = DatabaseManager.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, truncate(row.world(), 128));
-            stmt.setInt(2, row.x());
-            stmt.setInt(3, row.y());
-            stmt.setInt(4, row.z());
-            stmt.setString(5, truncate(row.crateId().toLowerCase(Locale.ROOT), 48));
-            stmt.executeUpdate();
-            return true;
-        } catch (SQLException ex) {
-            LOGGER.error("[RareCandyEssentials] Failed saving crate location: {}", ex.getMessage());
-            return false;
-        }
-    }
-
-    public static boolean deleteCrateLocationSync(String world, int x, int y, int z) {
-        if (world == null || !DatabaseManager.isAvailable()) {
-            return false;
-        }
-        try (Connection conn = DatabaseManager.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(
-                     "DELETE FROM " + CRATE_LOCATIONS_TABLE + " WHERE world = ? AND x = ? AND y = ? AND z = ?")) {
-            stmt.setString(1, truncate(world, 128));
-            stmt.setInt(2, x);
-            stmt.setInt(3, y);
-            stmt.setInt(4, z);
-            return stmt.executeUpdate() > 0;
-        } catch (SQLException ex) {
-            LOGGER.error("[RareCandyEssentials] Failed deleting crate location: {}", ex.getMessage());
-            return false;
-        }
-    }
-
-    public static void insertCrateHistorySync(UUID uuid, String playerName, String crateId, String rewardId, String rarity, long nowMs) {
-        if (uuid == null || !DatabaseManager.isAvailable()) {
-            return;
-        }
-        String sql = "INSERT INTO " + CRATE_HISTORY_TABLE + " (uuid, player_name, crate_id, reward_id, rarity, created_at_ms) VALUES (?,?,?,?,?,?)";
-        try (Connection conn = DatabaseManager.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, uuid.toString());
-            stmt.setString(2, truncate(playerName != null ? playerName : "unknown", 32));
-            stmt.setString(3, truncate(crateId != null ? crateId : "", 48));
-            stmt.setString(4, truncate(rewardId != null ? rewardId : "", 64));
-            stmt.setString(5, truncate(rarity != null ? rarity : "COMMON", 16));
-            stmt.setLong(6, nowMs);
-            stmt.executeUpdate();
-        } catch (SQLException ex) {
-            LOGGER.error("[RareCandyEssentials] Failed inserting crate history: {}", ex.getMessage());
-        }
-    }
-
-    public static List<CrateHistoryRow> loadCrateHistorySync(UUID uuidOrNull, int limit) {
-        List<CrateHistoryRow> out = new ArrayList<>();
-        if (!DatabaseManager.isAvailable()) {
-            return out;
-        }
-        int safeLimit = Math.max(1, Math.min(200, limit));
-        String sql = uuidOrNull != null
-                ? "SELECT id, uuid, player_name, crate_id, reward_id, rarity, created_at_ms FROM " + CRATE_HISTORY_TABLE
-                + " WHERE uuid = ? ORDER BY created_at_ms DESC LIMIT ?"
-                : "SELECT id, uuid, player_name, crate_id, reward_id, rarity, created_at_ms FROM " + CRATE_HISTORY_TABLE
-                + " ORDER BY created_at_ms DESC LIMIT ?";
-        try (Connection conn = DatabaseManager.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            if (uuidOrNull != null) {
-                stmt.setString(1, uuidOrNull.toString());
-                stmt.setInt(2, safeLimit);
-            } else {
-                stmt.setInt(1, safeLimit);
-            }
-            try (ResultSet rs = stmt.executeQuery()) {
-                while (rs.next()) {
-                    out.add(new CrateHistoryRow(
-                            rs.getLong("id"), UUID.fromString(rs.getString("uuid")), rs.getString("player_name"),
-                            rs.getString("crate_id"), rs.getString("reward_id"), rs.getString("rarity"),
-                            rs.getLong("created_at_ms")
-                    ));
-                }
-            }
-        } catch (SQLException ex) {
-            LOGGER.error("[RareCandyEssentials] Failed loading crate history: {}", ex.getMessage());
-        }
-        return out;
-    }
-
-    public static long insertCratePendingClaimSync(UUID uuid, String crateId, String rewardId, boolean usedFallback, long nowMs) {
-        if (uuid == null || !DatabaseManager.isAvailable()) {
-            return -1L;
-        }
-        String sql = "INSERT INTO " + CRATE_PENDING_TABLE + " (uuid, crate_id, reward_id, reward_json, created_at_ms) VALUES (?,?,?,?,?)";
-        try (Connection conn = DatabaseManager.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql, PreparedStatement.RETURN_GENERATED_KEYS)) {
-            stmt.setString(1, uuid.toString());
-            stmt.setString(2, truncate(crateId, 48));
-            stmt.setString(3, truncate(rewardId, 64));
-            stmt.setString(4, usedFallback ? "fallback=true" : "fallback=false");
-            stmt.setLong(5, nowMs);
-            stmt.executeUpdate();
-            try (ResultSet keys = stmt.getGeneratedKeys()) {
-                return keys.next() ? keys.getLong(1) : 1L;
-            }
-        } catch (SQLException ex) {
-            LOGGER.error("[RareCandyEssentials] Failed inserting pending crate claim: {}", ex.getMessage());
-            return -1L;
-        }
-    }
-
-    public static List<CratePendingRow> popAllCratePendingClaimsSync(UUID uuid) {
-        List<CratePendingRow> out = new ArrayList<>();
-        if (uuid == null || !DatabaseManager.isAvailable()) {
-            return out;
-        }
-        String sel = "SELECT id, uuid, crate_id, reward_id, reward_json, created_at_ms FROM "
-                + CRATE_PENDING_TABLE + " WHERE uuid = ? ORDER BY created_at_ms ASC";
-        try (Connection conn = DatabaseManager.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sel)) {
-            stmt.setString(1, uuid.toString());
-            try (ResultSet rs = stmt.executeQuery()) {
-                while (rs.next()) {
-                    String meta = rs.getString("reward_json");
-                    out.add(new CratePendingRow(
-                            rs.getLong("id"), uuid, rs.getString("crate_id"), rs.getString("reward_id"),
-                            "fallback=true".equals(meta), rs.getLong("created_at_ms")
-                    ));
-                }
-            }
-            if (!out.isEmpty()) {
-                try (PreparedStatement del = conn.prepareStatement("DELETE FROM " + CRATE_PENDING_TABLE + " WHERE uuid = ?")) {
-                    del.setString(1, uuid.toString());
-                    del.executeUpdate();
-                }
-            }
-        } catch (SQLException ex) {
-            LOGGER.error("[RareCandyEssentials] Failed popping pending crate claims for {}: {}", uuid, ex.getMessage());
-        }
-        return out;
     }
 
     public static void applySqlitePragmas() {
@@ -4536,139 +3839,4 @@ public final class EssentialsDatabase {
         }
     }
 
-    public static boolean tryClaimCrateMilestoneSync(UUID uuid, String crateId, int threshold, long nowMs) {
-        if (uuid == null || crateId == null || threshold <= 0 || !DatabaseManager.isAvailable()) {
-            return false;
-        }
-        String sql = DatabaseManager.isSQLite()
-                ? "INSERT OR IGNORE INTO " + CRATE_MILESTONES_TABLE + " (uuid, crate_id, threshold, claimed_at_ms) VALUES (?,?,?,?)"
-                : "INSERT IGNORE INTO " + CRATE_MILESTONES_TABLE + " (uuid, crate_id, threshold, claimed_at_ms) VALUES (?,?,?,?)";
-        try (Connection conn = DatabaseManager.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, uuid.toString());
-            stmt.setString(2, truncate(crateId.toLowerCase(Locale.ROOT), 48));
-            stmt.setInt(3, threshold);
-            stmt.setLong(4, nowMs);
-            return stmt.executeUpdate() > 0;
-        } catch (SQLException ex) {
-            LOGGER.error("[RareCandyEssentials] Failed claiming crate milestone: {}", ex.getMessage());
-            return false;
-        }
-    }
-
-    public static Set<Integer> loadClaimedCrateMilestonesSync(UUID uuid, String crateId) {
-        Set<Integer> out = new LinkedHashSet<>();
-        if (uuid == null || crateId == null || !DatabaseManager.isAvailable()) {
-            return out;
-        }
-        try (Connection conn = DatabaseManager.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(
-                     "SELECT threshold FROM " + CRATE_MILESTONES_TABLE + " WHERE uuid = ? AND crate_id = ?")) {
-            stmt.setString(1, uuid.toString());
-            stmt.setString(2, truncate(crateId.toLowerCase(Locale.ROOT), 48));
-            try (ResultSet rs = stmt.executeQuery()) {
-                while (rs.next()) {
-                    out.add(rs.getInt("threshold"));
-                }
-            }
-        } catch (SQLException ex) {
-            LOGGER.error("[RareCandyEssentials] Failed loading crate milestones: {}", ex.getMessage());
-        }
-        return out;
-    }
-
-    public static boolean tryConsumeCrateGlobalLimitSync(String crateId, String rewardId, int maxWins, int resetHours, long nowMs) {
-        if (crateId == null || rewardId == null || maxWins <= 0 || !DatabaseManager.isAvailable()) {
-            return true;
-        }
-        String normCrate = truncate(crateId.toLowerCase(Locale.ROOT), 48);
-        String normReward = truncate(rewardId.toLowerCase(Locale.ROOT), 64);
-        long nextReset = resetHours > 0 ? nowMs + (resetHours * 3_600_000L) : 0L;
-        try (Connection conn = DatabaseManager.getConnection()) {
-            int count = 0;
-            long resetAt = 0L;
-            boolean exists;
-            try (PreparedStatement sel = conn.prepareStatement(
-                    "SELECT win_count, reset_at_ms FROM " + CRATE_GLOBAL_LIMITS_TABLE + " WHERE crate_id = ? AND reward_id = ?")) {
-                sel.setString(1, normCrate);
-                sel.setString(2, normReward);
-                try (ResultSet rs = sel.executeQuery()) {
-                    exists = rs.next();
-                    if (exists) {
-                        count = rs.getInt(1);
-                        resetAt = rs.getLong(2);
-                    }
-                }
-            }
-            if (exists && resetAt > 0L && nowMs >= resetAt) {
-                count = 0;
-                resetAt = nextReset;
-            }
-            if (count >= maxWins) {
-                return false;
-            }
-            int updatedCount = count + 1;
-            long updatedReset = (resetAt > 0L) ? resetAt : nextReset;
-            if (!exists) {
-                try (PreparedStatement ins = conn.prepareStatement(
-                        "INSERT INTO " + CRATE_GLOBAL_LIMITS_TABLE + " (crate_id, reward_id, win_count, reset_at_ms) VALUES (?,?,?,?)")) {
-                    ins.setString(1, normCrate);
-                    ins.setString(2, normReward);
-                    ins.setInt(3, updatedCount);
-                    ins.setLong(4, updatedReset);
-                    ins.executeUpdate();
-                }
-            } else {
-                try (PreparedStatement upd = conn.prepareStatement(
-                        "UPDATE " + CRATE_GLOBAL_LIMITS_TABLE + " SET win_count = ?, reset_at_ms = ? WHERE crate_id = ? AND reward_id = ?")) {
-                    upd.setInt(1, updatedCount);
-                    upd.setLong(2, updatedReset);
-                    upd.setString(3, normCrate);
-                    upd.setString(4, normReward);
-                    upd.executeUpdate();
-                }
-            }
-            return true;
-        } catch (SQLException ex) {
-            LOGGER.error("[RareCandyEssentials] Failed updating crate global win limit: {}", ex.getMessage());
-            return false;
-        }
-    }
-
-    public static boolean trySpendKeySerialSync(String serialId, String crateId, UUID uuid, String playerName, long nowMs) {
-        if (serialId == null || serialId.isBlank() || !DatabaseManager.isAvailable()) {
-            return false;
-        }
-        String sql = DatabaseManager.isSQLite()
-                ? "INSERT OR IGNORE INTO " + CRATE_SPENT_SERIALS_TABLE
-                + " (serial_id, crate_id, used_by_uuid, used_by_name, used_at_ms) VALUES (?,?,?,?,?)"
-                : "INSERT IGNORE INTO " + CRATE_SPENT_SERIALS_TABLE
-                + " (serial_id, crate_id, used_by_uuid, used_by_name, used_at_ms) VALUES (?,?,?,?,?)";
-        try (Connection conn = DatabaseManager.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, truncate(serialId.trim(), 64));
-            stmt.setString(2, truncate(crateId != null ? crateId.toLowerCase(Locale.ROOT) : "", 48));
-            stmt.setString(3, uuid != null ? uuid.toString() : "");
-            stmt.setString(4, truncate(playerName != null ? playerName : "unknown", 32));
-            stmt.setLong(5, nowMs);
-            return stmt.executeUpdate() > 0;
-        } catch (SQLException ex) {
-            LOGGER.error("[RareCandyEssentials] Failed recording spent crate key serial: {}", ex.getMessage());
-            return false;
-        }
-    }
-
-    public static boolean deleteCratePendingClaimByIdSync(long id) {
-        if (id <= 0L || !DatabaseManager.isAvailable()) {
-            return false;
-        }
-        try (Connection conn = DatabaseManager.getConnection();
-             PreparedStatement del = conn.prepareStatement("DELETE FROM " + CRATE_PENDING_TABLE + " WHERE id = ?")) {
-            del.setLong(1, id);
-            return del.executeUpdate() > 0;
-        } catch (SQLException ex) {
-            LOGGER.error("[RareCandyEssentials] Failed deleting pending crate claim #{}: {}", id, ex.getMessage());
-            return false;
-        }
-    }
 }

@@ -135,6 +135,7 @@ public final class RewardListener {
         }
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
         if (server != null) {
+            RewardService.tickOnlinePlaytime(server, System.currentTimeMillis());
             RewardService.tickChestParticles(server);
         }
     }

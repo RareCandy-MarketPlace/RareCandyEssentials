@@ -2,7 +2,6 @@ package com.rarecandy.essentials.service;
 
 import com.rarecandy.essentials.chat.RankPlaceholderResolver;
 import com.rarecandy.essentials.config.EssentialsConfig;
-import com.rarecandy.essentials.discord.DiscordBridgeService;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.rarecandyapi.permission.PermissionHelper;
 import com.rarecandy.rarecandyapi.text.MessageUtil;
@@ -105,7 +104,6 @@ public final class StaffChatAndBroadcastService {
             }
         }
         server.sendSystemMessage(component);
-        DiscordBridgeService.relayStaffChat(sender, realName, rawMessage.trim());
     }
 
     public static void broadcastSay(MinecraftServer server, String rawMessage) {
@@ -120,9 +118,6 @@ public final class StaffChatAndBroadcastService {
             MessageUtil.send(player, component);
         }
         server.sendSystemMessage(component);
-        if (config.relaySayToDiscord()) {
-            DiscordBridgeService.relaySayMessage(formatted);
-        }
     }
 
     public static int selectNextBroadcastIndex(int size, int currentIndex, boolean random, int randomChoice) {

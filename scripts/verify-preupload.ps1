@@ -187,7 +187,7 @@ try {
     $expectedDocCommands = @(
         "/ess info", "/ess modules", "/ess reload", "/allow", "/unlink",
         "/ipreport", "/namehistory", "/lastuuid", "/kit", "/kits",
-        "/rewards", "/daily", "/weekly", "/monthly", "/crate", "/discord"
+        "/rewards", "/daily", "/weekly", "/monthly", "/rtp"
     )
     $parityMisses = 0
     foreach ($cmd in $expectedDocCommands) {
@@ -316,7 +316,6 @@ try {
                 "kits list",
                 "daily stats",
                 "daily reload",
-                "crate reload",
                 "stop"
             )
             foreach ($sc in $smokeCommands) {
@@ -367,16 +366,13 @@ try {
         }
 
         $expectedGen = @(
-            "connections.toml",
             "config\core.toml",
             "config\gameplay.toml",
             "config\social.toml",
             "config\economy.toml",
             "config\moderation.toml",
-            "config\discord.toml",
             "config\kits.toml",
             "config\rewards.toml",
-            "config\crates.toml",
             "config\custom_commands.toml",
             "lang\messages.toml"
         )
@@ -407,7 +403,7 @@ try {
         }
 
         $smokeHighlights = ($logToScan -split "`r?`n") |
-            Where-Object { $_ -match '\[RareCandyEssentials\]|MiniMessage|SQLite hardened|Unknown or incomplete|Syntax error|SmokeTestUser|Lockdown|Reloaded|Stopping the server|=== RareCandy|\[Master\]|No active|Allowlisted|Muted|Unmuted|Banned|Unbanned|Daily|Crate|Permission nodes|Flushed|Started v' } |
+            Where-Object { $_ -match '\[RareCandyEssentials\]|SQLite hardened|Unknown or incomplete|Syntax error|SmokeTestUser|Lockdown|Reloaded|Stopping the server|=== RareCandy|\[Master\]|No active|Allowlisted|Muted|Unmuted|Banned|Unbanned|Daily|Permission nodes|Flushed|Started v' } |
             Select-Object -First 100
         if ($smokeHighlights.Count -gt 0) {
             Write-Host "=== SMOKE LOG HIGHLIGHTS ==="

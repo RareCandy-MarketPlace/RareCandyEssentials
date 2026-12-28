@@ -66,7 +66,10 @@ split_back_permissions = true
 [rtp]
 # Enable /rtp and /tpr random teleport.
 enabled = true
+# Skip any biome whose ID contains "ocean" or "river" in addition to blocked_biomes.
+avoid_ocean_biomes = true
 # Dimensions where players may run /rtp without rtp.anyworld.
+# Bare names like "overworld" normalize automatically to "minecraft:overworld".
 allowed_worlds = ["minecraft:overworld"]
 # Biomes skipped when picking random destinations.
 blocked_biomes = [
@@ -150,7 +153,7 @@ protect_pixelmon_on_killall = true
 protect_named = true
 # Protect tamed pets and leashed entities from /killall and /butcher.
 protect_tamed_and_leashed = true
-# Protect floating TextDisplay / ItemDisplay holograms (crates, reward chests).
+# Protect floating TextDisplay / ItemDisplay holograms (reward chests).
 protect_display_and_holograms = true
 # Hard ceiling radius in blocks allowed for /killall <type> [radius] (-1 = unlimited).
 max_killall_radius = 256

@@ -7,10 +7,8 @@ import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.config.ModerationConfig;
 import com.rarecandy.essentials.customcmd.CustomCommandService;
-import com.rarecandy.essentials.discord.DiscordBridgeService;
 import com.rarecandy.essentials.service.AfkService;
 import com.rarecandy.essentials.service.CommandCooldownService;
-import com.rarecandy.essentials.service.CrateService;
 import com.rarecandy.essentials.service.DeathAndRespawnService;
 import com.rarecandy.essentials.service.EconomyService;
 import com.rarecandy.essentials.service.EssentialsSignService;
@@ -81,12 +79,6 @@ public final class PlayerLifecycleListener {
             VanishService.loadVanishOnJoin(player);
             InventoryInspectionService.loadCiConfirmOnJoin(uuid);
         }
-        Optional<String> linkGateKick = DiscordBridgeService.checkLinkToJoin(player);
-        if (linkGateKick.isPresent()) {
-            player.connection.disconnect(ColorUtils.format(linkGateKick.get()));
-            return;
-        }
-        DiscordBridgeService.verifyRequiredDiscordRolesAsync(player);
         if (config.isModuleEnabled("homes")) {
             HomeService.loadUserHomesAsync(uuid);
         }
@@ -110,17 +102,6 @@ public final class PlayerLifecycleListener {
                         RewardService.scheduleJoinReminder(player);
                     }
                 });
-            });
-        }
-        if (config.isModuleEnabled("crates")) {
-            CrateService.loadPlayerAsync(uuid).whenComplete((ignored, err) -> {
-                if (err != null) {
-                    LOGGER.warn("[RareCandyEssentials] Failed loading crate data for {}: {}", name, err.getMessage());
-                    return;
-                }
-                if (!player.hasDisconnected()) {
-                    CrateService.deliverPendingClaimsAsync(player);
-                }
             });
         }
         if (config.isModuleEnabled("afk")) {
@@ -187,7 +168,6 @@ public final class PlayerLifecycleListener {
                 }
 
                 MailService.notifyUnreadOnJoin(player);
-                DiscordBridgeService.relayJoin(player, userData.isFirstJoinSession());
             });
         });
     }
@@ -211,7 +191,6 @@ public final class PlayerLifecycleListener {
         }
         StoredLocation logoutLoc = TeleportService.captureLocation(player);
         UserRepository.recordQuit(uuid, logoutLoc, System.currentTimeMillis());
-        DiscordBridgeService.relayQuit(player);
         GuiSecurityUtil.clearPostCloseWatch(uuid);
         HomeService.unloadPlayer(uuid);
         TpaService.cleanupPlayer(uuid);
@@ -236,7 +215,6 @@ public final class PlayerLifecycleListener {
         MailService.unloadPlayer(uuid);
         CommandCooldownService.unloadPlayer(uuid);
         RewardService.unloadPlayer(uuid);
-        CrateService.unloadPlayer(uuid);
         StaffChatAndBroadcastService.unloadPlayer(uuid);
     }
 

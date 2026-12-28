@@ -1,7 +1,6 @@
 package com.rarecandy.essentials;
 
 import com.electronwill.nightconfig.core.CommentedConfig;
-import com.rarecandy.essentials.config.DiscordConfig;
 import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.config.TomlConfigLoader;
@@ -26,7 +25,6 @@ class TomlConfigSystemTest {
 
     private static final List<String> EXPECTED_CONFIG_FILES = List.of(
             "core.toml",
-            "discord.toml",
             "economy.toml",
             "gameplay.toml",
             "moderation.toml",
@@ -36,17 +34,15 @@ class TomlConfigSystemTest {
     @Test
     void emptyDirGeneratesExactFolderSeparatedClubbedTomlLayout(@TempDir Path tempDir) throws Exception {
         EssentialsConfig.load(tempDir);
-        DiscordConfig.load(tempDir);
         WorthConfig.load(tempDir);
         LocaleConfig.load(tempDir);
 
         Path modDir = EssentialsConfig.resolveModDir(tempDir);
         try (Stream<Path> rootFiles = Files.list(modDir)) {
             List<String> loose = rootFiles.filter(Files::isRegularFile).map(p -> p.getFileName().toString()).sorted().toList();
-            assertEquals(List.of("connections.toml"), loose,
-                    "Expected only connections.toml at baseDir root, found: " + loose);
+            assertEquals(List.of(), loose,
+                    "Expected no loose files at baseDir root, found: " + loose);
         }
-        verifyTomlFile(modDir.resolve("connections.toml"), "connections.toml");
 
         assertTrue(Files.isDirectory(EssentialsConfig.resolveConfigDir(tempDir)));
         assertTrue(Files.isDirectory(EssentialsConfig.resolveLangDir(tempDir)));
@@ -137,21 +133,13 @@ class TomlConfigSystemTest {
 
     @Test
     void dumpWritesIntoDumpsDirAndRedactsSecrets(@TempDir Path tempDir) throws Exception {
-        DiscordConfig.RawDiscordConfig rawCfg = DiscordConfig.RawDiscordConfig.defaults();
-        rawCfg.botToken = "secret-toml-token-999";
-        rawCfg.guildId = "123456";
-        rawCfg.chatWebhookUrl = "https://discord.com/api/webhooks/111/secretA";
-        rawCfg.moderationWebhookUrl = "https://discord.com/api/webhooks/222/secretB";
-        DiscordConfig.save(tempDir, DiscordConfig.DiscordSnapshot.fromRaw(rawCfg));
-        DiscordConfig.load(tempDir);
-        String raw = "bot_token=secret-toml-token-999 password=myDbPass! chat=https://discord.com/api/webhooks/111/secretA mod=https://discord.com/api/webhooks/222/secretB";
+        String raw = "bot_token=secret-toml-token-999 password=myDbPass! webhook_url=https://discord.com/api/webhooks/111/secretA";
         Path dumpFile = DiagnosticsDumpService.writeDumpFile(tempDir, raw);
         assertEquals(EssentialsConfig.resolveDumpsDir(tempDir), dumpFile.getParent());
         String content = Files.readString(dumpFile, StandardCharsets.UTF_8);
         assertFalse(content.contains("secret-toml-token-999"));
         assertFalse(content.contains("myDbPass!"));
         assertFalse(content.contains("secretA"));
-        assertFalse(content.contains("secretB"));
         assertTrue(content.contains("[REDACTED]"));
     }
 
@@ -163,11 +151,7 @@ class TomlConfigSystemTest {
         }
         assertTrue(raw.contains("#"), "Expected concise '#' comments in " + name);
         CommentedConfig parsed = TomlConfigLoader.parseString(raw, name);
-        int expectedVersion = switch (name) {
-            case "discord.toml" -> 3;
-            case "core.toml" -> 2;
-            default -> 1;
-        };
+        int expectedVersion = "core.toml".equals(name) ? 2 : 1;
         assertEquals(expectedVersion, TomlConfigLoader.getInt(parsed, List.of("config_version"), 0),
                 "Expected config_version = " + expectedVersion + " in " + name);
     }

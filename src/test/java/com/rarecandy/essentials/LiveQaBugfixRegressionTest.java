@@ -3,11 +3,6 @@ package com.rarecandy.essentials;
 import com.electronwill.nightconfig.core.CommentedConfig;
 import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.TomlConfigLoader;
-import com.rarecandy.essentials.crates.CrateAnimationType;
-import com.rarecandy.essentials.crates.CrateDefinition;
-import com.rarecandy.essentials.crates.CrateKeyMode;
-import com.rarecandy.essentials.crates.CrateReward;
-import com.rarecandy.essentials.crates.CrateRarity;
 import com.rarecandy.essentials.kits.KitDefinition;
 import com.rarecandy.essentials.kits.KitItemSerializer;
 import com.rarecandy.essentials.kits.KitMenuConfig;
@@ -131,25 +126,6 @@ class LiveQaBugfixRegressionTest {
         RewardConfigStore.setMaxClaimsPerIpForTest(-1);
         assertEquals(-1, RewardConfigStore.maxClaimsPerIp());
         RewardConfigStore.setMaxClaimsPerIpForTest(0);
-
-        CrateReward reward = new CrateReward(
-                "inf", "&aInf", CrateRarity.COMMON, 10.0, false, false, "minecraft:diamond",
-                List.of(), List.of(), List.of(), -1, List.of(), -1, -1, List.of()
-        );
-        assertEquals(-1, reward.maxWinsPerPlayer());
-        assertEquals(-1, reward.globalMaxWins());
-        assertEquals(-1, reward.globalResetHours());
-
-        CrateDefinition crate = new CrateDefinition(
-                "inf_crate", "&aInf Crate", true, "", CrateAnimationType.CSGO,
-                CrateKeyMode.BOTH, "minecraft:tripwire_hook", 0, "&aKey",
-                List.of(), true, true, List.of("{crate_name}"),
-                "minecraft:block.note_block.hat", "minecraft:entity.player.levelup",
-                "minecraft:happy_villager", true, -1, -1, "dollars", BigDecimal.ZERO, 6, List.of(reward)
-        );
-        assertEquals(-1, crate.pityThreshold());
-        assertEquals(-1, crate.cooldownSeconds());
-        assertEquals(6, crate.previewRows());
 
         KitDefinition kit = new KitDefinition(
                 "inf_kit", "&aInf Kit", "starter", "minecraft:chest", 1,

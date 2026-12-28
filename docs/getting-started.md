@@ -29,13 +29,17 @@ config/rarecandyessentials/
     social.toml
     economy.toml
     moderation.toml
-    discord.toml
+    rewards.toml
     kits.toml
     custom_commands.toml
   kits/
     starter.toml
     rank_vip.toml
     gym_badge_1.toml
+  rewards/
+    daily.toml
+    weekly.toml
+    monthly.toml
   lang/
     messages.toml
   data/
@@ -43,20 +47,20 @@ config/rarecandyessentials/
   backups/
 ```
 
-- `config/`: 8 clubbed TOML config files (`discord.toml` stays isolated so you can share the other files safely without exposing secrets).
+- `config/`: 8 clubbed TOML config files (`core.toml`, `gameplay.toml`, `social.toml`, `economy.toml`, `moderation.toml`, `rewards.toml`, `kits.toml`, `custom_commands.toml`).
 - `kits/`: One TOML file per kit (see [Categorized Kits](kits.md)).
-- `lang/`: `messages.toml` containing all localized chat messages across 13 tables.
+- `rewards/`: One TOML file per reward track (`daily.toml`, `weekly.toml`, `monthly.toml`).
+- `lang/`: `messages.toml` containing all localized chat messages across 12 tables.
 - `data/`: Local data folder for SQLite storage when configured under the mod directory.
 - `dumps/`: Redacted diagnostic files created by `/ess dump`.
 - `backups/`: Created automatically on demand when a corrupt `.toml` file is backed up as `<file>.toml.corrupt-<timestamp>.bak`, keeping `config/` and `lang/` clean.
 
-## Five-Step First Setup
+## Four-Step First Setup
 
 1. Open `config/core.toml` to enable or disable modules and review `[coexistence]`.
 2. Adjust `config/gameplay.toml`, `config/social.toml`, and `config/economy.toml` as needed. Defaults are safe for Pixelmon servers out of the box.
-3. Optional: follow [Discord Setup](discord-setup.md) to configure `config/discord.toml`.
-4. Run `/ess reload` from console or OP to reload all config files, `lang/messages.toml`, kits, and caches live. Toggling modules in `config/core.toml` requires a server restart.
-5. Verify with `/ess info`, `/ess discord test` (if enabled), and `/ess dump`.
+3. Run `/ess reload` from console or OP to reload all config files, `lang/messages.toml`, kits, rewards, and caches live. Toggling modules in `config/core.toml` requires a server restart.
+4. Verify with `/ess info` and `/ess dump`.
 
 ## Essential Admin Commands
 
@@ -65,7 +69,6 @@ config/rarecandyessentials/
 | `/ess info` | Show version, database backend, counts, and detected integrations. |
 | `/ess reload` | Reload all `config/*.toml` files, `lang/messages.toml`, text files, and DB caches. |
 | `/ess dump` | Generate a redacted diagnostic report inside `dumps/`. |
-| `/ess module list` | List all 16 modules and their enabled state. |
-| `/ess discord test` | Validate bot token, channels, and webhooks without printing secrets. |
+| `/ess module list` | List all 4 master switches and 16 granular sub-modules and their enabled state. |
 | `/settpr <min> <max>` | Set and save the current world's `/rtp` center inside `config/gameplay.toml`. |
 | `/setworth <hand|item> <price>` | Update or remove an item price inside `config/economy.toml` `[worth_prices]`. |

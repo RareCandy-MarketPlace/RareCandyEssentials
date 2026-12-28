@@ -1,6 +1,7 @@
 package com.rarecandy.essentials.ui;
 
 import com.rarecandy.essentials.config.LocaleConfig;
+import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.service.HomeService;
 import com.rarecandy.essentials.service.TeleportService;
 import com.rarecandy.essentials.storage.StoredLocation;
@@ -48,7 +49,8 @@ public final class HomeBrowserGui {
         if (viewer == null) {
             return;
         }
-        Map<String, StoredLocation> homes = HomeService.getHomes(viewer.getUUID());
+        boolean canUseBed = EssentialsPermissions.has(viewer, EssentialsPermissions.CMD_HOME_BED);
+        Map<String, StoredLocation> homes = HomeService.filterVisibleHomes(HomeService.getHomes(viewer.getUUID()), canUseBed);
         List<HomeEntry> entries = new ArrayList<>();
         for (Map.Entry<String, StoredLocation> e : homes.entrySet()) {
             entries.add(new HomeEntry(e.getKey(), e.getValue()));

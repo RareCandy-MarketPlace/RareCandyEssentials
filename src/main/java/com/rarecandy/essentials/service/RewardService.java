@@ -86,6 +86,9 @@ public final class RewardService {
     private static final ConcurrentHashMap<RewardTrackType, List<RewardTier>> TIERS = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<UUID, ConcurrentHashMap<RewardTrackType, RewardPolicy.ProgressState>> PROGRESS =
             new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<UUID, Long> LAST_PLAYTIME_TICK_MS = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<String, Boolean> DIRTY_PLAYTIME = new ConcurrentHashMap<>();
+    private static final AtomicLong LAST_PLAYTIME_PERSIST_MS = new AtomicLong(0L);
     private static final ConcurrentHashMap<String, Object> CLAIM_LOCKS = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<String, EssentialsDatabase.RewardChestRow> CHESTS = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<UUID, EditorPrompt> PENDING_PROMPTS = new ConcurrentHashMap<>();
@@ -177,11 +180,13 @@ public final class RewardService {
                 if (row != null) {
                     cache.put(t, new RewardPolicy.ProgressState(
                             row.currentDay(), row.currentStreak(), row.bestStreak(),
-                            row.totalClaims(), row.lastClaimAt(), row.nextClaimAt()
+                            row.totalClaims(), row.lastClaimAt(), row.nextClaimAt(),
+                            row.cyclePlaytimeMs(), row.cycleDayKey()
                     ));
                 }
             }
             PROGRESS.put(uuid, cache);
+            LAST_PLAYTIME_TICK_MS.put(uuid, System.currentTimeMillis());
         });
     }
 
@@ -210,7 +215,8 @@ public final class RewardService {
             if (row != null) {
                 return new RewardPolicy.ProgressState(
                         row.currentDay(), row.currentStreak(), row.bestStreak(),
-                        row.totalClaims(), row.lastClaimAt(), row.nextClaimAt()
+                        row.totalClaims(), row.lastClaimAt(), row.nextClaimAt(),
+                        row.cyclePlaytimeMs(), row.cycleDayKey()
                 );
             }
         }
@@ -247,7 +253,121 @@ public final class RewardService {
         return false;
     }
 
+    public static void flushOnlinePlaytime(UUID uuid, long nowMs) {
+        if (uuid == null || !EssentialsConfig.get().isModuleEnabled("rewards")) {
+            return;
+        }
+        RewardConfigStore.RewardsSettings cfg = SETTINGS.get();
+        if (!cfg.enabled()) {
+            return;
+        }
+        Long prev = LAST_PLAYTIME_TICK_MS.put(uuid, nowMs);
+        if (prev == null) {
+            return;
+        }
+        long deltaMs = nowMs - prev;
+        if (deltaMs <= 0L) {
+            return;
+        }
+        long clampedDelta = Math.min(deltaMs, 60_000L);
+        ZoneId zone = RewardPolicy.parseZoneId(cfg.timezone());
+        ConcurrentHashMap<RewardTrackType, RewardPolicy.ProgressState> map =
+                PROGRESS.computeIfAbsent(uuid, k -> new ConcurrentHashMap<>());
+        for (RewardTrackType track : RewardTrackType.values()) {
+            RewardConfigStore.TrackSettings ts = cfg.track(track);
+            if (!ts.enabled() || ts.playtimeMode() == RewardPolicy.PlaytimeMode.LIFETIME || ts.minPlaytimeMinutes() <= 0L) {
+                continue;
+            }
+            RewardPolicy.ProgressState cur = map.getOrDefault(track, RewardPolicy.ProgressState.empty());
+            RewardPolicy.ProgressState next = RewardPolicy.accumulateCyclePlaytime(
+                    cur, ts.playtimeMode(), ts.minPlaytimeMinutes(), clampedDelta, zone, nowMs
+            );
+            if (next != cur) {
+                map.put(track, next);
+                String dirtyKey = uuid + ":" + track.id();
+                long requiredMs = ts.minPlaytimeMinutes() * 60_000L;
+                if (next.cyclePlaytimeMs() >= requiredMs && cur.cyclePlaytimeMs() < requiredMs) {
+                    DIRTY_PLAYTIME.remove(dirtyKey);
+                    persistCyclePlaytimeAsync(uuid, track, next);
+                } else {
+                    DIRTY_PLAYTIME.put(dirtyKey, Boolean.TRUE);
+                }
+            }
+        }
+    }
+
+    public static void tickOnlinePlaytime(MinecraftServer server, long nowMs) {
+        if (server == null || !EssentialsConfig.get().isModuleEnabled("rewards") || !SETTINGS.get().enabled()) {
+            return;
+        }
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            flushOnlinePlaytime(player.getUUID(), nowMs);
+        }
+        long lastPersist = LAST_PLAYTIME_PERSIST_MS.get();
+        if (nowMs - lastPersist >= 60_000L && LAST_PLAYTIME_PERSIST_MS.compareAndSet(lastPersist, nowMs)) {
+            persistDirtyPlaytimeAsync(null);
+        }
+    }
+
+    private static void persistCyclePlaytimeAsync(UUID uuid, RewardTrackType track, RewardPolicy.ProgressState state) {
+        if (!DatabaseManager.isAvailable() || uuid == null || track == null || state == null) {
+            return;
+        }
+        long ms = state.cyclePlaytimeMs();
+        String dayKey = state.cycleDayKey();
+        DatabaseManager.runAsyncDbTask(() ->
+                EssentialsDatabase.updateRewardCyclePlaytimeSync(uuid, track.id(), ms, dayKey));
+    }
+
+    private static void persistDirtyPlaytimeAsync(UUID onlyUuid) {
+        if (!DatabaseManager.isAvailable() || DIRTY_PLAYTIME.isEmpty()) {
+            return;
+        }
+        List<String> keys = new ArrayList<>(DIRTY_PLAYTIME.keySet());
+        for (String key : keys) {
+            int sep = key.indexOf(':');
+            if (sep <= 0) {
+                DIRTY_PLAYTIME.remove(key);
+                continue;
+            }
+            UUID u;
+            try {
+                u = UUID.fromString(key.substring(0, sep));
+            } catch (IllegalArgumentException ex) {
+                DIRTY_PLAYTIME.remove(key);
+                continue;
+            }
+            if (onlyUuid != null && !onlyUuid.equals(u)) {
+                continue;
+            }
+            RewardTrackType track = RewardTrackType.fromString(key.substring(sep + 1)).orElse(null);
+            if (track == null) {
+                DIRTY_PLAYTIME.remove(key);
+                continue;
+            }
+            RewardPolicy.ProgressState st = getProgress(u, track);
+            if (DIRTY_PLAYTIME.remove(key) != null) {
+                persistCyclePlaytimeAsync(u, track, st);
+            }
+        }
+    }
+
+    public static long getEffectivePlaytimeMs(UUID uuid, RewardTrackType track, long nowMs) {
+        if (uuid == null || track == null) {
+            return 0L;
+        }
+        RewardConfigStore.RewardsSettings cfg = SETTINGS.get();
+        RewardConfigStore.TrackSettings ts = cfg.track(track);
+        RewardPolicy.ProgressState state = getProgress(uuid, track);
+        long lifetimeMs = UserRepository.getCached(uuid)
+                .map(u -> u.computeTotalPlaytimeMs(nowMs))
+                .orElse(0L);
+        ZoneId zone = RewardPolicy.parseZoneId(cfg.timezone());
+        return RewardPolicy.effectivePlaytimeForWindow(state, ts.playtimeMode(), lifetimeMs, zone, nowMs);
+    }
+
     public static RewardPolicy.StatusEvaluation evaluateForPlayer(ServerPlayer player, RewardTrackType track, long nowMs) {
+        flushOnlinePlaytime(player.getUUID(), nowMs);
         RewardConfigStore.RewardsSettings cfg = SETTINGS.get();
         RewardConfigStore.TrackSettings ts = cfg.track(track);
         boolean enabled = cfg.enabled() && ts.enabled();
@@ -261,11 +381,9 @@ public final class RewardService {
         boolean tierPerm = nextTier == null || nextTier.permission().isBlank()
                 || EssentialsPermissions.has(player, nextTier.permission());
         boolean playtimeBypass = EssentialsPermissions.hasBypass(player, EssentialsPermissions.REWARDS_PLAYTIME_BYPASS);
-        long playtimeMs = UserRepository.getCached(player.getUUID())
-                .map(u -> u.computeTotalPlaytimeMs(nowMs))
-                .orElse(0L);
+        long effectivePlaytimeMs = getEffectivePlaytimeMs(player.getUUID(), track, nowMs);
         return RewardPolicy.evaluateStatus(
-                enabled, state, cfg.minPlaytimeMinutes(), playtimeMs, playtimeBypass, tierPerm, nowMs
+                enabled, state, ts.minPlaytimeMinutes(), effectivePlaytimeMs, playtimeBypass, tierPerm, nowMs
         );
     }
 
@@ -339,9 +457,10 @@ public final class RewardService {
 
             RewardPolicy.ProgressState nextState = new RewardPolicy.ProgressState(
                     plan.nextDay(), plan.nextStreak(), plan.nextBestStreak(),
-                    plan.nextTotalClaims(), now, plan.nextClaimAt()
+                    plan.nextTotalClaims(), now, plan.nextClaimAt(), 0L, ""
             );
             PROGRESS.computeIfAbsent(uuid, k -> new ConcurrentHashMap<>()).put(track, nextState);
+            DIRTY_PLAYTIME.remove(uuid + ":" + track.id());
 
             deliverPayload(player, track, tier, plan, items, cfg);
             return ClaimResponse.success(
@@ -497,10 +616,12 @@ public final class RewardService {
 
     private static void applyProgressLocalAndDb(UUID uuid, RewardTrackType track, RewardPolicy.ProgressState state) {
         PROGRESS.computeIfAbsent(uuid, k -> new ConcurrentHashMap<>()).put(track, state);
+        DIRTY_PLAYTIME.remove(uuid + ":" + track.id());
         if (DatabaseManager.isAvailable()) {
             EssentialsDatabase.saveRewardProgressSync(new EssentialsDatabase.RewardProgressRow(
                     uuid, track.id(), state.currentDay(), state.currentStreak(), state.bestStreak(),
-                    state.totalClaims(), state.lastClaimAt(), state.nextClaimAt()
+                    state.totalClaims(), state.lastClaimAt(), state.nextClaimAt(),
+                    state.cyclePlaytimeMs(), state.cycleDayKey()
             ));
         }
     }
@@ -722,6 +843,9 @@ public final class RewardService {
 
     public static void unloadPlayer(UUID uuid) {
         if (uuid != null) {
+            flushOnlinePlaytime(uuid, System.currentTimeMillis());
+            persistDirtyPlaytimeAsync(uuid);
+            LAST_PLAYTIME_TICK_MS.remove(uuid);
             PROGRESS.remove(uuid);
             PENDING_PROMPTS.remove(uuid);
         }
@@ -729,6 +853,9 @@ public final class RewardService {
 
     public static void clearAll() {
         PROGRESS.clear();
+        LAST_PLAYTIME_TICK_MS.clear();
+        DIRTY_PLAYTIME.clear();
+        LAST_PLAYTIME_PERSIST_MS.set(0L);
         CHESTS.clear();
         CLAIM_LOCKS.clear();
         PENDING_PROMPTS.clear();

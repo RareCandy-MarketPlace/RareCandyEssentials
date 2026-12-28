@@ -8,7 +8,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.logging.LogUtils;
 import com.rarecandy.essentials.config.LocaleConfig;
-import com.rarecandy.essentials.discord.CapturingCommandSource;
+import com.rarecandy.essentials.util.CapturingCommandSource;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.util.PlayerLookupService;
 import com.rarecandy.rarecandyapi.bridge.OptionalMods;

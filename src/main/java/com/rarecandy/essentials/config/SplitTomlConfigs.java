@@ -64,9 +64,6 @@ final class SplitTomlConfigs {
         CommentedConfig cfg = TomlConfigLoader.load(file, "config/" + CORE_FILE, TomlConfigLoader.backupsDir(baseDir), Set.of("modules"));
         cfg.set(List.of("debug"), s.debug());
         cfg.set(List.of("automatic_configuration_upgrade"), s.automaticConfigurationUpgrade());
-        cfg.set(List.of("libraries", "auto_download_libraries"), s.autoDownloadLibraries());
-        cfg.set(List.of("libraries", "maven_repository"), s.librariesMavenRepository());
-        cfg.set(List.of("libraries", "download_timeout_seconds"), s.librariesDownloadTimeoutSeconds());
         for (Map.Entry<String, Boolean> entry : EssentialsConfig.masterModules().asMap().entrySet()) {
             cfg.set(List.of("modules", entry.getKey()), Boolean.TRUE.equals(entry.getValue()));
         }
@@ -77,6 +74,7 @@ final class SplitTomlConfigs {
         }
         cfg.set(List.of("permissions", "strict_luckperms_mode"), s.strictLuckPermsMode());
         cfg.set(List.of("permissions", "strict_luckperms_op_bypass"), s.strictLuckPermsOpBypass());
+        cfg.set(List.of("permissions", "fix_pixelmon_missing_permission_nodes"), s.fixPixelmonMissingPermissionNodes());
         cfg.set(List.of("coexistence", "respect_ecobridge"), s.respectEcoBridge());
         cfg.set(List.of("coexistence", "enable_root_eco_commands"), s.enableRootEcoCommands());
         cfg.set(List.of("coexistence", "override_vanilla_tp"), s.overrideVanillaTp());
@@ -150,18 +148,13 @@ final class SplitTomlConfigs {
     private static void readCore(CommentedConfig cfg, EssentialsConfig.RawConfig t) {
         t.debug = TomlConfigLoader.getBool(cfg, List.of("debug"), t.debug);
         t.automaticConfigurationUpgrade = TomlConfigLoader.getBool(cfg, List.of("automatic_configuration_upgrade"), t.automaticConfigurationUpgrade);
-        t.autoDownloadLibraries = TomlConfigLoader.getBool(cfg, List.of("libraries", "auto_download_libraries"), t.autoDownloadLibraries);
-        t.librariesMavenRepository = TomlConfigLoader.getString(cfg, List.of("libraries", "maven_repository"), t.librariesMavenRepository);
-        t.librariesDownloadTimeoutSeconds = TomlConfigLoader.getInt(cfg, List.of("libraries", "download_timeout_seconds"), t.librariesDownloadTimeoutSeconds);
         Map<String, Boolean> mods = TomlConfigLoader.getBooleanMap(cfg, List.of("modules"), t.modules);
         boolean enCore = mods.getOrDefault("enable_essentials_core", true);
         boolean enMod = mods.getOrDefault("enable_moderation", true);
         boolean enKits = mods.getOrDefault("enable_kits", true);
         boolean enRewards = mods.getOrDefault("enable_rewards", true);
-        boolean enCrates = mods.getOrDefault("enable_crates", true);
-        boolean enDiscord = mods.getOrDefault("enable_discord", true);
         EssentialsConfig.setMasterModules(new EssentialsConfig.MasterModules(
-                enCore, enMod, enKits, enRewards, enCrates, enDiscord
+                enCore, enMod, enKits, enRewards
         ));
         Map<String, Boolean> normalized = new LinkedHashMap<>();
         for (Map.Entry<String, Boolean> entry : mods.entrySet()) {
@@ -174,6 +167,7 @@ final class SplitTomlConfigs {
 
         t.strictLuckPermsMode = TomlConfigLoader.getBool(cfg, List.of("permissions", "strict_luckperms_mode"), t.strictLuckPermsMode);
         t.strictLuckPermsOpBypass = TomlConfigLoader.getBool(cfg, List.of("permissions", "strict_luckperms_op_bypass"), t.strictLuckPermsOpBypass);
+        t.fixPixelmonMissingPermissionNodes = TomlConfigLoader.getBool(cfg, List.of("permissions", "fix_pixelmon_missing_permission_nodes"), t.fixPixelmonMissingPermissionNodes);
         t.respectEcoBridge = TomlConfigLoader.getBool(cfg, List.of("coexistence", "respect_ecobridge"), t.respectEcoBridge);
         t.enableRootEcoCommands = TomlConfigLoader.getBool(cfg, List.of("coexistence", "enable_root_eco_commands"), t.enableRootEcoCommands);
         t.overrideVanillaTp = TomlConfigLoader.getBool(cfg, List.of("coexistence", "override_vanilla_tp"), t.overrideVanillaTp);
@@ -218,6 +212,7 @@ final class SplitTomlConfigs {
         t.splitBackPermissions = TomlConfigLoader.getBool(cfg, List.of("back", "split_back_permissions"), t.splitBackPermissions);
 
         t.rtpEnabled = TomlConfigLoader.getBool(cfg, List.of("rtp", "enabled"), t.rtpEnabled);
+        t.rtpAvoidOceanBiomes = TomlConfigLoader.getBool(cfg, List.of("rtp", "avoid_ocean_biomes"), t.rtpAvoidOceanBiomes);
         t.rtpAllowedWorlds = TomlConfigLoader.getStringList(cfg, List.of("rtp", "allowed_worlds"), t.rtpAllowedWorlds);
         t.rtpBlockedBiomes = TomlConfigLoader.getStringList(cfg, List.of("rtp", "blocked_biomes"), t.rtpBlockedBiomes);
         t.rtpMinRadius = TomlConfigLoader.getInt(cfg, List.of("rtp", "min_radius"), t.rtpMinRadius);
@@ -284,7 +279,6 @@ final class SplitTomlConfigs {
         t.chatFormat = TomlConfigLoader.getString(cfg, List.of("chat_formatting", "chat_format"), t.chatFormat);
         t.chatRadius = TomlConfigLoader.getInt(cfg, List.of("chat_formatting", "chat_radius"), t.chatRadius);
         t.sayFormat = TomlConfigLoader.getString(cfg, List.of("chat_formatting", "say_format"), t.sayFormat);
-        t.relaySayToDiscord = TomlConfigLoader.getBool(cfg, List.of("chat_formatting", "relay_say_to_discord"), t.relaySayToDiscord);
         t.groupChatFormats = TomlConfigLoader.getStringMap(cfg, List.of("chat_formatting", "group_formats"), t.groupChatFormats);
 
         t.enableCustomJoinQuitMessages = TomlConfigLoader.getBool(cfg, List.of("join_and_quit", "enable_custom_messages"), t.enableCustomJoinQuitMessages);

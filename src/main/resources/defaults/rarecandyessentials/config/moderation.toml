@@ -8,7 +8,7 @@
 #
 # Command Flags (accepted before OR after duration/reason):
 #   -s          Silent: broadcast only to console + mod.notify.silent staff.
-#   -S          Extra silent: console + database only (suppresses Discord too).
+#   -S          Extra silent: console + database only (suppresses webhook too).
 #   -p          Force public: overrides silent_by_default = true.
 #   --override  Replace an existing active ban/mute (needs mod.override).
 #   @<template> Apply an escalation ladder defined in [templates].

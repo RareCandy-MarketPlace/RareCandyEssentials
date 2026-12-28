@@ -1,10 +1,10 @@
 # RareCandyEssentials Permissions Guide
 
-Complete permission reference and LuckPerms NeoForge setup guide for `RareCandyEssentials` (`1.2.0-rc.6`) backed by `RareCandyAPI` (`1.1.0`).
+Complete permission reference and LuckPerms NeoForge setup guide for `RareCandyEssentials` (`1.2.0-rc.7`) backed by `RareCandyAPI` (`1.1.0`).
 
 ## How Permission Resolution Works
 
-1. Every command, bypass, exempt, kit, warp, sign, and Discord check in `RareCandyEssentials` routes through `EssentialsPermissions`, which delegates strictly to `RareCandyAPI` `PermissionHelper` and `CommandHelper.requirePermission`.
+1. Every command, bypass, exempt, kit, warp, and sign check in `RareCandyEssentials` routes through `EssentialsPermissions`, which delegates strictly to `RareCandyAPI` `PermissionHelper` and `CommandHelper.requirePermission`.
 2. `EssentialsPermissionNodes` registers every static `rarecandyessentials.*` node via NeoForge `PermissionGatherEvent.Nodes` so LuckPerms auto-discovers them in `/lp editor`.
 3. When LuckPerms is installed, `LuckPermsBridge` evaluates `user.getCachedData().getPermissionData().checkPermission(node)`:
    - `Tristate.TRUE` grants access immediately.
@@ -243,15 +243,6 @@ Admin sign types (`signs.use.<type>` defaults to OP `2`):
 | `rarecandyessentials.rewards.chest` | `2` | Bind, unbind, or break physical Reward Chest blocks. |
 | `rarecandyessentials.rewards.admin` | `2` | Use `/daily resetstreak`, `reset`, `set`, `erasedata`, and `reload`. |
 
-### Server-Side Crates
-
-| Node | Default OP | Description |
-| --- | --- | --- |
-| `rarecandyessentials.crate.use` | `0` | Open `/crate` hub, preview, open crates, check own keys, and run `/crate claim`. |
-| `rarecandyessentials.crate.keys.others` | `2` | Check another player's virtual and physical crate keys. |
-| `rarecandyessentials.crate.edit` | `2` | Open `/crate edit <id>` in-game editor GUI and run `/crate addcmd`. |
-| `rarecandyessentials.crate.admin` | `2` | Create/delete crates, bind/unbind blocks, sneak+break, manage keys, view history, and reload crates. |
-
 ### Kits, Portable Workstations, Player Utility, and Item Tools
 
 | Node | Default OP | Description |
@@ -368,15 +359,7 @@ Admin sign types (`signs.use.<type>` defaults to OP `2`):
 | `rarecandyessentials.commandcost.bypass` | `2` | Bypass configured `commandCosts`. |
 | `rarecandyessentials.command.editsign` | `2` | Edit lines on an unlocked sign via `/editsign`. |
 
-### Discord Bridge (Phase 9)
-
-| Node | Default OP | Description |
-| --- | --- | --- |
-| `rarecandyessentials.command.discord` | `0` | View Discord bridge or link status via `/discord`. |
-| `rarecandyessentials.discord.link` | `0` | Generate a link code or unlink via `/discord link` and `/discord unlink`. |
-| `rarecandyessentials.command.discord.admin` | `2` | Run `/ess discord status`, `/ess discord test`, and `/ess discord reload`. |
-
-### Phase 10 (RTP, Core Parity, Visual GUIs, and Discord Power Pack)
+### Phase 10 (RTP, Core Parity, and Visual GUIs)
 
 | Node | Default OP | Description |
 | --- | --- | --- |
@@ -390,9 +373,6 @@ Admin sign types (`signs.use.<type>` defaults to OP `2`):
 | `rarecandyessentials.back.ondeath` | `2` | Return to death location when `splitBackPermissions` is `true`. |
 | `rarecandyessentials.clearinventoryconfirmtoggle` | `0` | Toggle 30-second double-confirm before `/ci`. |
 | `rarecandyessentials.staffgui` | `2` | Open the visual staff player browser via `/staffgui`. |
-| `rarecandyessentials.discord.broadcast` | `2` | Send announcements via `/discord broadcast`. |
-| `rarecandyessentials.discord.resync` | `2` | Resync Discord roles and nicknames via `/discord resync`. |
-| `rarecandyessentials.discord.linkbypass` | `2` | Bypass opt-in `requireLinkToJoin` Discord gate. |
 
 ### Batch 1 (`1.2.0-rc.3`)
 
@@ -444,8 +424,6 @@ Run these commands in order from console after creating your groups. Adjust pref
 /lp group default permission set rarecandyessentials.command.me true
 /lp group default permission set rarecandyessentials.chat.shout true
 /lp group default permission set rarecandyessentials.playtime true
-/lp group default permission set rarecandyessentials.command.discord true
-/lp group default permission set rarecandyessentials.discord.link true
 /lp group default permission set rarecandyessentials.rtp true
 /lp group default permission set rarecandyessentials.renamehome true
 /lp group default permission set rarecandyessentials.home.bed true
@@ -483,7 +461,6 @@ Run these commands in order from console after creating your groups. Adjust pref
 /lp group default permission set rarecandyessentials.command.togglechat true
 /lp group default permission set rarecandyessentials.rewards.use true
 /lp group default permission set rarecandyessentials.rewards.top true
-/lp group default permission set rarecandyessentials.crate.use true
 /lp group default meta setprefix 10 "&7[Member] "
 ```
 

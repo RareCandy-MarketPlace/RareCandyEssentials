@@ -1,6 +1,5 @@
 package com.rarecandy.essentials;
 
-import com.rarecandy.essentials.config.DiscordConfig;
 import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.config.WorthConfig;
@@ -46,7 +45,7 @@ class EssentialsConfigAndLocaleTest {
         assertTrue(config.isModuleEnabled("world"));
         assertTrue(config.isModuleEnabled("economy"));
         assertTrue(config.isModuleEnabled("signs"));
-        assertFalse(config.isModuleEnabled("discord"));
+        assertTrue(config.isModuleEnabled("rewards"));
         assertEquals("dollars", config.defaultCurrency());
         assertEquals(60, config.baltopCacheSeconds());
         assertEquals(16, config.enabledSigns().size());
@@ -176,9 +175,7 @@ class EssentialsConfigAndLocaleTest {
 
     @Test
     void allConfigSingletonsLoadCleanly(@TempDir Path tempDir) {
-        DiscordConfig.load(tempDir);
         WorthConfig.load(tempDir);
-        assertTrue(Files.exists(DiscordConfig.resolveDiscordFile(tempDir)));
         assertTrue(Files.exists(WorthConfig.resolveWorthFile(tempDir)));
     }
 }

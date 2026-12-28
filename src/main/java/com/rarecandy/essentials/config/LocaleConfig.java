@@ -26,7 +26,6 @@ public final class LocaleConfig {
             "world",
             "economy",
             "signs",
-            "discord",
             "custom_commands"
     );
 
@@ -367,13 +366,6 @@ public final class LocaleConfig {
         public String signProtected;
         public String signCooldown;
         public String commandCooldownActive;
-        public String discordDisabled;
-        public String discordNotLinked;
-        public String discordAlreadyLinked;
-        public String discordLinkCodeCreated;
-        public String discordLinkSuccess;
-        public String discordUnlinked;
-        public String discordStatusHeader;
         public String rtpStart;
         public String rtpSuccess;
         public String rtpFailed;
@@ -389,8 +381,6 @@ public final class LocaleConfig {
         public String ciConfirmOff;
         public String ciConfirmRequired;
         public String dumpCreated;
-        public String discordBroadcastSent;
-        public String discordResyncDone;
         public String kitNoSpace;
         public String kitInsufficientFunds;
         public String kitCategoryNotFound;
@@ -710,13 +700,6 @@ public final class LocaleConfig {
             raw.signProtected = d.signProtected();
             raw.signCooldown = d.signCooldown();
             raw.commandCooldownActive = d.commandCooldownActive();
-            raw.discordDisabled = d.discordDisabled();
-            raw.discordNotLinked = d.discordNotLinked();
-            raw.discordAlreadyLinked = d.discordAlreadyLinked();
-            raw.discordLinkCodeCreated = d.discordLinkCodeCreated();
-            raw.discordLinkSuccess = d.discordLinkSuccess();
-            raw.discordUnlinked = d.discordUnlinked();
-            raw.discordStatusHeader = d.discordStatusHeader();
             raw.rtpStart = d.rtpStart();
             raw.rtpSuccess = d.rtpSuccess();
             raw.rtpFailed = d.rtpFailed();
@@ -732,8 +715,6 @@ public final class LocaleConfig {
             raw.ciConfirmOff = d.ciConfirmOff();
             raw.ciConfirmRequired = d.ciConfirmRequired();
             raw.dumpCreated = d.dumpCreated();
-            raw.discordBroadcastSent = d.discordBroadcastSent();
-            raw.discordResyncDone = d.discordResyncDone();
             raw.kitNoSpace = d.kitNoSpace();
             raw.kitInsufficientFunds = d.kitInsufficientFunds();
             raw.kitCategoryNotFound = d.kitCategoryNotFound();
@@ -1051,13 +1032,6 @@ public final class LocaleConfig {
         private final String signProtected;
         private final String signCooldown;
         private final String commandCooldownActive;
-        private final String discordDisabled;
-        private final String discordNotLinked;
-        private final String discordAlreadyLinked;
-        private final String discordLinkCodeCreated;
-        private final String discordLinkSuccess;
-        private final String discordUnlinked;
-        private final String discordStatusHeader;
         private final String rtpStart;
         private final String rtpSuccess;
         private final String rtpFailed;
@@ -1073,8 +1047,6 @@ public final class LocaleConfig {
         private final String ciConfirmOff;
         private final String ciConfirmRequired;
         private final String dumpCreated;
-        private final String discordBroadcastSent;
-        private final String discordResyncDone;
         private final String kitNoSpace;
         private final String kitInsufficientFunds;
         private final String kitCategoryNotFound;
@@ -1389,13 +1361,6 @@ public final class LocaleConfig {
             this.signProtected = src.signProtected;
             this.signCooldown = src.signCooldown;
             this.commandCooldownActive = src.commandCooldownActive;
-            this.discordDisabled = src.discordDisabled;
-            this.discordNotLinked = src.discordNotLinked;
-            this.discordAlreadyLinked = src.discordAlreadyLinked;
-            this.discordLinkCodeCreated = src.discordLinkCodeCreated;
-            this.discordLinkSuccess = src.discordLinkSuccess;
-            this.discordUnlinked = src.discordUnlinked;
-            this.discordStatusHeader = src.discordStatusHeader;
             this.rtpStart = src.rtpStart;
             this.rtpSuccess = src.rtpSuccess;
             this.rtpFailed = src.rtpFailed;
@@ -1411,8 +1376,6 @@ public final class LocaleConfig {
             this.ciConfirmOff = src.ciConfirmOff;
             this.ciConfirmRequired = src.ciConfirmRequired;
             this.dumpCreated = src.dumpCreated;
-            this.discordBroadcastSent = src.discordBroadcastSent;
-            this.discordResyncDone = src.discordResyncDone;
             this.kitNoSpace = src.kitNoSpace;
             this.kitInsufficientFunds = src.kitInsufficientFunds;
             this.kitCategoryNotFound = src.kitCategoryNotFound;
@@ -1727,13 +1690,6 @@ public final class LocaleConfig {
         public String signProtected() { return signProtected; }
         public String signCooldown() { return signCooldown; }
         public String commandCooldownActive() { return commandCooldownActive; }
-        public String discordDisabled() { return discordDisabled; }
-        public String discordNotLinked() { return discordNotLinked; }
-        public String discordAlreadyLinked() { return discordAlreadyLinked; }
-        public String discordLinkCodeCreated() { return discordLinkCodeCreated; }
-        public String discordLinkSuccess() { return discordLinkSuccess; }
-        public String discordUnlinked() { return discordUnlinked; }
-        public String discordStatusHeader() { return discordStatusHeader; }
         public String rtpStart() { return rtpStart; }
         public String rtpSuccess() { return rtpSuccess; }
         public String rtpFailed() { return rtpFailed; }
@@ -1749,8 +1705,6 @@ public final class LocaleConfig {
         public String ciConfirmOff() { return ciConfirmOff; }
         public String ciConfirmRequired() { return ciConfirmRequired; }
         public String dumpCreated() { return dumpCreated; }
-        public String discordBroadcastSent() { return discordBroadcastSent; }
-        public String discordResyncDone() { return discordResyncDone; }
         public String kitNoSpace() { return kitNoSpace; }
         public String kitInsufficientFunds() { return kitInsufficientFunds; }
         public String kitCategoryNotFound() { return kitCategoryNotFound; }
@@ -2066,13 +2020,6 @@ public final class LocaleConfig {
             d.signProtected = "&cSneak while breaking to remove a protected Essentials sign.";
             d.signCooldown = "&cPlease wait briefly before using that sign again.";
             d.commandCooldownActive = "&cCommand /{command} is on cooldown for &f{remaining}&c.";
-            d.discordDisabled = "&cDiscord integration is currently disabled.";
-            d.discordNotLinked = "&7Your account is not linked to Discord. Use &e/discord link&7.";
-            d.discordAlreadyLinked = "&7Your account is already linked to Discord user &f{tag} &7({id}).";
-            d.discordLinkCodeCreated = "&aYour Discord link code is &e{code}&a. Post it in the Discord link channel within &f{seconds}s&a.";
-            d.discordLinkSuccess = "&aLinked your Minecraft account to Discord user &f{tag}&a.";
-            d.discordUnlinked = "&aUnlinked your Minecraft account from Discord.";
-            d.discordStatusHeader = "<#33CCFF>--- Discord Bridge Status ---";
             d.rtpStart = "&7Searching for a safe random location in &f{world}&7...";
             d.rtpSuccess = "&aTeleported to &f{x}, {y}, {z} &ain &f{world}&a.";
             d.rtpFailed = "&cCould not find a safe random location after {attempts} attempts.";
@@ -2088,8 +2035,6 @@ public final class LocaleConfig {
             d.ciConfirmOff = "&eInventory clear confirmation disabled.";
             d.ciConfirmRequired = "&eRun &f/clearinventory &eagain within &f30s &eto confirm clearing your inventory.";
             d.dumpCreated = "&aDiagnostic dump written to &f{path}&a.";
-            d.discordBroadcastSent = "&aSent Discord broadcast to &f{target}&a.";
-            d.discordResyncDone = "&aResynced Discord roles/nicknames for &f{count} &alinked player(s).";
             d.kitNoSpace = "&cNot enough free inventory space to claim kit '&f{name}&c'.";
             d.kitInsufficientFunds = "&cYou need &e{cost} &cto claim kit '&f{name}&c'.";
             d.kitCategoryNotFound = "&cKit category '&f{category}&c' was not found.";
@@ -2411,13 +2356,6 @@ public final class LocaleConfig {
             out.signProtected = nonBlank(raw.signProtected, d.signProtected);
             out.signCooldown = nonBlank(raw.signCooldown, d.signCooldown);
             out.commandCooldownActive = nonBlank(raw.commandCooldownActive, d.commandCooldownActive);
-            out.discordDisabled = nonBlank(raw.discordDisabled, d.discordDisabled);
-            out.discordNotLinked = nonBlank(raw.discordNotLinked, d.discordNotLinked);
-            out.discordAlreadyLinked = nonBlank(raw.discordAlreadyLinked, d.discordAlreadyLinked);
-            out.discordLinkCodeCreated = nonBlank(raw.discordLinkCodeCreated, d.discordLinkCodeCreated);
-            out.discordLinkSuccess = nonBlank(raw.discordLinkSuccess, d.discordLinkSuccess);
-            out.discordUnlinked = nonBlank(raw.discordUnlinked, d.discordUnlinked);
-            out.discordStatusHeader = nonBlank(raw.discordStatusHeader, d.discordStatusHeader);
             out.rtpStart = nonBlank(raw.rtpStart, d.rtpStart);
             out.rtpSuccess = nonBlank(raw.rtpSuccess, d.rtpSuccess);
             out.rtpFailed = nonBlank(raw.rtpFailed, d.rtpFailed);
@@ -2433,8 +2371,6 @@ public final class LocaleConfig {
             out.ciConfirmOff = nonBlank(raw.ciConfirmOff, d.ciConfirmOff);
             out.ciConfirmRequired = nonBlank(raw.ciConfirmRequired, d.ciConfirmRequired);
             out.dumpCreated = nonBlank(raw.dumpCreated, d.dumpCreated);
-            out.discordBroadcastSent = nonBlank(raw.discordBroadcastSent, d.discordBroadcastSent);
-            out.discordResyncDone = nonBlank(raw.discordResyncDone, d.discordResyncDone);
             out.kitNoSpace = nonBlank(raw.kitNoSpace, d.kitNoSpace);
             out.kitInsufficientFunds = nonBlank(raw.kitInsufficientFunds, d.kitInsufficientFunds);
             out.kitCategoryNotFound = nonBlank(raw.kitCategoryNotFound, d.kitCategoryNotFound);

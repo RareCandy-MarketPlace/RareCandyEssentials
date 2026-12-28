@@ -2,12 +2,6 @@ package com.rarecandy.essentials;
 
 import com.electronwill.nightconfig.core.CommentedConfig;
 import com.rarecandy.essentials.config.TomlConfigLoader;
-import com.rarecandy.essentials.crates.CrateAnimationType;
-import com.rarecandy.essentials.crates.CrateConfigStore;
-import com.rarecandy.essentials.crates.CrateDefinition;
-import com.rarecandy.essentials.crates.CrateKeyMode;
-import com.rarecandy.essentials.crates.CrateRarity;
-import com.rarecandy.essentials.crates.CrateReward;
 import com.rarecandy.essentials.kits.KitConfigStore;
 import com.rarecandy.essentials.kits.KitDefinition;
 import com.rarecandy.essentials.rewards.RewardConfigStore;
@@ -43,7 +37,7 @@ class TomlTemplateDocumentationTest {
                     .sorted()
                     .forEach(tomlFiles::add);
         }
-        assertEquals(22, tomlFiles.size(), "Expected 22 bundled TOML templates");
+        assertEquals(15, tomlFiles.size(), "Expected 15 bundled TOML templates");
 
         for (Path file : tomlFiles) {
             String text = Files.readString(file, StandardCharsets.UTF_8);
@@ -59,44 +53,22 @@ class TomlTemplateDocumentationTest {
     void configTemplatesContainExpectedKeysAcrossSections() throws Exception {
         Path cfgRoot = Path.of("src", "main", "resources", "defaults", "rarecandyessentials");
 
-        CommentedConfig connections = parsePath(cfgRoot.resolve("connections.toml"));
-        for (String p : List.of(
-                "discord.bot_token", "discord.chat_webhook_url", "discord.staff_webhook_url", "discord.moderation_webhook_url",
-                "database.host", "database.port", "database.database", "database.username", "database.password", "database.jdbc_params"
-        )) {
-            assertTrue(connections.contains(List.of(p.split("\\."))), "Missing in connections.toml: " + p);
-        }
-
         CommentedConfig core = parsePath(cfgRoot.resolve("config/core.toml"));
         for (String p : List.of(
                 "config_version", "debug", "automatic_configuration_upgrade",
-                "libraries.auto_download_libraries", "libraries.maven_repository", "libraries.download_timeout_seconds",
                 "database.type", "database.sqlite_file",
-                "modules.enable_essentials_core", "modules.enable_moderation", "modules.enable_kits",
-                "modules.enable_rewards", "modules.enable_crates", "modules.enable_discord",
+                "modules.enable_essentials_core", "modules.enable_moderation",
+                "modules.enable_kits", "modules.enable_rewards",
                 "permissions.strict_luckperms_mode", "permissions.strict_luckperms_op_bypass",
+                "permissions.fix_pixelmon_missing_permission_nodes",
                 "coexistence.respect_ecobridge", "coexistence.enable_root_eco_commands",
                 "coexistence.override_vanilla_moderation", "gui.homes_gui_default", "gui.warps_gui_default", "gui.staff_gui_enabled"
         )) {
             assertTrue(core.contains(List.of(p.split("\\."))), "Missing in core.toml: " + p);
         }
 
-        CommentedConfig discord = parsePath(cfgRoot.resolve("config/discord.toml"));
-        for (String p : List.of(
-                "connection.enabled", "connection.guild_id",
-                "channels.chat_channel_id", "channels.staff_chat_channel_id", "channels.console_channel_id",
-                "channels.moderation_channel_id", "channels.link_channel_id",
-                "avatar_provider.online_uuid_template", "avatar_provider.offline_name_template", "avatar_provider.default_url",
-                "chat_and_commands.log_discord_chat_to_console", "chat_and_commands.mc_to_discord_bot_format",
-                "events.first_join_embed_color", "events.ignore_if_left_within_ms",
-                "console_relay.filter_duplicate_exceptions_minutes", "console_commands.global_blocked_commands",
-                "presence_and_topic.offline_topic_template", "channel_updater.text_channels", "channel_updater.voice_channels",
-                "linking_and_rewards.grant_type", "linking_and_rewards.needs_online", "linking_and_rewards.online_role_id",
-                "linking_pestering.mode", "punishment_sync.mute_sync.muted_role_id", "punishment_sync.ban_sync.direction",
-                "debug.categories"
-        )) {
-            assertTrue(discord.contains(List.of(p.split("\\."))), "Missing in discord.toml: " + p);
-        }
+        CommentedConfig gameplay = parsePath(cfgRoot.resolve("config/gameplay.toml"));
+        assertTrue(gameplay.contains(List.of("rtp", "avoid_ocean_biomes")), "Missing rtp.avoid_ocean_biomes in gameplay.toml");
 
         CommentedConfig moderation = parsePath(cfgRoot.resolve("config/moderation.toml"));
         for (String p : List.of(
@@ -125,14 +97,6 @@ class TomlTemplateDocumentationTest {
         )) {
             assertTrue(rewards.contains(List.of(p.split("\\."))), "Missing in rewards.toml: " + p);
         }
-
-        CommentedConfig crates = parsePath(cfgRoot.resolve("config/crates.toml"));
-        for (String p : List.of(
-                "general.enable_crates", "general.default_animation", "general.anti_dupe_key_tag",
-                "general.particle_and_hologram_radius", "general.max_concurrent_world_animations"
-        )) {
-            assertTrue(crates.contains(List.of(p.split("\\."))), "Missing in crates.toml: " + p);
-        }
     }
 
     @Test
@@ -157,7 +121,7 @@ class TomlTemplateDocumentationTest {
         RewardTier tier = new RewardTier(
                 1, "&aDay 1", "minecraft:emerald", List.of("&7Bonus"), false, "",
                 "dollars", BigDecimal.valueOf(250), List.of("minecraft:emerald x2"),
-                List.of("crate key give {player} vote 1 --virtual"), "", "", "", "", false
+                List.of("eco give {player} 500"), "", "", "", "", false
         );
         assertTrue(RewardConfigStore.saveTrackTiers(tempDir, RewardTrackType.DAILY, List.of(tier)));
         String rewardText = Files.readString(RewardConfigStore.resolveTrackFile(tempDir, RewardTrackType.DAILY), StandardCharsets.UTF_8);
@@ -167,29 +131,6 @@ class TomlTemplateDocumentationTest {
         List<RewardTier> loadedTiers = RewardConfigStore.loadAll(tempDir).tiersByTrack().get(RewardTrackType.DAILY);
         assertEquals(1, loadedTiers.size());
         assertEquals(BigDecimal.valueOf(250), loadedTiers.get(0).economyAmount());
-
-        CrateReward reward = new CrateReward(
-                "gem", "&bGem", CrateRarity.RARE, 10.0, false, false,
-                "minecraft:diamond", List.of(), List.of("minecraft:diamond x3"),
-                List.of(), 0, List.of()
-        );
-        CrateDefinition crate = new CrateDefinition(
-                "event_crate", "&dEvent Crate", true, "", CrateAnimationType.CSGO,
-                CrateKeyMode.BOTH, "minecraft:tripwire_hook", 0, "&dEvent Key",
-                List.of(), true, true, List.of("{crate_name}", "{keys_owned}"),
-                "minecraft:block.note_block.hat", "minecraft:entity.player.levelup",
-                "minecraft:happy_villager", true, 10, 0, "dollars", BigDecimal.ZERO,
-                4, List.of(reward)
-        );
-        assertTrue(CrateConfigStore.saveCrate(tempDir, crate));
-        String crateText = Files.readString(CrateConfigStore.resolveCrateFile(tempDir, "event_crate"), StandardCharsets.UTF_8);
-        assertAscii("event_crate.toml", crateText);
-        assertTrue(crateText.contains("Crate Definition (event_crate)"));
-        assertTrue(crateText.contains("CSGO | ROULETTE | WHEEL | COSMIC | WONDER | QUICK | INSTANT"));
-        CrateDefinition loadedCrate = CrateConfigStore.loadAll(tempDir).crates().get("event_crate");
-        assertNotNull(loadedCrate);
-        assertEquals(CrateAnimationType.CSGO, loadedCrate.animationType());
-        assertEquals(1, loadedCrate.rewards().size());
     }
 
     private static CommentedConfig parsePath(Path path) throws Exception {

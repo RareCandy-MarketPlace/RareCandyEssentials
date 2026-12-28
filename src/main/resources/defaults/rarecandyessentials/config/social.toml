@@ -27,8 +27,6 @@ chat_format = "{rank}&r&f{displayname}&7: &f{message}"
 chat_radius = 0
 # Format used by /esay (and /say when override_vanilla_say = true).
 say_format = "&d[Server] &f{message}"
-# Relay /say and /esay broadcasts to the Discord chat channel.
-relay_say_to_discord = true
 
 # Optional per-group formats keyed by lowercase LuckPerms group name.
 # Example: vip = "{prefix}&e{displayname}&7: &f{message}"
@@ -144,7 +142,7 @@ vanish_prevent_mob_aggro = true
 vanish_silent_container_peek = true
 # Keep vanished state active across logout and reconnect.
 vanish_persist_across_relog = true
-# Standalone HTTPS moderation webhook (ignored when connections.toml sets moderation_webhook_url).
+# Standalone HTTPS moderation webhook (leave empty to disable).
 moderation_webhook_enabled = false
 moderation_webhook_url = ""
 # Broadcast legacy punishment actions in-game.

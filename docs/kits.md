@@ -10,7 +10,7 @@ RareCandyEssentials includes a PlayerKits 2-style categorized kit system backed 
 
 ## Item Formats
 
-Item parsing and serialization across Kits, Rewards, Crates, and GUI icons are delegated to `RareCandyAPI 1.1.0` `ItemCodecHelper` and `CustomItemRegistry`.
+Item parsing and serialization across Kits, Rewards, and GUI icons are delegated to `RareCandyAPI 1.1.0` `ItemCodecHelper` and `CustomItemRegistry`.
 
 Each entry in `items = [...]` accepts any of these formats:
 

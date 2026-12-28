@@ -9,7 +9,7 @@
 - `config/rarecandyessentials/rewards/weekly.toml`: 4-week escalating reward track.
 - `config/rarecandyessentials/rewards/monthly.toml`: 3-month escalating loyalty track.
 
-Bundled templates use strictly verified vanilla item IDs (`minecraft:emerald`, `minecraft:diamond`, `minecraft:golden_apple`, `minecraft:experience_bottle`, and similar). Modded/Pixelmon items and crate keys are supported seamlessly through `RareCandyAPI 1.1.0` `ItemCodecHelper`: shorthand strings, `"@item:<id> x<count>"` references from `/rcapi item save <id>`, inline bracket components, lossless 1.21.1 DataComponents SNBT (created automatically by `/daily edit` or inspected via `/rcapi iteminfo`), optional `icon_snbt` / `icon_components` / `icon_custom_model_data` / `icon_glint` fields, structured `[[tiers.item_specs]]` tables, or console `commands = []` using `{player}`, `{uuid}`, `{day}`, `{streak}`, and `{track}`.
+Bundled templates use strictly verified vanilla item IDs (`minecraft:emerald`, `minecraft:diamond`, `minecraft:golden_apple`, `minecraft:experience_bottle`, and similar). Modded/Pixelmon items are supported seamlessly through `RareCandyAPI 1.1.0` `ItemCodecHelper`: shorthand strings, `"@item:<id> x<count>"` references from `/rcapi item save <id>`, inline bracket components, lossless 1.21.1 DataComponents SNBT (created automatically by `/daily edit` or inspected via `/rcapi iteminfo`), optional `icon_snbt` / `icon_components` / `icon_custom_model_data` / `icon_glint` fields, structured `[[tiers.item_specs]]` tables, or console `commands = []` using `{player}`, `{uuid}`, `{day}`, `{streak}`, and `{track}`.
 
 ## Reset Modes
 

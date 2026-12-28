@@ -35,21 +35,14 @@ To cut over completely from `FlectonePulse`:
 3. Optionally enable `override_vanilla_messaging = true` and `override_vanilla_me = true` in `config/core.toml`.
 4. Stop the server, remove the `FlectonePulse` jar from `mods/`, and restart.
 
-## 3. Cutover from SDLink / FlectonePulse Discord Relay
-
-1. Follow [Discord Setup](discord-setup.md) to configure `config/rarecandyessentials/config/discord.toml`.
-2. Set `discord = true` under `[modules]` in `config/core.toml`.
-3. Run `/ess discord test` from console to verify token, channels, and webhooks.
-4. Disable Discord relay handlers in `FlectonePulse` or remove the `SDLink` jar to prevent duplicate messages.
-
-## 4. Cutover from BetterRTP
+## 3. Cutover from BetterRTP
 
 1. Configure `[rtp]` (`allowed_worlds`, `blocked_biomes`, `min_radius`, `max_radius`, `cooldown_seconds`, `warmup_seconds`, `cost`) in `config/rarecandyessentials/config/gameplay.toml`.
 2. Optionally set per-world centers live with `/settpr <minRadius> <maxRadius>`.
 3. Grant `rarecandyessentials.rtp` to `default` (and optionally `rarecandyessentials.rtp.anyworld` / `rarecandyessentials.rtp.cooldown.bypass`).
 4. Remove the `BetterRTP` jar from `mods/` and restart cleanly.
 
-## 5. RareCandy Mod Suite Coexistence
+## 4. RareCandy Mod Suite Coexistence
 
 - `RareCandyEcoBridge` (`1.2.0`): Keep `respect_ecobridge = true` and `enable_root_eco_commands = false` in `config/core.toml`.
 - `Impactor`: Works transparently via `RareCandyAPI` `ImpactorEconomyBridge`.

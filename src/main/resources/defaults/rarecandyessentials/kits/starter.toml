@@ -85,10 +85,10 @@ items = [
 
 # Console commands executed after claiming (leading "/" optional).
 # Placeholders: {player}, {uuid}, {kit}
-# Example: commands = ["eco give {player} 250", "crate key give {player} vote 1 --virtual"]
+# Example: commands = ["eco give {player} 250"]
 commands = []
 # Friendly lore lines describing command rewards inside KitPreviewGui.
-# Example: command_descriptions = ["&a$250 starter bonus", "&e1x Vote Crate Key"]
+# Example: command_descriptions = ["&a$250 starter bonus"]
 command_descriptions = []
 
 # Optional icon overrides (uncomment to customize icon appearance without SNBT items):

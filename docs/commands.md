@@ -14,7 +14,6 @@ Quick index of commands provided by `RareCandyEssentials` grouped by toggleable 
 | `/ess dump` | Write a redacted diagnostic report to `dumps/`. |
 | `/ess customcommands` (`/ess cc`) | List loaded `custom_commands.toml` wrappers. |
 | `/ess import ftb <dryrun\|apply> [overwrite] [path]` | Import FTB Essentials homes, warps, and nicknames. |
-| `/ess discord <status\|test\|reload>` | Inspect, validate, or restart the Discord bridge. |
 
 ## Spawn and Info (`spawn`, `info`)
 
@@ -68,14 +67,8 @@ Quick index of commands provided by `RareCandyEssentials` grouped by toggleable 
 - `/fireball`, `/nuke`, `/antioch`, `/kittycannon`, `/beezooka`, `/spawner`, `/tree`, `/bigtree`, `/ice`, `/snow`
 - `/gc` (`/lag`, `/mem`), `/itemdb`, `/worlds`, `/world`
 
-## Economy, Signs, Rewards, and Crates (`economy`, `signs`, `rewards`, `crates`)
+## Economy, Signs, and Rewards (`economy`, `signs`, `rewards`)
 
 - `/balance` (`/bal`, `/money`), `/balancetop` (`/baltop`), `/pay`, `/paytoggle`, `/payconfirmtoggle`
 - `/worth`, `/setworth`, `/sell`, `/sellgui`, `/editsign <1-4> <text>`
 - `/rewards`, `/daily [claim]`, `/weekly`, `/monthly`, `/daily top`, `/daily stats`, `/daily edit [track]`, `/daily chest <set|remove> [target]`, `/daily resetstreak <player> [track|all]`, `/daily reset <player> [track|all]`, `/daily set <player> <track> <day>`, `/daily erasedata <player|all> [--confirm]`, `/daily reload`
-- `/crate` (`/crates`), `/crate preview <id>`, `/crate open <id> [amount]`, `/crate keys [player]`, `/crate claim`
-- Crate admin: `/crate create <id> [animation]`, `/crate delete <id> --confirm`, `/crate edit <id>`, `/crate setblock <id>`, `/crate removeblock`, `/crate key give|giveall|take|set`, `/crate addcmd <crate> <reward_id> <command...>`, `/crate history [player] [page]`, `/crate reload`
-
-## Discord Bridge (`discord`)
-
-- `/discord [status\|link\|unlink]`, `/discord broadcast <chat\|staff\|channelId> <message>`, `/discord resync [player]`

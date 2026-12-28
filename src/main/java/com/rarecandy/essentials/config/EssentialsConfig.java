@@ -31,9 +31,7 @@ public final class EssentialsConfig {
             "world",
             "economy",
             "signs",
-            "rewards",
-            "crates",
-            "discord"
+            "rewards"
     );
 
     public static final List<String> DEFAULT_NICKNAME_BLACKLIST = List.of(
@@ -86,12 +84,10 @@ public final class EssentialsConfig {
             boolean essentialsCore,
             boolean moderation,
             boolean kits,
-            boolean rewards,
-            boolean crates,
-            boolean discord
+            boolean rewards
     ) {
         public static MasterModules defaults() {
-            return new MasterModules(true, true, true, true, true, true);
+            return new MasterModules(true, true, true, true);
         }
 
         public Map<String, Boolean> asMap() {
@@ -100,8 +96,6 @@ public final class EssentialsConfig {
             map.put("enable_moderation", moderation);
             map.put("enable_kits", kits);
             map.put("enable_rewards", rewards);
-            map.put("enable_crates", crates);
-            map.put("enable_discord", discord);
             return map;
         }
     }
@@ -110,9 +104,7 @@ public final class EssentialsConfig {
             "enable_essentials_core",
             "enable_moderation",
             "enable_kits",
-            "enable_rewards",
-            "enable_crates",
-            "enable_discord"
+            "enable_rewards"
     );
 
     private static final AtomicReference<ConfigSnapshot> SNAPSHOT = new AtomicReference<>(ConfigSnapshot.defaults());
@@ -238,8 +230,6 @@ public final class EssentialsConfig {
         map.put("economy", true);
         map.put("signs", true);
         map.put("rewards", true);
-        map.put("crates", true);
-        map.put("discord", false);
         return map;
     }
 
@@ -382,6 +372,7 @@ public final class EssentialsConfig {
         public Integer chatRadius;
         public Map<String, String> groupChatFormats;
         public Boolean rtpEnabled;
+        public Boolean rtpAvoidOceanBiomes;
         public List<String> rtpAllowedWorlds;
         public List<String> rtpBlockedBiomes;
         public Integer rtpMinRadius;
@@ -404,15 +395,12 @@ public final class EssentialsConfig {
         public Boolean blockUnsafeHomeTeleport;
         public String staffChatTriggerPrefix;
         public String sayFormat;
-        public Boolean relaySayToDiscord;
         public Boolean enableTablistFormatting;
         public List<String> tablistAutoDisableModIds;
         public String tablistFormat;
         public String tablistAfkTag;
         public Boolean automaticConfigurationUpgrade;
-        public Boolean autoDownloadLibraries;
-        public String librariesMavenRepository;
-        public Integer librariesDownloadTimeoutSeconds;
+        public Boolean fixPixelmonMissingPermissionNodes;
 
         public static RawConfig defaults() {
             return fromSnapshot(ConfigSnapshot.defaults());
@@ -558,6 +546,7 @@ public final class EssentialsConfig {
             raw.chatRadius = s.chatRadius();
             raw.groupChatFormats = new LinkedHashMap<>(s.groupChatFormats());
             raw.rtpEnabled = s.rtpEnabled();
+            raw.rtpAvoidOceanBiomes = s.rtpAvoidOceanBiomes();
             raw.rtpAllowedWorlds = new ArrayList<>(s.rtpAllowedWorlds());
             raw.rtpBlockedBiomes = new ArrayList<>(s.rtpBlockedBiomes());
             raw.rtpMinRadius = s.rtpMinRadius();
@@ -580,15 +569,12 @@ public final class EssentialsConfig {
             raw.blockUnsafeHomeTeleport = s.blockUnsafeHomeTeleport();
             raw.staffChatTriggerPrefix = s.staffChatTriggerPrefix();
             raw.sayFormat = s.sayFormat();
-            raw.relaySayToDiscord = s.relaySayToDiscord();
             raw.enableTablistFormatting = s.enableTablistFormatting();
             raw.tablistAutoDisableModIds = new ArrayList<>(s.tablistAutoDisableModIds());
             raw.tablistFormat = s.tablistFormat();
             raw.tablistAfkTag = s.tablistAfkTag();
             raw.automaticConfigurationUpgrade = s.automaticConfigurationUpgrade();
-            raw.autoDownloadLibraries = s.autoDownloadLibraries();
-            raw.librariesMavenRepository = s.librariesMavenRepository();
-            raw.librariesDownloadTimeoutSeconds = s.librariesDownloadTimeoutSeconds();
+            raw.fixPixelmonMissingPermissionNodes = s.fixPixelmonMissingPermissionNodes();
             return raw;
         }
     }
@@ -732,6 +718,7 @@ public final class EssentialsConfig {
             int chatRadius,
             Map<String, String> groupChatFormats,
             boolean rtpEnabled,
+            boolean rtpAvoidOceanBiomes,
             List<String> rtpAllowedWorlds,
             List<String> rtpBlockedBiomes,
             int rtpMinRadius,
@@ -754,15 +741,12 @@ public final class EssentialsConfig {
             boolean blockUnsafeHomeTeleport,
             String staffChatTriggerPrefix,
             String sayFormat,
-            boolean relaySayToDiscord,
             boolean enableTablistFormatting,
             List<String> tablistAutoDisableModIds,
             String tablistFormat,
             String tablistAfkTag,
             boolean automaticConfigurationUpgrade,
-            boolean autoDownloadLibraries,
-            String librariesMavenRepository,
-            int librariesDownloadTimeoutSeconds
+            boolean fixPixelmonMissingPermissionNodes
     ) {
         public ConfigSnapshot {
             Map<String, Boolean> normalized = defaultModules();
@@ -857,7 +841,7 @@ public final class EssentialsConfig {
             commandCooldowns = normalizeLongMap(commandCooldowns);
             chatRadius = Math.max(0, Math.min(10000, chatRadius));
             groupChatFormats = normalizeStringMap(groupChatFormats);
-            rtpAllowedWorlds = normalizeList(rtpAllowedWorlds, DEFAULT_RTP_ALLOWED_WORLDS);
+            rtpAllowedWorlds = normalizeDimensionList(rtpAllowedWorlds, DEFAULT_RTP_ALLOWED_WORLDS);
             rtpBlockedBiomes = normalizeList(rtpBlockedBiomes, DEFAULT_RTP_BLOCKED_BIOMES);
             rtpMinRadius = Math.max(0, Math.min(100_000, rtpMinRadius));
             rtpMaxRadius = Math.max(rtpMinRadius + 16, Math.min(500_000, rtpMaxRadius));
@@ -872,8 +856,6 @@ public final class EssentialsConfig {
             tablistAutoDisableModIds = normalizeList(tablistAutoDisableModIds, List.of("tab"));
             tablistFormat = nonBlank(tablistFormat, "{rank}&r&f{displayname}{afk_tag}");
             tablistAfkTag = tablistAfkTag == null ? "" : tablistAfkTag;
-            librariesMavenRepository = nonBlank(librariesMavenRepository, "https://repo1.maven.org/maven2");
-            librariesDownloadTimeoutSeconds = Math.max(5, Math.min(120, librariesDownloadTimeoutSeconds));
         }
 
         public static ConfigSnapshot defaults() {
@@ -972,6 +954,7 @@ public final class EssentialsConfig {
                     0,
                     Map.of(),
                     true,
+                    true,
                     DEFAULT_RTP_ALLOWED_WORLDS,
                     DEFAULT_RTP_BLOCKED_BIOMES,
                     250,
@@ -994,15 +977,12 @@ public final class EssentialsConfig {
                     true,
                     "#",
                     "&d[Server] &f{message}",
-                    true,
                     false,
                     List.of("tab"),
                     "{rank}&r&f{displayname}{afk_tag}",
                     " &7[AFK]",
                     true,
-                    true,
-                    "https://repo1.maven.org/maven2",
-                    30
+                    true
             );
         }
 
@@ -1150,6 +1130,7 @@ public final class EssentialsConfig {
                     raw.chatRadius != null ? raw.chatRadius : d.chatRadius,
                     raw.groupChatFormats != null ? raw.groupChatFormats : d.groupChatFormats,
                     raw.rtpEnabled != null ? raw.rtpEnabled : d.rtpEnabled,
+                    raw.rtpAvoidOceanBiomes != null ? raw.rtpAvoidOceanBiomes : d.rtpAvoidOceanBiomes,
                     raw.rtpAllowedWorlds != null ? raw.rtpAllowedWorlds : d.rtpAllowedWorlds,
                     raw.rtpBlockedBiomes != null ? raw.rtpBlockedBiomes : d.rtpBlockedBiomes,
                     raw.rtpMinRadius != null ? raw.rtpMinRadius : d.rtpMinRadius,
@@ -1172,15 +1153,12 @@ public final class EssentialsConfig {
                     raw.blockUnsafeHomeTeleport != null ? raw.blockUnsafeHomeTeleport : d.blockUnsafeHomeTeleport,
                     raw.staffChatTriggerPrefix != null ? raw.staffChatTriggerPrefix : d.staffChatTriggerPrefix,
                     raw.sayFormat != null ? raw.sayFormat : d.sayFormat,
-                    raw.relaySayToDiscord != null ? raw.relaySayToDiscord : d.relaySayToDiscord,
                     raw.enableTablistFormatting != null ? raw.enableTablistFormatting : d.enableTablistFormatting,
                     raw.tablistAutoDisableModIds != null ? raw.tablistAutoDisableModIds : d.tablistAutoDisableModIds,
                     raw.tablistFormat != null ? raw.tablistFormat : d.tablistFormat,
                     raw.tablistAfkTag != null ? raw.tablistAfkTag : d.tablistAfkTag,
                     raw.automaticConfigurationUpgrade != null ? raw.automaticConfigurationUpgrade : d.automaticConfigurationUpgrade,
-                    raw.autoDownloadLibraries != null ? raw.autoDownloadLibraries : d.autoDownloadLibraries,
-                    raw.librariesMavenRepository != null ? raw.librariesMavenRepository : d.librariesMavenRepository,
-                    raw.librariesDownloadTimeoutSeconds != null ? raw.librariesDownloadTimeoutSeconds : d.librariesDownloadTimeoutSeconds
+                    raw.fixPixelmonMissingPermissionNodes != null ? raw.fixPixelmonMissingPermissionNodes : d.fixPixelmonMissingPermissionNodes
             );
         }
 
@@ -1197,8 +1175,6 @@ public final class EssentialsConfig {
                 case "moderation" -> master.moderation();
                 case "kits" -> master.kits();
                 case "rewards" -> master.rewards();
-                case "crates" -> master.crates();
-                case "discord" -> master.discord();
                 default -> master.essentialsCore();
             };
             return masterEnabled && Boolean.TRUE.equals(modules.get(key));
@@ -1245,14 +1221,14 @@ public final class EssentialsConfig {
                     autoBroadcastEnabled, autoBroadcastIntervalSeconds, autoBroadcastRandom,
                     autoBroadcastPrefix, autoBroadcastMessages, commandCooldownsEnabled,
                     commandCooldowns, chatRadius, groupChatFormats,
-                    rtpEnabled, rtpAllowedWorlds, rtpBlockedBiomes, rtpMinRadius, rtpMaxRadius,
+                    rtpEnabled, rtpAvoidOceanBiomes, rtpAllowedWorlds, rtpBlockedBiomes, rtpMinRadius, rtpMaxRadius,
                     rtpMaxAttempts, rtpCooldownSeconds, rtpWarmupSeconds, rtpCost, rtpCenterByWorld,
                     homesGuiDefault, warpsGuiDefault, staffGuiEnabled, splitBackPermissions,
                     strictLuckPermsMode, strictLuckPermsOpBypass, overrideVanillaTell, overrideVanillaSay,
                     spawnWarmupSeconds, blockUnsafeSetHome, blockUnsafeHomeTeleport,
-                    staffChatTriggerPrefix, sayFormat, relaySayToDiscord,
+                    staffChatTriggerPrefix, sayFormat,
                     enableTablistFormatting, tablistAutoDisableModIds, tablistFormat, tablistAfkTag,
-                    automaticConfigurationUpgrade, autoDownloadLibraries, librariesMavenRepository, librariesDownloadTimeoutSeconds
+                    automaticConfigurationUpgrade, fixPixelmonMissingPermissionNodes
             );
         }
 
@@ -1294,21 +1270,21 @@ public final class EssentialsConfig {
                     autoBroadcastEnabled, autoBroadcastIntervalSeconds, autoBroadcastRandom,
                     autoBroadcastPrefix, autoBroadcastMessages, commandCooldownsEnabled,
                     commandCooldowns, chatRadius, groupChatFormats,
-                    rtpEnabled, rtpAllowedWorlds, rtpBlockedBiomes, rtpMinRadius, rtpMaxRadius,
+                    rtpEnabled, rtpAvoidOceanBiomes, rtpAllowedWorlds, rtpBlockedBiomes, rtpMinRadius, rtpMaxRadius,
                     rtpMaxAttempts, rtpCooldownSeconds, rtpWarmupSeconds, rtpCost, rtpCenterByWorld,
                     homesGuiDefault, warpsGuiDefault, staffGuiEnabled, splitBackPermissions,
                     strictLuckPermsMode, strictLuckPermsOpBypass, overrideVanillaTell, overrideVanillaSay,
                     spawnWarmupSeconds, blockUnsafeSetHome, blockUnsafeHomeTeleport,
-                    staffChatTriggerPrefix, sayFormat, relaySayToDiscord,
+                    staffChatTriggerPrefix, sayFormat,
                     enableTablistFormatting, tablistAutoDisableModIds, tablistFormat, tablistAfkTag,
-                    automaticConfigurationUpgrade, autoDownloadLibraries, librariesMavenRepository, librariesDownloadTimeoutSeconds
+                    automaticConfigurationUpgrade, fixPixelmonMissingPermissionNodes
             );
         }
 
         public ConfigSnapshot withRtpCenter(String worldId, RtpCenter center) {
             Map<String, RtpCenter> copy = new LinkedHashMap<>(rtpCenterByWorld);
             if (worldId != null && !worldId.isBlank() && center != null) {
-                copy.put(worldId.trim().toLowerCase(Locale.ROOT), center);
+                copy.put(normalizeDimensionId(worldId), center);
             }
             return new ConfigSnapshot(
                     modules,
@@ -1347,15 +1323,38 @@ public final class EssentialsConfig {
                     autoBroadcastEnabled, autoBroadcastIntervalSeconds, autoBroadcastRandom,
                     autoBroadcastPrefix, autoBroadcastMessages, commandCooldownsEnabled,
                     commandCooldowns, chatRadius, groupChatFormats,
-                    rtpEnabled, rtpAllowedWorlds, rtpBlockedBiomes, rtpMinRadius, rtpMaxRadius,
+                    rtpEnabled, rtpAvoidOceanBiomes, rtpAllowedWorlds, rtpBlockedBiomes, rtpMinRadius, rtpMaxRadius,
                     rtpMaxAttempts, rtpCooldownSeconds, rtpWarmupSeconds, rtpCost, copy,
                     homesGuiDefault, warpsGuiDefault, staffGuiEnabled, splitBackPermissions,
                     strictLuckPermsMode, strictLuckPermsOpBypass, overrideVanillaTell, overrideVanillaSay,
                     spawnWarmupSeconds, blockUnsafeSetHome, blockUnsafeHomeTeleport,
-                    staffChatTriggerPrefix, sayFormat, relaySayToDiscord,
+                    staffChatTriggerPrefix, sayFormat,
                     enableTablistFormatting, tablistAutoDisableModIds, tablistFormat, tablistAfkTag,
-                    automaticConfigurationUpgrade, autoDownloadLibraries, librariesMavenRepository, librariesDownloadTimeoutSeconds
+                    automaticConfigurationUpgrade, fixPixelmonMissingPermissionNodes
             );
+        }
+
+        private static String normalizeDimensionId(String raw) {
+            if (raw == null || raw.isBlank()) {
+                return "";
+            }
+            String lower = raw.trim().toLowerCase(Locale.ROOT);
+            return lower.contains(":") ? lower : ("minecraft:" + lower);
+        }
+
+        private static List<String> normalizeDimensionList(List<String> input, List<String> fallback) {
+            List<String> out = new ArrayList<>();
+            if (input != null) {
+                for (String entry : input) {
+                    String norm = normalizeDimensionId(entry);
+                    if (!norm.isEmpty()) {
+                        out.add(norm);
+                    }
+                }
+            } else {
+                out.addAll(fallback);
+            }
+            return Collections.unmodifiableList(out);
         }
 
         private static Map<String, RtpCenter> normalizeRtpCenters(Map<String, RtpCenter> input) {
@@ -1367,7 +1366,7 @@ public final class EssentialsConfig {
                             && Double.isFinite(c.x()) && Double.isFinite(c.z())) {
                         int minR = Math.max(0, c.minRadius());
                         int maxR = Math.max(minR + 16, c.maxRadius());
-                        clean.put(entry.getKey().trim().toLowerCase(Locale.ROOT), new RtpCenter(c.x(), c.z(), minR, maxR));
+                        clean.put(normalizeDimensionId(entry.getKey()), new RtpCenter(c.x(), c.z(), minR, maxR));
                     }
                 }
             }

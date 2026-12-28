@@ -100,7 +100,7 @@ public final class RtpCommands {
         }
         ServerPlayer player = playerOpt.get();
         EssentialsConfig.ConfigSnapshot config = EssentialsConfig.get();
-        String worldId = player.serverLevel().dimension().location().toString();
+        String worldId = RtpService.normalizeDimensionId(player.serverLevel().dimension().location().toString());
         int minR = minRadiusArg != null ? minRadiusArg : config.rtpMinRadius();
         int maxR = maxRadiusArg != null ? Math.max(minR + 16, maxRadiusArg) : config.rtpMaxRadius();
         EssentialsConfig.RtpCenter center = new EssentialsConfig.RtpCenter(player.getX(), player.getZ(), minR, maxR);

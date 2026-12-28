@@ -18,7 +18,7 @@
 #   and [[tiers.item_specs]] tables.
 #
 # Command Placeholders: {player}, {uuid}, {day}, {streak}, {track}
-# Crate Key Example: commands = ["crate key give {player} legendary 1 --virtual"]
+# Economy Command Example: commands = ["eco give {player} 5000"]
 #
 # VIP Bypass Permissions:
 #   rarecandyessentials.rewards.resetbypass | .playtimebypass | .ipbypass | .autoclaim

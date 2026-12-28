@@ -56,19 +56,7 @@ When ready to replace `FlectonePulse` completely:
 - `Pixelmon 9.4.4`: Battle-guarded teleports, battle-safe `/jail` (`endBattleWithoutXP`), Pixelmon-protected `/killall`/`/butcher`/`/remove`, and `pixelmon:ultra_space` world switching work out of the box.
 - `RareCandyRaidBoss` (`3.4.0-alpha.1`): Raid-tagged entities (`pixelmonraid_*`) are always protected from `/killall` and `/butcher`.
 
-## 5. Cutover from SDLink / FlectonePulse Discord Relay
-
-1. Enable `"discord": true` under `modules.values` in `config/rarecandyessentials/modules.json`.
-2. Fill `config/rarecandyessentials/discord.json` (following the 6 steps inside `_setup_steps`):
-   - Set `connection.enabled` to `true` and `connection.botToken` to your bot token.
-   - Enable the Message Content Intent in the Discord Developer Portal (otherwise Gateway stops cleanly with close code `4014`).
-   - Set `connection.guildId`, `channels.chatChannelId`, and optional webhook/channel IDs.
-3. Run `/ess discord test` from console or OP to verify token validity, channel access, and webhook URLs without printing your token.
-4. Confirm `"consoleRelayEnabled"` stays `false` until `"consoleAdminRoleIds"` contains only trusted admin role IDs.
-5. Disable Discord relay handlers in `FlectonePulse` or remove the `SDLink` JAR to avoid duplicate messages.
-6. Test `/discord link` and `/ess discord status` live.
-
-## 6. Cutover from BetterRTP to Native `/rtp`
+## 5. Cutover from BetterRTP to Native `/rtp`
 
 1. Configure `random_teleport_rtp` (`rtpAllowedWorlds`, `rtpBlockedBiomes`, `rtpMinRadius`, `rtpMaxRadius`, `rtpCooldownSeconds`, `rtpWarmupSeconds`, `rtpCost`) in `config/rarecandyessentials/teleport_and_homes.json`.
 2. Optionally set per-world centers and radii live with `/settpr <minRadius> <maxRadius>`.

@@ -13,7 +13,7 @@ Legacy tables (`rce_bans`, `rce_mutes`, `rce_warnings`) are migrated idempotentl
 | Flag | Effect | Permission |
 | --- | --- | --- |
 | `-s` | Silent: broadcasts only to console and staff holding `rarecandyessentials.mod.notify.silent`. | Any moderation command |
-| `-S` | Extra silent: console and database only; suppresses all in-game broadcasts and Discord embeds. | Any moderation command |
+| `-S` | Extra silent: console and database only; suppresses all in-game broadcasts and webhooks. | Any moderation command |
 | `-p` | Force public: overrides `silent_by_default = true`. | Any moderation command |
 | `--override` | Replaces an existing active ban or mute on the target. | `rarecandyessentials.mod.override` |
 | `@<template>` | Applies an escalation ladder defined under `[templates]` in `config/moderation.toml`. | Matching base command |
@@ -57,7 +57,7 @@ Supported units: `s` (seconds), `m` (minutes), `h` (hours), `d` (days), `w` (wee
 | `/tempban <args>` | `/etempban` | Temporarily ban a player. |
 | `/ipban <args>` | `/eipban`, `/ebanip`, `/ban-ip` (if overridden) | IP-ban a player (last known IP), exact IP, or IPv4 wildcard. |
 | `/tempipban <args>` | `/etempipban` | Temporarily IP-ban a target. |
-| `/unban <args>` | `/eunban`, `/pardon` (if overridden) | Unban a player from DB, cache, vanilla JSON, and Discord sync. |
+| `/unban <args>` | `/eunban`, `/pardon` (if overridden) | Unban a player from DB, cache, and vanilla JSON. |
 | `/unbanip <args>` | `/eunbanip`, `/pardon-ip` (if overridden) | Remove an exact or wildcard IP ban. |
 
 ### Mutes and Unmutes
@@ -68,7 +68,7 @@ Supported units: `s` (seconds), `m` (minutes), `h` (hours), `d` (days), `w` (wee
 | `/tempmute <args>` | `/etempmute` | Temporarily mute a player. |
 | `/ipmute <args>` | `/eipmute` | Mute an IP or wildcard (enforced on alts when `mute_blocks_ip_alts = true`). |
 | `/tempipmute <args>` | `/etempipmute` | Temporarily mute an IP or wildcard. |
-| `/unmute <args>` | `/eunmute` | Unmute a player and sync Discord timeout/role removal. |
+| `/unmute <args>` | `/eunmute` | Unmute a player. |
 | `/unmuteip <args>` | `/eunmuteip` | Remove an IP mute. |
 
 Muted players are blocked from public chat and every command listed under `[mute_settings] blocked_commands` (including namespaced invocations such as `/minecraft:msg`).
@@ -96,7 +96,7 @@ Muted players are blocked from public chat and every command listed under `[mute
 | `/dupeip <target\|ip>` | `/alts` | Color-coded alt scanner (`&a` online, `&7` offline, `&e` muted, `&c` banned). |
 | `/iphistory <target> [page]` | none | Recorded login IP history for a player. |
 | `/prunehistory <target> [duration]` | none | Delete all or older-than-duration history rows for a target. |
-| `/staffrollback <staff> <duration>` | none | Deactivate active punishments issued by staff within the window and clear caches/vanilla/Discord state. |
+| `/staffrollback <staff> <duration>` | none | Deactivate active punishments issued by staff within the window and clear caches/vanilla state. |
 | `/allow <player>` | `/allow remove <player>`, `/allow list` | Allowlist players to bypass IP bans on shared Wi-Fi (`rce_ip_allowlist`). |
 | `/unlink <player>` | none | Clear recorded IP associations for `/dupeip` until next join from that IP. |
 | `/ipreport` | none | Scan online players and display shared-IP groups. |
@@ -133,8 +133,7 @@ Default warning auto-actions under `[[warnings_and_actions.actions]]`:
 - `5` active warnings -> `TEMPBAN 1d`
 - `7` active warnings -> `TEMPBAN 7d`
 
-## Discord Integration
+## Webhook Audit
 
-- Non-`-S` punishments emit clean audit embeds to `moderation_channel_id` (or `moderation_webhook_url` in `connections.toml`).
-- `-S` extra-silent actions are suppressed from Discord embeds as well as in-game chat.
-- Ban, tempban, unban, mute, tempmute, and unmute reuse `DiscordBridgeService` `ban_sync` and `mute_sync` automatically when enabled in `config/discord.toml`.
+- Non-`-S` punishments emit clean audit embeds when `moderation_webhook_enabled = true` and `moderation_webhook_url` is configured in `config/social.toml`.
+- `-S` extra-silent actions are suppressed from webhooks as well as in-game chat.

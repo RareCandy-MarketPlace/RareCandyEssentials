@@ -3,15 +3,11 @@ package com.rarecandy.essentials;
 import com.electronwill.nightconfig.core.CommentedConfig;
 import com.mojang.brigadier.CommandDispatcher;
 import com.rarecandy.essentials.command.CommandRegistrar;
-import com.rarecandy.essentials.config.DiscordConfig;
 import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.config.ModerationConfig;
 import com.rarecandy.essentials.config.TomlConfigLoader;
 import com.rarecandy.essentials.config.WorthConfig;
-import com.rarecandy.essentials.crates.CrateConfigStore;
-import com.rarecandy.essentials.crates.CrateDefinition;
-import com.rarecandy.essentials.crates.CrateReward;
 import com.rarecandy.essentials.customcmd.CustomCommandConfig;
 import com.rarecandy.essentials.kits.KitConfigStore;
 import com.rarecandy.essentials.kits.KitDefinition;
@@ -58,12 +54,6 @@ class RealServerCommandAndDefaultsTest {
     @Test
     void registersExpectedCommandsAndHonorsMasterModuleDisableSwitches(@TempDir Path tempDir) throws Exception {
         Path defaultsDir = tempDir.resolve("all_on");
-        EssentialsConfig.load(defaultsDir);
-        Path coreFile = EssentialsConfig.resolveSectionFile(defaultsDir, "core.toml");
-        String coreAllOn = Files.readString(coreFile, StandardCharsets.UTF_8)
-                .replace("discord = false", "discord = true");
-        Files.writeString(coreFile, coreAllOn, StandardCharsets.UTF_8);
-
         List<String> issues = new ArrayList<>();
         EssentialsConfig.loadWithReport(defaultsDir, issues);
         assertTrue(issues.isEmpty(), "Unexpected core config issues: " + issues);
@@ -76,21 +66,22 @@ class RealServerCommandAndDefaultsTest {
 
         List<String> requiredRoots = List.of(
                 "ess", "essentials", "spawn", "motd", "rules", "home", "homes", "warp", "warps",
-                "tpa", "back", "rtp", "eban", "tempban", "ipban", "unban", "mute", "warn", "ekick",
+                "tpa", "back", "rtp", "tpr", "eban", "tempban", "ipban", "unban", "mute", "warn", "ekick",
                 "allow", "unlink", "ipreport", "namehistory", "lastuuid", "lockdown", "clearchat",
-                "kit", "kits", "rewards", "daily", "weekly", "monthly", "crate", "crates",
-                "balance", "worth", "sell", "discord"
+                "kit", "kits", "rewards", "daily", "weekly", "monthly",
+                "balance", "worth", "sell"
         );
         for (String root : requiredRoots) {
             assertTrue(fullRoots.contains(root), "Missing expected root command: /" + root);
         }
+        assertFalse(fullRoots.contains("crate"), "Removed /crate must not register");
+        assertFalse(fullRoots.contains("crates"), "Removed /crates must not register");
+        assertFalse(fullRoots.contains("discord"), "Removed /discord must not register");
 
         Map<String, List<String>> disableChecks = Map.of(
-                "enable_crates", List.of("crate", "crates"),
                 "enable_moderation", List.of("eban", "tempban", "ipban", "mute", "warn", "allow", "unlink", "ipreport", "lockdown"),
                 "enable_kits", List.of("kit", "kits", "createkit", "delkit"),
-                "enable_rewards", List.of("rewards", "daily", "weekly", "monthly"),
-                "enable_discord", List.of("discord")
+                "enable_rewards", List.of("rewards", "daily", "weekly", "monthly")
         );
 
         for (Map.Entry<String, List<String>> check : disableChecks.entrySet()) {
@@ -98,7 +89,6 @@ class RealServerCommandAndDefaultsTest {
             EssentialsConfig.load(modDir);
             Path modCore = EssentialsConfig.resolveSectionFile(modDir, "core.toml");
             String text = Files.readString(modCore, StandardCharsets.UTF_8)
-                    .replace("discord = false", "discord = true")
                     .replace(check.getKey() + " = true", check.getKey() + " = false");
             Files.writeString(modCore, text, StandardCharsets.UTF_8);
 
@@ -137,13 +127,12 @@ class RealServerCommandAndDefaultsTest {
                 tomlCount++;
             }
         }
-        assertTrue(tomlCount >= 22, "Expected at least 22 bundled TOML files, found " + tomlCount);
+        assertEquals(15, tomlCount, "Expected 15 bundled TOML files, found " + tomlCount);
 
         List<String> issues = new ArrayList<>();
         EssentialsConfig.loadWithReport(tempDir, issues);
         assertTrue(issues.isEmpty(), "Core/split TOML load issues: " + issues);
         assertNotNull(ModerationConfig.get());
-        assertNotNull(DiscordConfig.load(tempDir));
         assertNotNull(WorthConfig.load(tempDir));
         assertNotNull(LocaleConfig.load(tempDir));
         assertNotNull(CustomCommandConfig.load(tempDir));
@@ -166,18 +155,6 @@ class RealServerCommandAndDefaultsTest {
                 assertVanillaItemIdIfMinecraft(tier.icon(), "reward:" + track.id() + ":" + tier.day() + ":icon");
                 for (String itemEntry : tier.itemsRaw()) {
                     assertShorthandVanillaIfMinecraft(itemEntry, "reward:" + track.id() + ":" + tier.day() + ":item");
-                }
-            }
-        }
-
-        CrateConfigStore.LoadedCrates crates = CrateConfigStore.loadAll(tempDir);
-        assertEquals(3, crates.crates().size());
-        for (CrateDefinition crate : crates.crates().values()) {
-            assertVanillaItemIdIfMinecraft(crate.keyMaterial(), "crate:" + crate.id() + ":key");
-            for (CrateReward reward : crate.rewards()) {
-                assertVanillaItemIdIfMinecraft(reward.icon(), "crate:" + crate.id() + ":" + reward.id() + ":icon");
-                for (String itemEntry : reward.itemsRaw()) {
-                    assertShorthandVanillaIfMinecraft(itemEntry, "crate:" + crate.id() + ":" + reward.id() + ":item");
                 }
             }
         }

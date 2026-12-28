@@ -7,14 +7,17 @@ import com.rarecandy.essentials.rewards.RewardPolicy;
 import com.rarecandy.essentials.rewards.RewardTier;
 import com.rarecandy.essentials.rewards.RewardTrackType;
 import com.rarecandy.essentials.service.RewardService;
-import com.rarecandy.essentials.storage.UserRepository;
 import com.rarecandy.rarecandyapi.command.CommandHelper;
 import com.rarecandy.rarecandyapi.gui.GuiItem;
 import com.rarecandy.rarecandyapi.gui.PageableGui;
 import com.rarecandy.rarecandyapi.item.ItemBuilder;
 import com.rarecandy.rarecandyapi.util.ColorUtils;
 import com.rarecandy.rarecandyapi.util.TimeUtil;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Unit;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 import java.math.BigDecimal;
@@ -23,7 +26,16 @@ import java.util.List;
 
 public final class DailyCalendarGui {
 
+    public static final List<Integer> SPACED_CONTENT_SLOTS = List.of(10, 12, 14, 16, 28, 30, 32, 34);
+
     private DailyCalendarGui() {
+    }
+
+    public static ItemStack blankGlass(net.minecraft.world.item.Item glassItem) {
+        ItemStack stack = new ItemStack(glassItem);
+        stack.set(DataComponents.HIDE_TOOLTIP, Unit.INSTANCE);
+        stack.set(DataComponents.CUSTOM_NAME, Component.literal(" "));
+        return stack;
     }
 
     public static void open(ServerPlayer player) {
@@ -40,11 +52,17 @@ public final class DailyCalendarGui {
                 state, tiers.size(), ts.loopAfterFinalDay(), ts.streakResetMs(), resetBypass, now
         );
         RewardPolicy.StatusEvaluation eval = RewardService.evaluateForPlayer(player, RewardTrackType.DAILY, now);
-        long playtimeMs = UserRepository.getCached(player.getUUID())
-                .map(u -> u.computeTotalPlaytimeMs(now))
-                .orElse(0L);
+        long windowPlaytimeMs = RewardService.getEffectivePlaytimeMs(player.getUUID(), RewardTrackType.DAILY, now);
+        String windowLabel = switch (ts.playtimeMode()) {
+            case DAY_AFTER_RESET -> "Today (post-reset)";
+            case SINCE_RESET_CAPPED -> "Since reset";
+            case LIFETIME -> "Total playtime";
+        };
 
         PageableGui<RewardTier> gui = PageableGui.create(6, "<#55FF55>Daily Streak Calendar");
+        gui.fillBorder(GuiItem.of(blankGlass(Items.BLACK_STAINED_GLASS_PANE)));
+        gui.fill(GuiItem.of(blankGlass(Items.GRAY_STAINED_GLASS_PANE)));
+        gui.setContentSlots(SPACED_CONTENT_SLOTS);
         gui.setElements(tiers);
         gui.setTitleFunction((page, total) -> ColorUtils.format("<#55FF55>Daily Calendar &7(" + page + "/" + total + ")"));
         gui.setPreviousButton(45, GuiItem.of(ItemBuilder.of(Items.ARROW).name("&ePrevious Page").build()));
@@ -57,8 +75,8 @@ public final class DailyCalendarGui {
         infoLore.add("&7Current Streak: &e" + state.currentStreak());
         infoLore.add("&7Best Streak: &6" + state.bestStreak());
         infoLore.add("&7Total Claims: &f" + state.totalClaims());
-        infoLore.add("&7Playtime: &b" + TimeUtil.formatCompact(playtimeMs)
-                + (cfg.minPlaytimeMinutes() > 0 ? " &8(Min: " + cfg.minPlaytimeMinutes() + "m)" : ""));
+        infoLore.add("&7" + windowLabel + ": &b" + TimeUtil.formatCompact(windowPlaytimeMs)
+                + (ts.minPlaytimeMinutes() > 0 ? " &8/ " + ts.minPlaytimeMinutes() + "m" : ""));
         infoLore.add(eval.isReady()
                 ? "&aStatus: Ready to claim Day " + nextDay + "!"
                 : "&eStatus: " + statusText(eval));
@@ -72,17 +90,14 @@ public final class DailyCalendarGui {
             boolean isNext = tier.day() == nextDay;
             boolean readyNow = isNext && eval.isReady();
 
-            net.minecraft.world.item.ItemStack iconStack;
+            ItemStack iconStack;
             if (claimed) {
-                iconStack = new net.minecraft.world.item.ItemStack(Items.LIME_STAINED_GLASS_PANE);
-            } else if (readyNow) {
-                iconStack = new net.minecraft.world.item.ItemStack(tier.milestone() ? Items.NETHER_STAR : Items.EMERALD);
-            } else if (tier.milestone()) {
-                iconStack = new net.minecraft.world.item.ItemStack(Items.GOLD_BLOCK);
+                iconStack = new ItemStack(Items.LIME_STAINED_GLASS_PANE);
             } else {
                 iconStack = KitItemSerializer.resolveIconStack(
                         tier.icon(), tier.iconSnbt(), tier.iconComponents(),
-                        tier.iconCustomModelData(), tier.iconGlint(), player.registryAccess(), Items.EMERALD);
+                        tier.iconCustomModelData(), tier.iconGlint(), player.registryAccess(),
+                        tier.milestone() ? Items.NETHER_STAR : Items.EMERALD);
             }
 
             List<String> lore = new ArrayList<>();
@@ -112,7 +127,7 @@ public final class DailyCalendarGui {
             }
 
             ItemBuilder builder = ItemBuilder.of(iconStack).name(tier.displayName()).lore(lore);
-            if (readyNow) {
+            if (readyNow || (!claimed && tier.milestone())) {
                 builder.glint(true);
             }
             return GuiItem.of(builder.build(), ctx -> {

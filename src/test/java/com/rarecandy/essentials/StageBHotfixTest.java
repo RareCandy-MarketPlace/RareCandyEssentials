@@ -2,7 +2,6 @@ package com.rarecandy.essentials;
 
 import com.rarecandy.essentials.chat.RankPlaceholderResolver;
 import com.rarecandy.essentials.chat.TablistService;
-import com.rarecandy.essentials.discord.DiscordTextFormatter;
 import com.rarecandy.essentials.service.PunishmentService;
 import com.rarecandy.essentials.service.StaffChatAndBroadcastService;
 import org.junit.jupiter.api.Test;
@@ -75,7 +74,7 @@ class StageBHotfixTest {
     }
 
     @Test
-    void tablistAndDiscordStripDoubleRanksAndAddSingleSpace() {
+    void tablistAndRankStripperStripDoubleRanksAndAddSingleSpace() {
         String tab = TablistService.formatTablistText(
                 "{rank}&r&f{displayname}{afk_tag}",
                 "&6[Immortal]",
@@ -88,37 +87,9 @@ class StageBHotfixTest {
         );
         assertEquals("&b[TRAINEE] &r&f&cDhan &7[AFK]", tab);
 
-        String discordChat = DiscordTextFormatter.formatOutboundText(
-                "{rank}{displayname}: {message}",
-                "&6[Immortal]",
-                "&b[TRAINEE]",
-                "trainee",
-                "Dhanraj123",
-                "&cDhan",
-                "hello"
-        );
-        assertEquals("[TRAINEE] Dhan: hello", discordChat);
-
-        String discordPaidOnly = DiscordTextFormatter.formatOutboundText(
-                "{rank}{displayname}: {message}",
-                "&6[Immortal]",
-                "",
-                "immortal",
-                "Dhanraj123",
-                "&cDhan",
-                "hello"
-        );
-        assertEquals("[Immortal] Dhan: hello", discordPaidOnly);
-
-        String webhookName = DiscordTextFormatter.formatWebhookUsername(
-                "{rank}{displayname}",
-                "&6[Immortal]",
-                "&b[TRAINEE]",
-                "trainee",
-                "Dhanraj123",
-                "&cDhan"
-        );
-        assertEquals("[TRAINEE] Dhan", webhookName);
+        assertEquals("[TRAINEE]", RankPlaceholderResolver.stripMinecraftFormatting("&b[TRAINEE]"));
+        assertEquals("Dhan", RankPlaceholderResolver.stripMinecraftFormatting("&#ff5500Dhan"));
+        assertEquals("VIP", RankPlaceholderResolver.stripMinecraftFormatting("<#33CCFF>VIP</#33CCFF>"));
     }
 
     @Test

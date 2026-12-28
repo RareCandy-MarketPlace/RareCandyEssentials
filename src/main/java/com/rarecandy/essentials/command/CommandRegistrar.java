@@ -116,13 +116,6 @@ public final class CommandRegistrar {
             new HelpEntry("rewards", EssentialsPermissions.REWARDS_EDIT, "/daily edit [track]", "Edit rewards in-game and save to TOML."),
             new HelpEntry("rewards", EssentialsPermissions.REWARDS_CHEST, "/daily chest <set|remove> [target]", "Bind or unbind a physical reward chest block."),
             new HelpEntry("rewards", EssentialsPermissions.REWARDS_ADMIN, "/daily <reset|resetstreak|set|erasedata|reload>", "Administer player reward data and configs."),
-            new HelpEntry("crates", EssentialsPermissions.CRATE_USE, "/crate (/crates)", "Open the server crates hub GUI."),
-            new HelpEntry("crates", EssentialsPermissions.CRATE_USE, "/crate preview <id>", "Preview crate rewards, drop chances, and pity."),
-            new HelpEntry("crates", EssentialsPermissions.CRATE_USE, "/crate open <id> [amount]", "Open one or bulk crate keys."),
-            new HelpEntry("crates", EssentialsPermissions.CRATE_USE, "/crate keys [player]", "Check virtual and physical crate keys."),
-            new HelpEntry("crates", EssentialsPermissions.CRATE_USE, "/crate claim", "Claim pending crate rewards."),
-            new HelpEntry("crates", EssentialsPermissions.CRATE_EDIT, "/crate edit <id>", "Open the in-game crate editor GUI."),
-            new HelpEntry("crates", EssentialsPermissions.CRATE_ADMIN, "/crate <create|delete|setblock|removeblock|key|history|reload>", "Administer crates, blocks, keys, and history."),
             new HelpEntry("moderation", EssentialsPermissions.CMD_SETJAIL, "/setjail <name>", "Create or move a jail."),
             new HelpEntry("moderation", EssentialsPermissions.CMD_DELJAIL, "/deljail <name>", "Delete a jail."),
             new HelpEntry("moderation", EssentialsPermissions.CMD_JAILS, "/jails", "List configured jails."),
@@ -217,10 +210,6 @@ public final class CommandRegistrar {
             new HelpEntry("teleport", EssentialsPermissions.CMD_TPAALL, "/tpaall", "Request all online players to teleport to you."),
             new HelpEntry("core", EssentialsPermissions.CMD_EDITSIGN, "/editsign <1-4> <text>", "Edit a line on the sign you are looking at."),
             new HelpEntry("utility", EssentialsPermissions.CMD_NIGHTVISION, "/nv (/nightvision) [player]", "Toggle infinite night vision."),
-            new HelpEntry("discord", EssentialsPermissions.CMD_DISCORD, "/discord [status|link|unlink]", "Check or link your Discord account."),
-            new HelpEntry("discord", EssentialsPermissions.DISCORD_BROADCAST, "/discord broadcast <chat|staff|channelId> <message>", "Send an announcement to Discord."),
-            new HelpEntry("discord", EssentialsPermissions.DISCORD_RESYNC, "/discord resync [player]", "Resync Discord roles and nicknames."),
-            new HelpEntry("core", EssentialsPermissions.CMD_DISCORD_ADMIN, "/ess discord <status|test|reload>", "Inspect, test, or reload the Discord bridge."),
             new HelpEntry("core", EssentialsPermissions.ADMIN, "/ess dump", "Create a redacted diagnostic dump file."),
             new HelpEntry("teleport", EssentialsPermissions.CMD_RTP, "/rtp [world] (/tpr)", "Randomly teleport to a safe spot."),
             new HelpEntry("teleport", EssentialsPermissions.CMD_SET_TPR, "/settpr <minRadius> <maxRadius>", "Set the RTP center and radius for your world."),
@@ -293,12 +282,6 @@ public final class CommandRegistrar {
         }
         if (config.isModuleEnabled("rewards")) {
             RewardCommands.register(dispatcher);
-        }
-        if (config.isModuleEnabled("crates")) {
-            CrateCommands.register(dispatcher);
-        }
-        if (config.isModuleEnabled("discord")) {
-            DiscordCommands.register(dispatcher);
         }
         CutoverAndParityCommands.register(dispatcher);
         CustomCommandService.registerCommands(dispatcher);

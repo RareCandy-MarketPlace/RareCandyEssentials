@@ -166,4 +166,92 @@ class RewardsSystemTest {
             DatabaseManager.close();
         }
     }
+
+    @Test
+    void enforcesPerTrackCyclePlaytimeAndSpacedGuiSlots(@TempDir Path tempDir) {
+        long day1Morning = Instant.parse("2026-12-28T10:00:00Z").toEpochMilli();
+        long day2Morning = Instant.parse("2026-12-29T10:00:00Z").toEpochMilli();
+
+        RewardPolicy.ProgressState onCooldown = new RewardPolicy.ProgressState(1, 1, 1, 1, day1Morning, day2Morning, 0L, "");
+        RewardPolicy.ProgressState earlyCredit = RewardPolicy.accumulateCyclePlaytime(
+                onCooldown, RewardPolicy.PlaytimeMode.DAY_AFTER_RESET, 10L, 5L * 60_000L, ZoneOffset.UTC, day1Morning + 60_000L
+        );
+        assertEquals(0L, earlyCredit.cyclePlaytimeMs());
+
+        RewardPolicy.ProgressState readyDay1 = RewardPolicy.ProgressState.empty();
+        RewardPolicy.ProgressState after4m = RewardPolicy.accumulateCyclePlaytime(
+                readyDay1, RewardPolicy.PlaytimeMode.DAY_AFTER_RESET, 10L, 4L * 60_000L, ZoneOffset.UTC, day1Morning
+        );
+        assertEquals(4L * 60_000L, after4m.cyclePlaytimeMs());
+        assertEquals("2026-12-28", after4m.cycleDayKey());
+        assertEquals(4L * 60_000L, RewardPolicy.effectivePlaytimeForWindow(
+                after4m, RewardPolicy.PlaytimeMode.DAY_AFTER_RESET, 999L * 60_000L, ZoneOffset.UTC, day1Morning + 1000L
+        ));
+        assertEquals(0L, RewardPolicy.effectivePlaytimeForWindow(
+                after4m, RewardPolicy.PlaytimeMode.DAY_AFTER_RESET, 999L * 60_000L, ZoneOffset.UTC, day2Morning
+        ));
+
+        RewardPolicy.ProgressState resetOnDay2 = RewardPolicy.accumulateCyclePlaytime(
+                after4m, RewardPolicy.PlaytimeMode.DAY_AFTER_RESET, 10L, 3L * 60_000L, ZoneOffset.UTC, day2Morning
+        );
+        assertEquals(3L * 60_000L, resetOnDay2.cyclePlaytimeMs());
+        assertEquals("2026-12-29", resetOnDay2.cycleDayKey());
+
+        RewardPolicy.ProgressState capped = RewardPolicy.accumulateCyclePlaytime(
+                resetOnDay2, RewardPolicy.PlaytimeMode.DAY_AFTER_RESET, 10L, 20L * 60_000L, ZoneOffset.UTC, day2Morning + 60_000L
+        );
+        assertEquals(10L * 60_000L, capped.cyclePlaytimeMs());
+
+        RewardPolicy.ProgressState weeklyDay1 = RewardPolicy.accumulateCyclePlaytime(
+                RewardPolicy.ProgressState.empty(), RewardPolicy.PlaytimeMode.SINCE_RESET_CAPPED, 30L, 12L * 60_000L, ZoneOffset.UTC, day1Morning
+        );
+        RewardPolicy.ProgressState weeklyDay2 = RewardPolicy.accumulateCyclePlaytime(
+                weeklyDay1, RewardPolicy.PlaytimeMode.SINCE_RESET_CAPPED, 30L, 18L * 60_000L, ZoneOffset.UTC, day2Morning
+        );
+        assertEquals(30L * 60_000L, weeklyDay2.cyclePlaytimeMs());
+        assertEquals(30L * 60_000L, RewardPolicy.effectivePlaytimeForWindow(
+                weeklyDay2, RewardPolicy.PlaytimeMode.SINCE_RESET_CAPPED, 0L, ZoneOffset.UTC, day2Morning + 1000L
+        ));
+
+        RewardConfigStore.LoadedRewards defaults = RewardConfigStore.loadAll(tempDir);
+        assertEquals(10L, defaults.settings().track(RewardTrackType.DAILY).minPlaytimeMinutes());
+        assertEquals(RewardPolicy.PlaytimeMode.DAY_AFTER_RESET, defaults.settings().track(RewardTrackType.DAILY).playtimeMode());
+        assertEquals(30L, defaults.settings().track(RewardTrackType.WEEKLY).minPlaytimeMinutes());
+        assertEquals(RewardPolicy.PlaytimeMode.SINCE_RESET_CAPPED, defaults.settings().track(RewardTrackType.WEEKLY).playtimeMode());
+        assertEquals(60L, defaults.settings().track(RewardTrackType.MONTHLY).minPlaytimeMinutes());
+        assertEquals(RewardPolicy.PlaytimeMode.SINCE_RESET_CAPPED, defaults.settings().track(RewardTrackType.MONTHLY).playtimeMode());
+
+        try {
+            DatabaseManager.initStandalone(tempDir);
+            assertTrue(EssentialsDatabase.init());
+            UUID p = UUID.randomUUID();
+            assertTrue(EssentialsDatabase.updateRewardCyclePlaytimeSync(p, "daily", 7L * 60_000L, "2026-12-28"));
+            EssentialsDatabase.RewardProgressRow loaded = EssentialsDatabase.loadRewardProgressForUuidSync(p).get("daily");
+            assertEquals(7L * 60_000L, loaded.cyclePlaytimeMs());
+            assertEquals("2026-12-28", loaded.cycleDayKey());
+            assertTrue(EssentialsDatabase.claimRewardAtomicSync(p, "daily", 1, 1, 1, 1, day1Morning, day2Morning, "2026-12-28"));
+            EssentialsDatabase.RewardProgressRow afterClaim = EssentialsDatabase.loadRewardProgressForUuidSync(p).get("daily");
+            assertEquals(0L, afterClaim.cyclePlaytimeMs());
+            assertEquals("", afterClaim.cycleDayKey());
+        } finally {
+            RewardService.clearAll();
+            EssentialsDatabase.resetState();
+            DatabaseManager.close();
+        }
+
+        List<Integer> dailySlots = com.rarecandy.essentials.ui.DailyCalendarGui.SPACED_CONTENT_SLOTS;
+        assertEquals(8, dailySlots.size());
+        assertEquals(8, (int) Math.ceil(60.0 / dailySlots.size()));
+        for (int i = 0; i < dailySlots.size(); i++) {
+            for (int j = i + 1; j < dailySlots.size(); j++) {
+                int a = dailySlots.get(i);
+                int b = dailySlots.get(j);
+                int dr = Math.abs((a / 9) - (b / 9));
+                int dc = Math.abs((a % 9) - (b % 9));
+                assertFalse(dr + dc <= 1, "Daily slots must have a gap on all sides: " + a + " vs " + b);
+            }
+        }
+        assertEquals(List.of(10, 12, 14, 16), com.rarecandy.essentials.ui.TrackRewardGui.spacedSlotsForCount(4));
+        assertEquals(List.of(11, 13, 15), com.rarecandy.essentials.ui.TrackRewardGui.spacedSlotsForCount(3));
+    }
 }

@@ -6,10 +6,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
 import com.mojang.logging.LogUtils;
-import com.rarecandy.essentials.config.DiscordConfig;
 import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.ModerationConfig;
-import com.rarecandy.essentials.discord.DiscordBridgeService;
 import com.rarecandy.essentials.moderation.IpMatcher;
 import com.rarecandy.essentials.moderation.ModerationPolicyEngine;
 import com.rarecandy.essentials.moderation.PunishmentDurationParser;
@@ -643,7 +641,6 @@ public final class PunishmentService {
 
         int color = type == PunishmentType.BAN ? 0xFF5555 : 0xFF7733;
         sendWebhookAudit(type.name(), profile.getName(), actorName, safeReason, expiresAt, now, color, extraSilent);
-        DiscordBridgeService.syncBanToDiscord(profile.getId(), safeReason);
         return PunishmentResult.success(id, type, expiresAt, safeReason, null);
     }
 
@@ -719,19 +716,16 @@ public final class PunishmentService {
         String cleanName = targetName != null ? targetName.trim() : "";
         String safeReason = (reason == null || reason.isBlank()) ? "Unbanned" : reason.trim();
         int revoked = 0;
-        Map<UUID, String> discordUnbans = new LinkedHashMap<>();
 
         if (targetUuid != null) {
             ACTIVE_BANS.remove(targetUuid);
             revoked += EssentialsDatabase.revokeActivePunishmentsByUuidWithReasonSync(
                     targetUuid, actorName, safeReason, now, "BAN", "TEMPBAN");
-            discordUnbans.put(targetUuid, cleanName);
         }
         if (!cleanName.isEmpty()) {
             for (EssentialsDatabase.PunishmentRecord rec : EssentialsDatabase.findActiveBansByNameSync(cleanName)) {
                 if (rec.targetUuid() != null) {
                     ACTIVE_BANS.remove(rec.targetUuid());
-                    discordUnbans.putIfAbsent(rec.targetUuid(), rec.targetName());
                 }
             }
             revoked += EssentialsDatabase.revokeActiveBansByNameSync(cleanName, actorName, now);
@@ -746,7 +740,6 @@ public final class PunishmentService {
                 boolean nameMatch = !cleanName.isEmpty() && entry.name() != null && entry.name().equalsIgnoreCase(cleanName);
                 if ((uuidMatch || nameMatch) && entry.uuid() != null) {
                     toRemove.add(new GameProfile(entry.uuid(), entry.name() != null ? entry.name() : cleanName));
-                    discordUnbans.putIfAbsent(entry.uuid(), entry.name());
                 }
             }
             for (GameProfile profile : toRemove) {
@@ -766,9 +759,6 @@ public final class PunishmentService {
         boolean extraSilent = visibility == PunishmentFlagParser.Visibility.EXTRA_SILENT;
         String displayTarget = !cleanName.isEmpty() ? cleanName : (targetUuid != null ? targetUuid.toString() : "unknown");
         sendWebhookAudit("UNBAN", displayTarget, actorName, safeReason, 0L, now, 0x55FF55, extraSilent);
-        for (UUID uuid : discordUnbans.keySet()) {
-            DiscordBridgeService.syncUnbanToDiscord(uuid);
-        }
         return revoked > 0 || removedVanilla;
     }
 
@@ -891,9 +881,6 @@ public final class PunishmentService {
             }
         }
         sendWebhookAudit(type.name(), safeName + " (" + normIp + ")", actorName, safeReason, expiresAt, now, 0xAA0000, extraSilent);
-        if (targetUuid != null) {
-            DiscordBridgeService.syncBanToDiscord(targetUuid, safeReason);
-        }
         return PunishmentResult.success(id, type, expiresAt, safeReason, null);
     }
 
@@ -1003,7 +990,6 @@ public final class PunishmentService {
         );
         applyMuteCache(targetUuid, expiresAt, safeReason);
         sendWebhookAudit(type.name(), targetName, actorName, safeReason, expiresAt, now, 0xFFFF55, extraSilent);
-        DiscordBridgeService.syncMuteToDiscord(targetUuid, expiresAt, safeReason);
         return PunishmentResult.success(id, type, expiresAt, safeReason, null);
     }
 
@@ -1049,9 +1035,6 @@ public final class PunishmentService {
                 id, type, targetUuid, safeName, normIp, actorName, safeReason, now, expiresAt, templateId
         ));
         sendWebhookAudit(type.name(), safeName + " (" + normIp + ")", actorName, safeReason, expiresAt, now, 0xFFCC33, extraSilent);
-        if (targetUuid != null) {
-            DiscordBridgeService.syncMuteToDiscord(targetUuid, expiresAt, safeReason);
-        }
         if (server != null && ModerationConfig.get().notifyTargetOnMute()) {
             String durLabel = formatDurationLabel(expiresAt, now);
             for (ServerPlayer online : server.getPlayerList().getPlayers()) {
@@ -1081,7 +1064,6 @@ public final class PunishmentService {
         boolean hadCache = ACTIVE_MUTES.remove(targetUuid) != null;
         boolean extraSilent = visibility == PunishmentFlagParser.Visibility.EXTRA_SILENT;
         sendWebhookAudit("UNMUTE", targetName, actorName, safeReason, 0L, now, 0x55FF55, extraSilent);
-        DiscordBridgeService.syncUnmuteToDiscord(targetUuid);
         return revoked > 0 || hadCache;
     }
 
@@ -1179,7 +1161,6 @@ public final class PunishmentService {
                     if (server != null) {
                         server.getPlayerList().getBans().remove(new GameProfile(rec.targetUuid(), rec.targetName()));
                     }
-                    DiscordBridgeService.syncUnbanToDiscord(rec.targetUuid());
                 }
             } else if (type == PunishmentType.BANIP || type == PunishmentType.TEMPBANIP) {
                 if (rec.targetIp() != null) {
@@ -1192,7 +1173,6 @@ public final class PunishmentService {
             } else if (type == PunishmentType.MUTE || type == PunishmentType.TEMPMUTE) {
                 if (rec.targetUuid() != null) {
                     ACTIVE_MUTES.remove(rec.targetUuid());
-                    DiscordBridgeService.syncUnmuteToDiscord(rec.targetUuid());
                 }
             } else if (type == PunishmentType.MUTEIP || type == PunishmentType.TEMPMUTEIP) {
                 if (rec.targetIp() != null) {
@@ -1437,13 +1417,7 @@ public final class PunishmentService {
         }
         EssentialsConfig.ConfigSnapshot config = EssentialsConfig.get();
         String duration = expiresAtMs > 0L ? PunishmentDurationParser.formatRemaining(expiresAtMs, nowMs) : "Permanent/Instant";
-        if (DiscordBridgeService.relayModeration(action, target, actor, reason, duration, colorRgb, false)) {
-            return;
-        }
-        String webhookUrl = DiscordBridgeService.isBridgeEnabled()
-                && DiscordWebhookHelper.isValidHttpsUrl(DiscordConfig.get().moderationWebhookUrl())
-                ? DiscordConfig.get().moderationWebhookUrl()
-                : (config.moderationWebhookEnabled() ? config.moderationWebhookUrl() : "");
+        String webhookUrl = config.moderationWebhookEnabled() ? config.moderationWebhookUrl() : "";
         if (!DiscordWebhookHelper.isValidHttpsUrl(webhookUrl)) {
             return;
         }

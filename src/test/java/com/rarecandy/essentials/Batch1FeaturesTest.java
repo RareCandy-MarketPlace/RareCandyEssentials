@@ -2,7 +2,6 @@ package com.rarecandy.essentials;
 
 import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
-import com.rarecandy.essentials.discord.DiscordRestClient;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.service.StaffChatAndBroadcastService;
 import com.rarecandy.essentials.service.TeleportService;
@@ -40,25 +39,6 @@ class Batch1FeaturesTest {
         assertFalse(locale.spawnTeleportSelfDefault().contains("default"));
         assertFalse(locale.spawnTeleportOtherSenderDefault().contains("default"));
         assertFalse(locale.spawnTeleportOtherTargetDefault().contains("default"));
-    }
-
-    @Test
-    void discordErrorParserFormats50001And50013AndRedactsWebhooks() {
-        String e50001 = DiscordRestClient.parseDiscordError(403, "{\"code\":50001,\"message\":\"Missing Access\"}");
-        assertTrue(e50001.contains("HTTP 403"));
-        assertTrue(e50001.contains("50001"));
-        assertTrue(e50001.contains("Missing Access"));
-
-        String e50013 = DiscordRestClient.parseDiscordError(403, "{\"code\":50013,\"message\":\"Missing Permissions\"}");
-        assertTrue(e50013.contains("50013"));
-        assertTrue(e50013.contains("View Channel"));
-
-        String nonJson = DiscordRestClient.parseDiscordError(502, "<html>Bad Gateway</html>");
-        assertTrue(nonJson.contains("HTTP 502"));
-
-        String redacted = DiscordRestClient.redactWebhookPath("https://discord.com/api/webhooks/123456/secretTokenHere");
-        assertFalse(redacted.contains("secretTokenHere"));
-        assertTrue(redacted.contains("[REDACTED]"));
     }
 
     @Test
@@ -113,7 +93,6 @@ class Batch1FeaturesTest {
         assertEquals("&c[Mod] ", cfg.staffChatPrefix());
         assertEquals("#", cfg.staffChatTriggerPrefix());
         assertEquals("&d[Server] &f{message}", cfg.sayFormat());
-        assertTrue(cfg.relaySayToDiscord());
 
         assertEquals("[Custom] ", locale.prefix());
         assertFalse(locale.spawnTeleportSelfDefault().contains("default"));

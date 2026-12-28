@@ -268,10 +268,6 @@ public final class EssentialsPermissions {
     public static final String COMMANDCOOLDOWN_BYPASS = "rarecandyessentials.commandcooldown.bypass";
     public static final String COMMANDCOOLDOWN_BYPASS_PREFIX = "rarecandyessentials.commandcooldown.bypass.";
 
-    public static final String CMD_DISCORD = "rarecandyessentials.command.discord";
-    public static final String CMD_DISCORD_LINK = "rarecandyessentials.discord.link";
-    public static final String CMD_DISCORD_ADMIN = "rarecandyessentials.command.discord.admin";
-
     public static final String CMD_RTP = "rarecandyessentials.rtp";
     public static final String RTP_ANYWORLD = "rarecandyessentials.rtp.anyworld";
     public static final String RTP_COOLDOWN_BYPASS = "rarecandyessentials.rtp.cooldown.bypass";
@@ -282,9 +278,6 @@ public final class EssentialsPermissions {
     public static final String BACK_ON_DEATH = "rarecandyessentials.back.ondeath";
     public static final String CMD_CI_CONFIRM_TOGGLE = "rarecandyessentials.clearinventoryconfirmtoggle";
     public static final String CMD_STAFFGUI = "rarecandyessentials.staffgui";
-    public static final String DISCORD_BROADCAST = "rarecandyessentials.discord.broadcast";
-    public static final String DISCORD_RESYNC = "rarecandyessentials.discord.resync";
-    public static final String DISCORD_LINK_BYPASS = "rarecandyessentials.discord.linkbypass";
     public static final String SETHOME_UNSAFE = "rarecandyessentials.sethome.unsafe";
     public static final String HOME_UNSAFE = "rarecandyessentials.home.unsafe";
     public static final String CMD_TPOFF = "rarecandyessentials.tpoff";
@@ -343,11 +336,6 @@ public final class EssentialsPermissions {
     public static final String REWARDS_EDIT = "rarecandyessentials.rewards.edit";
     public static final String REWARDS_CHEST = "rarecandyessentials.rewards.chest";
     public static final String REWARDS_ADMIN = "rarecandyessentials.rewards.admin";
-
-    public static final String CRATE_USE = "rarecandyessentials.crate.use";
-    public static final String CRATE_ADMIN = "rarecandyessentials.crate.admin";
-    public static final String CRATE_EDIT = "rarecandyessentials.crate.edit";
-    public static final String CRATE_KEYS_OTHERS = "rarecandyessentials.crate.keys.others";
 
     private static final Map<String, Integer> FALLBACK_LEVELS = Map.ofEntries(
             Map.entry(CMD_SPAWN, OP_PLAYER),
@@ -576,9 +564,6 @@ public final class EssentialsPermissions {
             Map.entry(CMD_EDITSIGN, OP_ADMIN),
             Map.entry(CMD_NIGHTVISION, OP_ADMIN),
             Map.entry(COMMANDCOOLDOWN_BYPASS, OP_ADMIN),
-            Map.entry(CMD_DISCORD, OP_PLAYER),
-            Map.entry(CMD_DISCORD_LINK, OP_PLAYER),
-            Map.entry(CMD_DISCORD_ADMIN, OP_ADMIN),
             Map.entry(CMD_RTP, OP_PLAYER),
             Map.entry(RTP_ANYWORLD, OP_ADMIN),
             Map.entry(RTP_COOLDOWN_BYPASS, OP_ADMIN),
@@ -589,9 +574,6 @@ public final class EssentialsPermissions {
             Map.entry(BACK_ON_DEATH, OP_ADMIN),
             Map.entry(CMD_CI_CONFIRM_TOGGLE, OP_PLAYER),
             Map.entry(CMD_STAFFGUI, OP_ADMIN),
-            Map.entry(DISCORD_BROADCAST, OP_ADMIN),
-            Map.entry(DISCORD_RESYNC, OP_ADMIN),
-            Map.entry(DISCORD_LINK_BYPASS, OP_ADMIN),
             Map.entry(SETHOME_UNSAFE, OP_ADMIN),
             Map.entry(HOME_UNSAFE, OP_ADMIN),
             Map.entry(CMD_TPOFF, OP_ADMIN),
@@ -646,11 +628,7 @@ public final class EssentialsPermissions {
             Map.entry(REWARDS_STATS, OP_ADMIN),
             Map.entry(REWARDS_EDIT, OP_ADMIN),
             Map.entry(REWARDS_CHEST, OP_ADMIN),
-            Map.entry(REWARDS_ADMIN, OP_ADMIN),
-            Map.entry(CRATE_USE, OP_PLAYER),
-            Map.entry(CRATE_ADMIN, OP_ADMIN),
-            Map.entry(CRATE_EDIT, OP_ADMIN),
-            Map.entry(CRATE_KEYS_OTHERS, OP_ADMIN)
+            Map.entry(REWARDS_ADMIN, OP_ADMIN)
     );
 
     private EssentialsPermissions() {

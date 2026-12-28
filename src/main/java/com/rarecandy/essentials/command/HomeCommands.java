@@ -46,7 +46,9 @@ public final class HomeCommands {
                 .then(Commands.argument("name", StringArgumentType.word())
                         .suggests((ctx, builder) -> {
                             if (ctx.getSource().getEntity() instanceof ServerPlayer sp) {
-                                List<String> names = new ArrayList<>(HomeService.getHomes(sp.getUUID()).keySet());
+                                boolean canUseBed = EssentialsPermissions.has(sp, EssentialsPermissions.CMD_HOME_BED);
+                                Map<String, StoredLocation> visible = HomeService.filterVisibleHomes(HomeService.getHomes(sp.getUUID()), canUseBed);
+                                List<String> names = new ArrayList<>(visible.keySet());
                                 Collections.sort(names);
                                 return CommandHelper.suggest(names).getSuggestions(ctx, builder);
                             }
@@ -172,6 +174,13 @@ public final class HomeCommands {
             instant = true;
         }
 
+        if (!ref.isOtherPlayer() && !HomeService.canAccessHomeName(
+                ref.homeName(), EssentialsPermissions.has(player, EssentialsPermissions.CMD_HOME_BED))) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
+                    "&cYou do not have permission to use /home bed."));
+            return 0;
+        }
+
         Optional<StoredLocation> homeOpt = HomeService.getHome(ownerId, ref.homeName());
         if (homeOpt.isEmpty()) {
             String msg = LocaleConfig.render(locale.homeNotFound(), Map.of("name", displayLabel));
@@ -266,6 +275,11 @@ public final class HomeCommands {
             return 0;
         }
         ServerPlayer player = playerOpt.get();
+        if (!EssentialsPermissions.has(player, EssentialsPermissions.CMD_HOME_BED)) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
+                    "&cYou do not have permission to use /home bed."));
+            return 0;
+        }
         BlockPos respawnPos = player.getRespawnPosition();
         if (respawnPos == null) {
             CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, locale.homeBedNotSet()));
@@ -324,7 +338,9 @@ public final class HomeCommands {
             return 0;
         }
         ServerPlayer player = playerOpt.get();
-        return sendHomeList(source, player.getGameProfile().getName(), HomeService.getHomes(player.getUUID()));
+        boolean canUseBed = EssentialsPermissions.has(player, EssentialsPermissions.CMD_HOME_BED);
+        Map<String, StoredLocation> visible = HomeService.filterVisibleHomes(HomeService.getHomes(player.getUUID()), canUseBed);
+        return sendHomeList(source, player.getGameProfile().getName(), visible);
     }
 
     private static int executeListHomesOther(CommandSourceStack source, String targetName) {

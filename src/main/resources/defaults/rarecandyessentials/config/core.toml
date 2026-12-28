@@ -1,17 +1,18 @@
 # =============================================================================
-# RareCandyEssentials - Core Modules, Runtime Libraries & Coexistence
+# RareCandyEssentials - Core Modules, Compatibility & Coexistence
 # =============================================================================
 # Purpose:
-#   Controls module toggles, automatic config upgrades, isolated runtime
-#   library downloads, LuckPerms strict mode, coexistence overrides, and GUIs.
+#   Controls module toggles, automatic config upgrades, LuckPerms strict mode,
+#   Pixelmon compatibility fixes, coexistence overrides, and default GUIs.
 #
 # Reload Behavior:
 #   - Most flags apply via /ess reload.
-#   - [modules], [database], and [libraries] require a full server restart.
+#   - [modules] and [database] require a full server restart.
 #
-# Secrets Note:
-#   Sensitive credentials live in config/rarecandyessentials/connections.toml.
-# Documentation: docs/configuration.md | docs/libraries.md
+# Database Note:
+#   Shared HikariCP pool and remote MySQL credentials are managed by
+#   RareCandyAPI.
+# Documentation: docs/configuration.md | docs/permissions.md
 # =============================================================================
 config_version = 2
 
@@ -23,21 +24,7 @@ debug = false
 # Set false only if you manage config diffs externally in Git.
 automatic_configuration_upgrade = true
 
-# Runtime library downloader for isolated optional JARs (MiniMessage).
-# NEVER downloads HikariCP, sqlite-jdbc, mysql-connector-j (RareCandyAPI),
-# or Gson, Guava, NightConfig, SLF4J, or kotlin-stdlib (NeoForge).
-# Requires restart to apply changes.
-[libraries]
-# Download missing pinned SHA-256-verified JARs into libraries/.
-# Set false on air-gapped servers and pre-populate libraries/ manually.
-auto_download_libraries = true
-# Base Maven repository URL (default: Maven Central).
-maven_repository = "https://repo1.maven.org/maven2"
-# Per-JAR connect and request timeout in seconds (clamped 5..120).
-download_timeout_seconds = 30
-
-# Shared HikariCP pool is owned by RareCandyAPI (remote credential overrides
-# live in config/rarecandyessentials/connections.toml).
+# Shared HikariCP pool is owned by RareCandyAPI.
 [database]
 # Backend hint: SQLITE or MYSQL.
 type = "SQLITE"
@@ -57,10 +44,6 @@ enable_moderation = true
 enable_kits = true
 # Daily, Weekly, and Monthly Rewards pillar (/rewards, /daily, /weekly, /monthly).
 enable_rewards = true
-# Server-side Crates pillar (/crate, /crates, 7 animations, keys, holograms).
-enable_crates = true
-# Built-in pure JDK 21 Discord bridge pillar (requires connections.toml + config/discord.toml).
-enable_discord = true
 # Core /ess commands (always enabled).
 core = true
 # /spawn, /setspawn, and first-join spawn.
@@ -93,17 +76,18 @@ economy = true
 signs = true
 # Daily, Weekly & Monthly rewards (/rewards, /daily, /weekly, /monthly).
 rewards = true
-# Server-side Crates system (/crate, /crates, animations, keys, holograms).
-crates = true
-# Built-in Discord bot bridge. Configure connections.toml + config/discord.toml.
-discord = false
 
-# Strict permission behavior when LuckPerms is installed.
+# Strict permission behavior and NeoForge compatibility when LuckPerms is installed.
 [permissions]
 # When true and LuckPerms is loaded, UNDEFINED nodes deny non-OP players.
 strict_luckperms_mode = true
 # Keeps console and server OPs able to run commands without explicit LP grants.
 strict_luckperms_op_bypass = true
+# Registers missing Pixelmon 9.4.4 ".other" permission nodes (teraorb, givemoney,
+# lightdrain, pokerestart) into PlayerHelper and PermissionGatherEvent.Nodes so
+# tab-completion never throws IllegalArgumentException for non-OP players.
+# Set false if a future Pixelmon update registers these nodes itself.
+fix_pixelmon_missing_permission_nodes = true
 
 # Keep overrides false to protect command blocks and vanilla selectors (@p).
 [coexistence]

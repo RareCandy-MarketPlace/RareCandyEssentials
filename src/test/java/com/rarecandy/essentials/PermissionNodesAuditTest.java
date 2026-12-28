@@ -29,9 +29,6 @@ class PermissionNodesAuditTest {
             assertNotNull(node, "Missing registered PermissionNode: " + nodeName);
             assertEquals(nodeName, node.getNodeName());
         }
-        assertTrue(registered.containsKey(EssentialsPermissions.CMD_DISCORD));
-        assertTrue(registered.containsKey(EssentialsPermissions.CMD_DISCORD_LINK));
-        assertTrue(registered.containsKey(EssentialsPermissions.CMD_DISCORD_ADMIN));
         assertTrue(registered.containsKey(EssentialsPermissions.CMD_RTP));
         assertTrue(registered.containsKey(EssentialsPermissions.RTP_ANYWORLD));
         assertTrue(registered.containsKey(EssentialsPermissions.RTP_COOLDOWN_BYPASS));
@@ -42,9 +39,6 @@ class PermissionNodesAuditTest {
         assertTrue(registered.containsKey(EssentialsPermissions.BACK_ON_DEATH));
         assertTrue(registered.containsKey(EssentialsPermissions.CMD_CI_CONFIRM_TOGGLE));
         assertTrue(registered.containsKey(EssentialsPermissions.CMD_STAFFGUI));
-        assertTrue(registered.containsKey(EssentialsPermissions.DISCORD_BROADCAST));
-        assertTrue(registered.containsKey(EssentialsPermissions.DISCORD_RESYNC));
-        assertTrue(registered.containsKey(EssentialsPermissions.DISCORD_LINK_BYPASS));
         assertEquals(registered.size(), EssentialsPermissionNodes.size());
     }
 
@@ -53,7 +47,7 @@ class PermissionNodesAuditTest {
         assertFalse(EssentialsPermissionNodes.isRegistrableStaticNode("rarecandyessentials.warps.*"));
         assertFalse(EssentialsPermissionNodes.isRegistrableStaticNode("rarecandyessentials.kits."));
         assertFalse(EssentialsPermissionNodes.isRegistrableStaticNode("other.mod.node"));
-        assertTrue(EssentialsPermissionNodes.isRegistrableStaticNode("rarecandyessentials.command.discord"));
-        assertEquals("command.discord", EssentialsPermissionNodes.extractSuffix("rarecandyessentials.command.discord"));
+        assertTrue(EssentialsPermissionNodes.isRegistrableStaticNode("rarecandyessentials.home.bed"));
+        assertEquals("home.bed", EssentialsPermissionNodes.extractSuffix("rarecandyessentials.home.bed"));
     }
 }

@@ -5,7 +5,6 @@ import com.rarecandy.essentials.chat.TablistService;
 import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
-import com.rarecandy.essentials.discord.DiscordBridgeService;
 import com.rarecandy.essentials.service.AfkService;
 import com.rarecandy.essentials.service.CommandCooldownService;
 import com.rarecandy.essentials.service.IgnoreService;
@@ -83,7 +82,6 @@ public final class ChatAndActivityListener {
                         MessageUtil.send(viewer, fallback);
                     }
                     vanillaServer.sendSystemMessage(fallback);
-                    DiscordBridgeService.relayChatMessage(player, event.getRawText());
                 }
             }
             return;
@@ -146,9 +144,6 @@ public final class ChatAndActivityListener {
             MessageUtil.send(viewer, component);
         }
         server.sendSystemMessage(component);
-        if (chatRadius <= 0 || isGlobalShout) {
-            DiscordBridgeService.relayChatMessage(player, messageText);
-        }
     }
 
     @SubscribeEvent(priority = EventPriority.NORMAL)

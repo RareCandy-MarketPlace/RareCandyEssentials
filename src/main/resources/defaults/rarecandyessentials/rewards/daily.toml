@@ -24,8 +24,8 @@
 #
 # Command Placeholders (commands = [...]):
 #   {player}, {uuid}, {day}, {streak}, {track}
-# Crate Key Integration Example:
-#   commands = ["crate key give {player} vote 1 --virtual"]
+# Economy Command Example:
+#   commands = ["eco give {player} 500"]
 #
 # VIP Bypass Permissions:
 #   rarecandyessentials.rewards.resetbypass | .playtimebypass | .ipbypass | .autoclaim

@@ -23,6 +23,7 @@ import java.util.regex.Pattern;
 public final class HomeService {
 
     public static final String DEFAULT_HOME = "home";
+    public static final String BED_HOME_NAME = "bed";
     private static final Pattern VALID_NAME = Pattern.compile("^[a-zA-Z0-9_-]{1,32}$");
     private static final ConcurrentHashMap<UUID, ConcurrentHashMap<String, StoredLocation>> CACHE = new ConcurrentHashMap<>();
 
@@ -37,6 +38,30 @@ public final class HomeService {
 
     public static boolean isValidName(String name) {
         return name != null && VALID_NAME.matcher(name.trim()).matches();
+    }
+
+    public static boolean isBedHomeName(String name) {
+        return name != null && BED_HOME_NAME.equalsIgnoreCase(name.trim());
+    }
+
+    public static boolean canAccessHomeName(String name, boolean canUseBed) {
+        if (isBedHomeName(name)) {
+            return canUseBed;
+        }
+        return true;
+    }
+
+    public static Map<String, StoredLocation> filterVisibleHomes(Map<String, StoredLocation> homes, boolean canUseBed) {
+        if (homes == null || homes.isEmpty()) {
+            return Map.of();
+        }
+        Map<String, StoredLocation> filtered = new LinkedHashMap<>();
+        for (Map.Entry<String, StoredLocation> entry : homes.entrySet()) {
+            if (canAccessHomeName(entry.getKey(), canUseBed)) {
+                filtered.put(entry.getKey(), entry.getValue());
+            }
+        }
+        return Collections.unmodifiableMap(filtered);
     }
 
     public static String normalizeName(String name) {

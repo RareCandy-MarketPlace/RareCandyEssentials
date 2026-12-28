@@ -1,15 +1,12 @@
 package com.rarecandy.essentials;
 
 import com.rarecandy.essentials.command.TeleportCommands;
-import com.rarecandy.essentials.config.DiscordConfig;
 import com.rarecandy.essentials.service.DiagnosticsDumpService;
 import com.rarecandy.essentials.service.InventoryInspectionService;
 import com.rarecandy.essentials.service.TeleportService;
 import com.rarecandy.essentials.storage.StoredLocation;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
-import java.nio.file.Path;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -44,14 +41,9 @@ class Phase10CoreParityTest {
     }
 
     @Test
-    void redactsSecretsInDiagnosticDump(@TempDir Path tempDir) {
-        DiscordConfig.RawDiscordConfig raw = DiscordConfig.RawDiscordConfig.defaults();
-        raw.botToken = "secret-bot-token-12345";
-        raw.chatWebhookUrl = "https://discord.com/api/webhooks/111/aaa";
-        raw.moderationWebhookUrl = "https://discord.com/api/webhooks/222/bbb";
-        DiscordConfig.save(tempDir, DiscordConfig.DiscordSnapshot.fromRaw(raw));
+    void redactsSecretsInDiagnosticDump() {
         String redacted = DiagnosticsDumpService.redactDumpText(
-                "bot=secret-bot-token-12345 url=https://discord.com/api/webhooks/111/aaa password=myPassword99"
+                "token=secret-bot-token-12345 webhook_url=https://discord.com/api/webhooks/111/aaa password=myPassword99"
         );
         assertFalse(redacted.contains("secret-bot-token-12345"));
         assertFalse(redacted.contains("https://discord.com/api/webhooks/111/aaa"));

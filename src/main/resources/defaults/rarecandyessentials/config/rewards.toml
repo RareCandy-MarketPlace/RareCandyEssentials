@@ -39,8 +39,8 @@
 #   Tiers also support optional icon_snbt, icon_components, icon_custom_model_data,
 #   icon_glint, and structured [[tiers.item_specs]] tables.
 #
-# Crate Key Integration Example (inside rewards/*.toml commands = [...]):
-#   commands = ["crate key give {player} vote 1 --virtual"]
+# Economy Command Example (inside rewards/*.toml commands = [...]):
+#   commands = ["eco give {player} 500"]
 #
 # Reload Behavior:
 #   Run /daily reload or /ess reload after editing any rewards TOML file.
@@ -68,7 +68,8 @@ default_particle = "minecraft:happy_villager"
 max_claims_per_ip = 0
 
 [playtime_gate]
-# Minimum total playtime (in minutes) before claiming rewards (0 = disabled).
+# Fallback minimum playtime (in minutes) used only when a track omits its own
+# min_playtime_minutes setting (0 = disabled).
 # Bypassed by rarecandyessentials.rewards.playtimebypass.
 min_playtime_minutes = 15
 
@@ -104,6 +105,13 @@ cooldown_seconds = 86400
 streak_reset_hours = 48
 # Loop back to Day 1 after claiming the final day in daily.toml.
 loop_after_final_day = true
+# Online minutes required before claiming (0 = disabled).
+min_playtime_minutes = 10
+# Playtime window mode:
+#   "DAY_AFTER_RESET"    - Online minutes earned on the current calendar day after reset.
+#   "SINCE_RESET_CAPPED" - Accumulates across days after reset up to min_playtime_minutes until claimed.
+#   "LIFETIME"           - Total lifetime server playtime.
+playtime_mode = "DAY_AFTER_RESET"
 
 [tracks.weekly]
 enabled = true
@@ -113,6 +121,8 @@ cooldown_seconds = 604800
 # 336 hours = 14 days before weekly streak resets (0 = never reset).
 streak_reset_hours = 336
 loop_after_final_day = true
+min_playtime_minutes = 30
+playtime_mode = "SINCE_RESET_CAPPED"
 
 [tracks.monthly]
 enabled = true
@@ -122,3 +132,5 @@ cooldown_seconds = 2592000
 # 1440 hours = 60 days before monthly streak resets (0 = never reset).
 streak_reset_hours = 1440
 loop_after_final_day = true
+min_playtime_minutes = 60
+playtime_mode = "SINCE_RESET_CAPPED"

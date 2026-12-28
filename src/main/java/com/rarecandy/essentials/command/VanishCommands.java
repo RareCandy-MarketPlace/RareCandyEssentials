@@ -4,7 +4,6 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.rarecandy.essentials.config.LocaleConfig;
-import com.rarecandy.essentials.discord.DiscordBridgeService;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.service.VanishService;
 import com.rarecandy.rarecandyapi.command.CommandHelper;
@@ -52,11 +51,7 @@ public final class VanishCommands {
         }
         ServerPlayer player = playerOpt.get();
         boolean next = forcedState != null ? forcedState : !VanishService.isVanished(player.getUUID());
-        boolean previous = VanishService.isVanished(player.getUUID());
         VanishService.setVanished(player, next, true);
-        if (next != previous) {
-            DiscordBridgeService.relayVanishToggle(player, next);
-        }
         CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale, next ? locale.vanishEnabled() : locale.vanishDisabled()));
         return 1;
     }
@@ -71,11 +66,7 @@ public final class VanishCommands {
         }
         ServerPlayer target = targetOpt.get();
         boolean next = forcedState != null ? forcedState : !VanishService.isVanished(target.getUUID());
-        boolean previous = VanishService.isVanished(target.getUUID());
         VanishService.setVanished(target, next, true);
-        if (next != previous) {
-            DiscordBridgeService.relayVanishToggle(target, next);
-        }
         String msg = LocaleConfig.render(next ? locale.vanishEnabledOther() : locale.vanishDisabledOther(),
                 Map.of("player", target.getGameProfile().getName()));
         CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale, msg));

@@ -1,12 +1,7 @@
 package com.rarecandy.essentials.service;
 
 import com.rarecandy.essentials.chat.TablistService;
-import com.rarecandy.essentials.config.ConnectionsConfig;
-import com.rarecandy.essentials.config.DiscordConfig;
 import com.rarecandy.essentials.config.EssentialsConfig;
-import com.rarecandy.essentials.discord.DiscordBridgeService;
-import com.rarecandy.essentials.discord.DiscordSanitizer;
-import com.rarecandy.essentials.libs.RuntimeLibraryManager;
 import com.rarecandy.essentials.placeholder.EssentialsPlaceholders;
 import com.rarecandy.essentials.storage.EssentialsDatabase;
 import com.rarecandy.essentials.storage.SpawnService;
@@ -41,25 +36,17 @@ public final class DiagnosticsDumpService {
         if (rawText == null || rawText.isEmpty()) {
             return "";
         }
-        DiscordConfig.DiscordSnapshot discord = DiscordConfig.get();
-        ConnectionsConfig.ConnectionsSnapshot conn = ConnectionsConfig.get();
         EssentialsConfig.ConfigSnapshot main = EssentialsConfig.get();
-        String out = DiscordSanitizer.redactSecrets(
-                rawText,
-                discord.botToken(),
-                discord.chatWebhookUrl(),
-                discord.staffWebhookUrl(),
-                discord.moderationWebhookUrl(),
-                conn.dbPassword(),
-                main.moderationWebhookUrl()
-        );
-        return out.replaceAll("(?i)(password|passwd|secret|token|bot_token)\\s*[=:]\\s*\\S+", "$1=[REDACTED]");
+        String out = rawText;
+        String webhook = main.moderationWebhookUrl();
+        if (webhook != null && !webhook.isBlank()) {
+            out = out.replace(webhook, "[REDACTED]");
+        }
+        return out.replaceAll("(?i)(password|passwd|secret|token|bot_token|webhook_url)\\s*[=:]\\s*\\S+", "$1=[REDACTED]");
     }
 
     public static String buildDumpContent(MinecraftServer server, String essentialsVersion) {
         EssentialsConfig.ConfigSnapshot config = EssentialsConfig.get();
-        DiscordConfig.DiscordSnapshot discord = DiscordConfig.get();
-        DiscordBridgeService.StatusSnapshot ds = DiscordBridgeService.getStatusSnapshot();
         long avgNanos = server != null ? server.getAverageTickTimeNanos() : 0L;
         double mspt = DiagnosticsAndWorldService.computeMspt(avgNanos);
         double tps = DiagnosticsAndWorldService.computeTps(avgNanos);
@@ -91,7 +78,7 @@ public final class DiagnosticsDumpService {
                 .append(" ecobridge=").append(OptionalMods.isEcoBridgePresent())
                 .append(" pixelmon=").append(OptionalMods.isPixelmonPresent()).append('\n');
         sb.append("Tablist: ").append(TablistService.getStatusSummary()).append('\n');
-        sb.append("Runtime Libraries: ").append(RuntimeLibraryManager.getSummary()).append('\n');
+        sb.append("Pixelmon Permission Compat: ").append(config.fixPixelmonMissingPermissionNodes()).append('\n');
         sb.append("Economy Provider: ").append(resolveEconomyProviderId()).append('\n');
         sb.append("Placeholders: ").append(EssentialsPlaceholders.getTotalRegisteredCount())
                 .append(" (ess=").append(EssentialsPlaceholders.getEssKeyCount())
@@ -100,21 +87,7 @@ public final class DiagnosticsDumpService {
                 .append(" spawns=").append(SpawnService.size())
                 .append(" warps=").append(WarpService.size())
                 .append(" kits=").append(KitService.size())
-                .append(" signs=").append(EssentialsSignService.size())
-                .append(" discordLinks=").append(ds.linkedCount()).append('\n');
-        sb.append("Discord: module=").append(ds.moduleEnabled())
-                .append(" configEnabled=").append(ds.configEnabled())
-                .append(" tokenConfigured=").append(ds.tokenConfigured())
-                .append(" state=").append(ds.gatewayState())
-                .append(" closeCode=").append(ds.lastCloseCode())
-                .append(" consoleAttached=").append(ds.consoleAttached()).append('\n');
-        sb.append("Discord Diagnostic: ").append(ds.lastDiagnostic()).append('\n');
-        sb.append("Discord NickSync=").append(discord.syncDiscordNicknames())
-                .append(" BanSync=").append(discord.isBanSyncMcToDiscord())
-                .append(" MuteSync=").append(discord.muteSyncEnabled())
-                .append(" LinkToJoin=").append(discord.requireLinkToJoin())
-                .append(" TopicUpdater=").append(discord.channelTopicUpdaterEnabled())
-                .append(" VoiceUpdaters=").append(discord.voiceChannelUpdaters().size()).append('\n');
+                .append(" signs=").append(EssentialsSignService.size()).append('\n');
         return redactDumpText(sb.toString());
     }
 

@@ -22,6 +22,24 @@ public final class RewardPolicy {
         }
     }
 
+    public enum PlaytimeMode {
+        LIFETIME,
+        DAY_AFTER_RESET,
+        SINCE_RESET_CAPPED;
+
+        public static PlaytimeMode fromString(String raw, PlaytimeMode fallback) {
+            if (raw == null || raw.isBlank()) {
+                return fallback != null ? fallback : LIFETIME;
+            }
+            return switch (raw.trim().toUpperCase(Locale.ROOT)) {
+                case "DAY_AFTER_RESET", "DAILY_RESET", "TODAY_AFTER_RESET" -> DAY_AFTER_RESET;
+                case "SINCE_RESET_CAPPED", "SINCE_RESET", "CYCLE_CAPPED", "CYCLE" -> SINCE_RESET_CAPPED;
+                case "LIFETIME", "TOTAL" -> LIFETIME;
+                default -> fallback != null ? fallback : LIFETIME;
+            };
+        }
+    }
+
     public enum ClaimStatus {
         READY,
         ON_COOLDOWN,
@@ -36,10 +54,28 @@ public final class RewardPolicy {
             int bestStreak,
             int totalClaims,
             long lastClaimAt,
-            long nextClaimAt
+            long nextClaimAt,
+            long cyclePlaytimeMs,
+            String cycleDayKey
     ) {
+        public ProgressState(
+                int currentDay,
+                int currentStreak,
+                int bestStreak,
+                int totalClaims,
+                long lastClaimAt,
+                long nextClaimAt
+        ) {
+            this(currentDay, currentStreak, bestStreak, totalClaims, lastClaimAt, nextClaimAt, 0L, "");
+        }
+
+        public ProgressState {
+            cyclePlaytimeMs = Math.max(0L, cyclePlaytimeMs);
+            cycleDayKey = cycleDayKey == null ? "" : cycleDayKey;
+        }
+
         public static ProgressState empty() {
-            return new ProgressState(0, 0, 0, 0, 0L, 0L);
+            return new ProgressState(0, 0, 0, 0, 0L, 0L, 0L, "");
         }
     }
 
@@ -196,6 +232,73 @@ public final class RewardPolicy {
             return new StatusEvaluation(ClaimStatus.PERMISSION_LOCKED, 0L, 0L);
         }
         return new StatusEvaluation(ClaimStatus.READY, 0L, 0L);
+    }
+
+    public static String currentDayKey(ZoneId zoneId, long nowMs) {
+        ZoneId zone = zoneId != null ? zoneId : ZoneOffset.UTC;
+        return Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate().toString();
+    }
+
+    public static ProgressState accumulateCyclePlaytime(
+            ProgressState state,
+            PlaytimeMode mode,
+            long minPlaytimeMinutes,
+            long deltaMs,
+            ZoneId zoneId,
+            long nowMs
+    ) {
+        ProgressState safe = state != null ? state : ProgressState.empty();
+        if (mode == null || mode == PlaytimeMode.LIFETIME || minPlaytimeMinutes <= 0L || deltaMs <= 0L) {
+            return safe;
+        }
+        if (safe.nextClaimAt() > nowMs) {
+            return safe;
+        }
+        long requiredMs = minPlaytimeMinutes * 60_000L;
+        long baseMs = safe.cyclePlaytimeMs();
+        String dayKey = safe.cycleDayKey();
+        if (mode == PlaytimeMode.DAY_AFTER_RESET) {
+            String today = currentDayKey(zoneId, nowMs);
+            if (!today.equals(dayKey)) {
+                baseMs = 0L;
+                dayKey = today;
+            }
+        }
+        if (baseMs >= requiredMs && (mode != PlaytimeMode.DAY_AFTER_RESET || dayKey.equals(safe.cycleDayKey()))) {
+            return safe;
+        }
+        long nextMs = Math.min(requiredMs, baseMs + deltaMs);
+        if (nextMs == safe.cyclePlaytimeMs() && dayKey.equals(safe.cycleDayKey())) {
+            return safe;
+        }
+        return new ProgressState(
+                safe.currentDay(), safe.currentStreak(), safe.bestStreak(),
+                safe.totalClaims(), safe.lastClaimAt(), safe.nextClaimAt(),
+                nextMs, dayKey
+        );
+    }
+
+    public static long effectivePlaytimeForWindow(
+            ProgressState state,
+            PlaytimeMode mode,
+            long lifetimePlaytimeMs,
+            ZoneId zoneId,
+            long nowMs
+    ) {
+        if (mode == null || mode == PlaytimeMode.LIFETIME) {
+            return Math.max(0L, lifetimePlaytimeMs);
+        }
+        ProgressState safe = state != null ? state : ProgressState.empty();
+        if (safe.nextClaimAt() > nowMs) {
+            return 0L;
+        }
+        if (mode == PlaytimeMode.DAY_AFTER_RESET) {
+            String today = currentDayKey(zoneId, nowMs);
+            if (!today.equals(safe.cycleDayKey())) {
+                return 0L;
+            }
+        }
+        return Math.max(0L, safe.cyclePlaytimeMs());
     }
 
     public static String formatCountdown(long remainingMs) {

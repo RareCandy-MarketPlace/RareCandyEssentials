@@ -3,7 +3,7 @@
 # =============================================================================
 # Purpose:
 #   Stores all customizable chat, feedback, teleport, home, warp, kit, economy,
-#   moderation, and Discord link messages rendered by RareCandyEssentials.
+#   and moderation messages rendered by RareCandyEssentials.
 #
 # File Location:
 #   config/rarecandyessentials/lang/messages.toml
@@ -367,17 +367,6 @@ tradeStocked = "&aStocked trade sign (stock=&f{stock}&a)."
 tradeCollected = "&aCollected earnings from trade sign."
 tradeOutOfStock = "&cThis trade sign is currently out of stock."
 tradeSuccess = "&aTrade completed!"
-
-[discord]
-discordDisabled = "&cDiscord integration is currently disabled."
-discordNotLinked = "&7Your account is not linked to Discord. Use &e/discord link&7."
-discordAlreadyLinked = "&7Your account is already linked to Discord user &f{tag} &7({id})."
-discordLinkCodeCreated = "&aYour Discord link code is &e{code}&a. Post it in the Discord link channel within &f{seconds}s&a."
-discordLinkSuccess = "&aLinked your Minecraft account to Discord user &f{tag}&a."
-discordUnlinked = "&aUnlinked your Minecraft account from Discord."
-discordStatusHeader = "<#33CCFF>--- Discord Bridge Status ---"
-discordBroadcastSent = "&aSent Discord broadcast to &f{target}&a."
-discordResyncDone = "&aResynced Discord roles/nicknames for &f{count} &alinked player(s)."
 
 [custom_commands]
 customCmdDisabled = "&cCustom command '/{command}' is currently disabled."
