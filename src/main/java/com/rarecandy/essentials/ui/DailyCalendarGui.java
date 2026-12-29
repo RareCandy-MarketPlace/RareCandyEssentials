@@ -7,9 +7,9 @@ import com.rarecandy.essentials.rewards.RewardPolicy;
 import com.rarecandy.essentials.rewards.RewardTier;
 import com.rarecandy.essentials.rewards.RewardTrackType;
 import com.rarecandy.essentials.service.RewardService;
+import com.rarecandy.essentials.ui.gui.LockedChestMenu;
+import com.rarecandy.essentials.ui.gui.SeamlessMenuNavigator;
 import com.rarecandy.rarecandyapi.command.CommandHelper;
-import com.rarecandy.rarecandyapi.gui.GuiItem;
-import com.rarecandy.rarecandyapi.gui.PageableGui;
 import com.rarecandy.rarecandyapi.item.ItemBuilder;
 import com.rarecandy.rarecandyapi.util.ColorUtils;
 import com.rarecandy.rarecandyapi.util.TimeUtil;
@@ -17,12 +17,17 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Unit;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
 
 public final class DailyCalendarGui {
 
@@ -31,7 +36,7 @@ public final class DailyCalendarGui {
     private DailyCalendarGui() {
     }
 
-    public static ItemStack blankGlass(net.minecraft.world.item.Item glassItem) {
+    public static ItemStack blankGlass(Item glassItem) {
         ItemStack stack = new ItemStack(glassItem);
         stack.set(DataComponents.HIDE_TOOLTIP, Unit.INSTANCE);
         stack.set(DataComponents.CUSTOM_NAME, Component.literal(" "));
@@ -39,7 +44,11 @@ public final class DailyCalendarGui {
     }
 
     public static void open(ServerPlayer player) {
-        if (player == null) {
+        open(player, 0);
+    }
+
+    public static void open(ServerPlayer player, int requestedPage) {
+        if (player == null || player.hasDisconnected()) {
             return;
         }
         long now = System.currentTimeMillis();
@@ -59,46 +68,44 @@ public final class DailyCalendarGui {
             case LIFETIME -> "Total playtime";
         };
 
-        PageableGui<RewardTier> gui = PageableGui.create(6, "<#55FF55>Daily Streak Calendar");
-        gui.fillBorder(GuiItem.of(blankGlass(Items.BLACK_STAINED_GLASS_PANE)));
-        gui.fill(GuiItem.of(blankGlass(Items.GRAY_STAINED_GLASS_PANE)));
-        gui.setContentSlots(SPACED_CONTENT_SLOTS);
-        gui.setElements(tiers);
-        gui.setTitleFunction((page, total) -> ColorUtils.format("<#55FF55>Daily Calendar &7(" + page + "/" + total + ")"));
-        gui.setPreviousButton(45, GuiItem.of(ItemBuilder.of(Items.ARROW).name("&ePrevious Page").build()));
-        gui.setNextButton(53, GuiItem.of(ItemBuilder.of(Items.ARROW).name("&eNext Page").build()));
-        gui.setItem(48, GuiItem.of(ItemBuilder.of(Items.OAK_DOOR).name("&eBack to Rewards Hub").build(),
-                ctx -> com.rarecandy.essentials.ui.gui.LockedChestMenu.runDeferred(
-                        player, () -> RewardsHubGui.open(player))));
+        int rows = 6;
+        int totalSlots = rows * 9;
+        int pageSize = SPACED_CONTENT_SLOTS.size();
+        int totalPages = Math.max(1, (int) Math.ceil(tiers.size() / (double) pageSize));
+        int page = Math.max(0, Math.min(totalPages - 1, requestedPage));
+        int startIdx = page * pageSize;
 
-        List<String> infoLore = new ArrayList<>();
-        infoLore.add("&7Current Streak: &e" + state.currentStreak());
-        infoLore.add("&7Best Streak: &6" + state.bestStreak());
-        infoLore.add("&7Total Claims: &f" + state.totalClaims());
-        infoLore.add("&7" + windowLabel + ": &b" + TimeUtil.formatCompact(windowPlaytimeMs)
-                + (ts.minPlaytimeMinutes() > 0 ? " &8/ " + ts.minPlaytimeMinutes() + "m" : ""));
-        infoLore.add(eval.isReady()
-                ? "&aStatus: Ready to claim Day " + nextDay + "!"
-                : "&eStatus: " + statusText(eval));
-        gui.setItem(49, GuiItem.of(ItemBuilder.of(Items.CLOCK).name("&6&lYour Progress").lore(infoLore).build()));
+        SimpleContainer container = new SimpleContainer(totalSlots);
+        Map<Integer, Consumer<LockedChestMenu.ClickContext>> handlers = new HashMap<>();
 
-        gui.setItemMapper((tier, idx) -> {
-            RewardPolicy.StreakEvaluation streakEval = RewardPolicy.evaluateEffectiveStreak(
-                    state.currentStreak(), state.lastClaimAt(), ts.streakResetMs(), resetBypass, now
-            );
+        ItemStack border = blankGlass(Items.BLACK_STAINED_GLASS_PANE);
+        ItemStack fill = blankGlass(Items.GRAY_STAINED_GLASS_PANE);
+        for (int i = 0; i < totalSlots; i++) {
+            boolean isBorder = i < 9 || i >= 45 || (i % 9 == 0) || (i % 9 == 8);
+            LockedChestMenu.setLockedItem(container, i, isBorder ? border : fill);
+        }
+
+        RewardPolicy.StreakEvaluation streakEval = RewardPolicy.evaluateEffectiveStreak(
+                state.currentStreak(), state.lastClaimAt(), ts.streakResetMs(), resetBypass, now
+        );
+
+        for (int i = 0; i < pageSize; i++) {
+            int tierIdx = startIdx + i;
+            if (tierIdx >= tiers.size()) {
+                break;
+            }
+            int slot = SPACED_CONTENT_SLOTS.get(i);
+            RewardTier tier = tiers.get(tierIdx);
             boolean claimed = state.totalClaims() > 0 && !streakEval.wasReset() && tier.day() < nextDay;
             boolean isNext = tier.day() == nextDay;
             boolean readyNow = isNext && eval.isReady();
 
-            ItemStack iconStack;
-            if (claimed) {
-                iconStack = new ItemStack(Items.LIME_STAINED_GLASS_PANE);
-            } else {
-                iconStack = KitItemSerializer.resolveIconStack(
-                        tier.icon(), tier.iconSnbt(), tier.iconComponents(),
-                        tier.iconCustomModelData(), tier.iconGlint(), player.registryAccess(),
-                        tier.milestone() ? Items.NETHER_STAR : Items.EMERALD);
-            }
+            ItemStack iconStack = claimed
+                    ? new ItemStack(Items.LIME_STAINED_GLASS_PANE)
+                    : KitItemSerializer.resolveIconStack(
+                            tier.icon(), tier.iconSnbt(), tier.iconComponents(),
+                            tier.iconCustomModelData(), tier.iconGlint(), player.registryAccess(),
+                            tier.milestone() ? Items.NETHER_STAR : Items.EMERALD);
 
             List<String> lore = new ArrayList<>();
             if (claimed) {
@@ -130,7 +137,8 @@ public final class DailyCalendarGui {
             if (readyNow || (!claimed && tier.milestone())) {
                 builder.glint(true);
             }
-            return GuiItem.of(builder.build(), ctx -> {
+            LockedChestMenu.setLockedItem(container, slot, builder.build());
+            handlers.put(slot, ctx -> {
                 if (!readyNow) {
                     if (isNext) {
                         CommandHelper.sendError(player.createCommandSourceStack(), "&e" + statusText(eval));
@@ -143,11 +151,45 @@ public final class DailyCalendarGui {
                 } else {
                     CommandHelper.sendError(player.createCommandSourceStack(), "&c" + res.message());
                 }
-                open(player);
+                open(player, page);
             });
-        });
+        }
 
-        gui.open(player);
+        if (page > 0) {
+            LockedChestMenu.setLockedItem(container, 45, ItemBuilder.of(Items.ARROW).name("&ePrevious Page").build());
+            handlers.put(45, ctx -> SeamlessMenuNavigator.openOrSwapDeferred(
+                    ctx.player(), ctx.menu(), () -> open(player, page - 1)));
+        }
+        LockedChestMenu.setLockedItem(container, 48, ItemBuilder.of(Items.OAK_DOOR).name("&eBack to Rewards Hub").build());
+        handlers.put(48, ctx -> SeamlessMenuNavigator.openOrSwapDeferred(
+                ctx.player(), ctx.menu(), () -> RewardsHubGui.open(player)));
+
+        List<String> infoLore = new ArrayList<>();
+        infoLore.add("&7Current Streak: &e" + state.currentStreak());
+        infoLore.add("&7Best Streak: &6" + state.bestStreak());
+        infoLore.add("&7Total Claims: &f" + state.totalClaims());
+        infoLore.add("&7" + windowLabel + ": &b" + TimeUtil.formatCompact(windowPlaytimeMs)
+                + (ts.minPlaytimeMinutes() > 0 ? " &8/ " + ts.minPlaytimeMinutes() + "m" : ""));
+        infoLore.add(eval.isReady()
+                ? "&aStatus: Ready to claim Day " + nextDay + "!"
+                : "&eStatus: " + statusText(eval));
+        LockedChestMenu.setLockedItem(container, 49, ItemBuilder.of(Items.CLOCK).name("&6&lYour Progress").lore(infoLore).build());
+
+        if (page < totalPages - 1) {
+            LockedChestMenu.setLockedItem(container, 53, ItemBuilder.of(Items.ARROW).name("&eNext Page").build());
+            handlers.put(53, ctx -> SeamlessMenuNavigator.openOrSwapDeferred(
+                    ctx.player(), ctx.menu(), () -> open(player, page + 1)));
+        }
+
+        String title = "<#55FF55>Daily Calendar &7(" + (page + 1) + "/" + totalPages + ")";
+        LockedChestMenu.openOrRefreshReadOnly(
+                player,
+                "rewards_daily:" + page,
+                ColorUtils.format(title),
+                rows,
+                container,
+                handlers
+        );
     }
 
     private static String statusText(RewardPolicy.StatusEvaluation eval) {

@@ -25,16 +25,16 @@ public final class StaffUtilityCommands {
     private StaffUtilityCommands() {
     }
 
-    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("invsee")
-                .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_INVSEE))
-                .then(Commands.argument("player", StringArgumentType.word())
-                        .suggests(CommandHelper.suggestOnlinePlayers())
-                        .executes(ctx -> executeInvsee(ctx.getSource(), StringArgumentType.getString(ctx, "player")))));
-
+    public static void registerInspectionCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(buildInvseeTree("invsee"));
+        dispatcher.register(buildInvseeTree("inv"));
+        dispatcher.register(buildEnderseeTree("endersee"));
+        dispatcher.register(buildEnderseeTree("ecsee"));
         dispatcher.register(buildEnderChestTree("enderchest"));
         dispatcher.register(buildEnderChestTree("ec"));
+    }
 
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(buildClearTree("clearinventory"));
         dispatcher.register(buildClearTree("ci"));
         if (EssentialsConfig.get().overrideVanillaModeration()) {
@@ -64,12 +64,33 @@ public final class StaffUtilityCommands {
                                 )))));
     }
 
+    private static LiteralArgumentBuilder<CommandSourceStack> buildInvseeTree(String literal) {
+        return Commands.literal(literal)
+                .requires(source -> EssentialsPermissions.has(source, EssentialsPermissions.INVSEE)
+                        || EssentialsPermissions.has(source, EssentialsPermissions.INVSEE_MODIFY))
+                .then(Commands.argument("player", StringArgumentType.word())
+                        .suggests(CommandHelper.suggestOnlinePlayers())
+                        .executes(ctx -> executeInvsee(ctx.getSource(), StringArgumentType.getString(ctx, "player"))));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> buildEnderseeTree(String literal) {
+        return Commands.literal(literal)
+                .requires(source -> EssentialsPermissions.has(source, EssentialsPermissions.ENDERSEE)
+                        || EssentialsPermissions.has(source, EssentialsPermissions.ENDERSEE_MODIFY))
+                .then(Commands.argument("player", StringArgumentType.word())
+                        .suggests(CommandHelper.suggestOnlinePlayers())
+                        .executes(ctx -> executeEnderChestOther(ctx.getSource(), StringArgumentType.getString(ctx, "player"))));
+    }
+
     private static LiteralArgumentBuilder<CommandSourceStack> buildEnderChestTree(String literal) {
         return Commands.literal(literal)
-                .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_ENDERCHEST))
+                .requires(source -> EssentialsPermissions.has(source, EssentialsPermissions.ENDERCHEST)
+                        || EssentialsPermissions.has(source, EssentialsPermissions.ENDERSEE)
+                        || EssentialsPermissions.has(source, EssentialsPermissions.ENDERSEE_MODIFY))
                 .executes(ctx -> executeEnderChestSelf(ctx.getSource()))
                 .then(Commands.argument("player", StringArgumentType.word())
-                        .requires(EssentialsPermissions.require(EssentialsPermissions.ENDERCHEST_OTHERS))
+                        .requires(source -> EssentialsPermissions.has(source, EssentialsPermissions.ENDERSEE)
+                                || EssentialsPermissions.has(source, EssentialsPermissions.ENDERSEE_MODIFY))
                         .suggests(CommandHelper.suggestOnlinePlayers())
                         .executes(ctx -> executeEnderChestOther(ctx.getSource(), StringArgumentType.getString(ctx, "player"))));
     }
@@ -96,16 +117,7 @@ public final class StaffUtilityCommands {
         if (viewerOpt.isEmpty()) {
             return 0;
         }
-        Optional<ServerPlayer> targetOpt = PlayerUtil.resolveOnline(source.getServer(), targetName);
-        if (targetOpt.isEmpty()) {
-            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
-                    LocaleConfig.render(locale.unknownPlayer(), Map.of("player", targetName))));
-            return 0;
-        }
-        ServerPlayer viewer = viewerOpt.get();
-        boolean allowModify = EssentialsPermissions.has(viewer, EssentialsPermissions.INVSEE_MODIFY);
-        InventoryInspectionService.openInvsee(viewer, targetOpt.get(), allowModify);
-        return 1;
+        return InventoryInspectionService.tryOpenInvsee(viewerOpt.get(), targetName) ? 1 : 0;
     }
 
     private static int executeEnderChestSelf(CommandSourceStack source) {
@@ -114,9 +126,7 @@ public final class StaffUtilityCommands {
         if (viewerOpt.isEmpty()) {
             return 0;
         }
-        ServerPlayer player = viewerOpt.get();
-        InventoryInspectionService.openEnderChest(player, player, true);
-        return 1;
+        return InventoryInspectionService.tryOpenEnderChestSelf(viewerOpt.get()) ? 1 : 0;
     }
 
     private static int executeEnderChestOther(CommandSourceStack source, String targetName) {
@@ -125,16 +135,7 @@ public final class StaffUtilityCommands {
         if (viewerOpt.isEmpty()) {
             return 0;
         }
-        Optional<ServerPlayer> targetOpt = PlayerUtil.resolveOnline(source.getServer(), targetName);
-        if (targetOpt.isEmpty()) {
-            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
-                    LocaleConfig.render(locale.unknownPlayer(), Map.of("player", targetName))));
-            return 0;
-        }
-        ServerPlayer viewer = viewerOpt.get();
-        boolean allowModify = EssentialsPermissions.has(viewer, EssentialsPermissions.ENDERCHEST_MODIFY_OTHERS);
-        InventoryInspectionService.openEnderChest(viewer, targetOpt.get(), allowModify);
-        return 1;
+        return InventoryInspectionService.tryOpenEndersee(viewerOpt.get(), targetName) ? 1 : 0;
     }
 
     private static int executeCiConfirmToggle(CommandSourceStack source) {

@@ -4,7 +4,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -35,6 +34,9 @@ public final class LockedChestMenu extends AbstractContainerMenu {
     private final Map<Integer, Consumer<ClickContext>> clickHandlers;
     private final Consumer<LockedChestMenu> closeHandler;
     private final boolean readOnlyAll;
+    private final boolean restoresSnapshotOnClose;
+    private final String menuTag;
+    private final String titleKey;
     private boolean closedHandled = false;
 
     public LockedChestMenu(
@@ -46,14 +48,32 @@ public final class LockedChestMenu extends AbstractContainerMenu {
             Map<Integer, Consumer<ClickContext>> clickHandlers,
             Consumer<LockedChestMenu> closeHandler
     ) {
+        this(containerId, playerInventory, rows, topContainer, writableSlots, clickHandlers, closeHandler, false, "", "");
+    }
+
+    public LockedChestMenu(
+            int containerId,
+            Inventory playerInventory,
+            int rows,
+            Container topContainer,
+            Set<Integer> writableSlots,
+            Map<Integer, Consumer<ClickContext>> clickHandlers,
+            Consumer<LockedChestMenu> closeHandler,
+            boolean restoresSnapshotOnClose,
+            String menuTag,
+            String titleKey
+    ) {
         super(SlotRangeParser.menuTypeForRows(rows), containerId);
         this.rows = SlotRangeParser.clampRows(rows);
         this.topSize = this.rows * 9;
         this.topContainer = topContainer;
         this.writableSlots = writableSlots != null ? new HashSet<>(writableSlots) : Set.of();
-        this.clickHandlers = clickHandlers != null ? new HashMap<>(clickHandlers) : Map.of();
+        this.clickHandlers = new HashMap<>(clickHandlers != null ? clickHandlers : Map.of());
         this.closeHandler = closeHandler;
         this.readOnlyAll = this.writableSlots.isEmpty();
+        this.restoresSnapshotOnClose = restoresSnapshotOnClose;
+        this.menuTag = menuTag != null ? menuTag : "";
+        this.titleKey = titleKey != null ? titleKey : "";
 
         int yOffset = (this.rows - 4) * 18;
         for (int r = 0; r < this.rows; r++) {
@@ -98,7 +118,83 @@ public final class LockedChestMenu extends AbstractContainerMenu {
             Map<Integer, Consumer<ClickContext>> handlers,
             Consumer<LockedChestMenu> closeHandler
     ) {
-        if (player == null) {
+        openInternal(player, title, rows, backing, writableSlots, handlers, closeHandler, false, "", "");
+    }
+
+    public static boolean shouldRefreshInPlace(
+            boolean isReadOnly,
+            int currentRows,
+            int targetRows,
+            String currentTag,
+            String targetTag,
+            String currentTitleKey,
+            String targetTitleKey
+    ) {
+        return isReadOnly
+                && currentRows == targetRows
+                && targetTag != null
+                && !targetTag.isEmpty()
+                && targetTag.equals(currentTag)
+                && targetTitleKey != null
+                && targetTitleKey.equals(currentTitleKey);
+    }
+
+    public static void openOrRefreshReadOnly(
+            ServerPlayer player,
+            String menuTag,
+            Component title,
+            int rows,
+            SimpleContainer backing,
+            Map<Integer, Consumer<ClickContext>> handlers
+    ) {
+        if (player == null || player.hasDisconnected()) {
+            return;
+        }
+        int safeRows = SlotRangeParser.clampRows(rows);
+        String titleKey = title != null ? title.getString() : "";
+        if (player.containerMenu instanceof LockedChestMenu existing
+                && shouldRefreshInPlace(
+                        existing.isReadOnlyAll(),
+                        existing.getRows(),
+                        safeRows,
+                        existing.getMenuTag(),
+                        menuTag,
+                        existing.getTitleKey(),
+                        titleKey)) {
+            existing.replaceTopContents(backing, handlers);
+            return;
+        }
+        openInternal(player, title, safeRows, backing, Set.of(), handlers, null, false, menuTag, titleKey);
+    }
+
+    public static void openWithOptions(
+            ServerPlayer player,
+            Component title,
+            int rows,
+            SimpleContainer backing,
+            Set<Integer> writableSlots,
+            Map<Integer, Consumer<ClickContext>> handlers,
+            Consumer<LockedChestMenu> closeHandler,
+            boolean restoresSnapshotOnClose,
+            String menuTag
+    ) {
+        openInternal(player, title, rows, backing, writableSlots, handlers, closeHandler,
+                restoresSnapshotOnClose, menuTag, title != null ? title.getString() : "");
+    }
+
+    private static void openInternal(
+            ServerPlayer player,
+            Component title,
+            int rows,
+            SimpleContainer backing,
+            Set<Integer> writableSlots,
+            Map<Integer, Consumer<ClickContext>> handlers,
+            Consumer<LockedChestMenu> closeHandler,
+            boolean restoresSnapshotOnClose,
+            String menuTag,
+            String titleKey
+    ) {
+        if (player == null || player.hasDisconnected()) {
             return;
         }
         int safeRows = SlotRangeParser.clampRows(rows);
@@ -112,12 +208,48 @@ public final class LockedChestMenu extends AbstractContainerMenu {
                 backing.setItem(i, GuiSecurityUtil.stampLocked(current));
             }
         }
-        player.openMenu(new SimpleMenuProvider(
-                (containerId, inv, p) -> new LockedChestMenu(
-                        containerId, inv, safeRows, backing, writableSlots, handlers, closeHandler
-                ),
-                title
-        ));
+        SeamlessMenuNavigator.openOrSwap(
+                player,
+                SlotRangeParser.menuTypeForRows(safeRows),
+                title,
+                containerId -> new LockedChestMenu(
+                        containerId, player.getInventory(), safeRows, backing, writableSlots,
+                        handlers, closeHandler, restoresSnapshotOnClose, menuTag, titleKey
+                )
+        );
+    }
+
+    public void replaceTopContents(SimpleContainer source, Map<Integer, Consumer<ClickContext>> newHandlers) {
+        int limit = Math.min(topSize, source != null ? source.getContainerSize() : 0);
+        for (int i = 0; i < topSize; i++) {
+            ItemStack next = i < limit ? source.getItem(i) : ItemStack.EMPTY;
+            if (!writableSlots.contains(i) && !next.isEmpty() && !GuiSecurityUtil.isLocked(next)) {
+                next = GuiSecurityUtil.stampLocked(next);
+            }
+            topContainer.setItem(i, next.isEmpty() ? ItemStack.EMPTY : next.copy());
+        }
+        clickHandlers.clear();
+        if (newHandlers != null) {
+            clickHandlers.putAll(newHandlers);
+        }
+        broadcastChanges();
+        broadcastFullState();
+    }
+
+    public boolean isReadOnlyAll() {
+        return readOnlyAll;
+    }
+
+    public boolean isRestoresSnapshotOnClose() {
+        return restoresSnapshotOnClose;
+    }
+
+    public String getMenuTag() {
+        return menuTag;
+    }
+
+    public String getTitleKey() {
+        return titleKey;
     }
 
     public static void setLockedItem(SimpleContainer container, int slot, ItemStack stack) {
@@ -165,13 +297,17 @@ public final class LockedChestMenu extends AbstractContainerMenu {
 
         if (isLockedTopSlot) {
             if (player instanceof ServerPlayer serverPlayer
-                    && clickType == ClickType.PICKUP
-                    && (button == 0 || button == 1)) {
+                    && ((clickType == ClickType.PICKUP && (button == 0 || button == 1))
+                            || clickType == ClickType.QUICK_MOVE)) {
                 Consumer<ClickContext> handler = clickHandlers.get(slotId);
                 if (handler != null && GuiSecurityUtil.tryConsumeClick(
                         LAST_CLICK_MS, serverPlayer.getUUID(), System.currentTimeMillis(), GuiSecurityUtil.CLICK_DEBOUNCE_MS)) {
                     ClickContext ctx = new ClickContext(serverPlayer, slotId, button, clickType, this);
-                    runDeferred(serverPlayer, () -> handler.accept(ctx));
+                    runDeferred(serverPlayer, () -> {
+                        if (!serverPlayer.hasDisconnected() && serverPlayer.containerMenu == this) {
+                            handler.accept(ctx);
+                        }
+                    });
                 }
             }
             if (GuiSecurityUtil.isLocked(getCarried())) {
@@ -293,15 +429,20 @@ public final class LockedChestMenu extends AbstractContainerMenu {
                 closeHandler.accept(this);
             }
         }
-        setCarried(ItemStack.EMPTY);
+        if (readOnlyAll || restoresSnapshotOnClose || GuiSecurityUtil.isLocked(getCarried())) {
+            setCarried(ItemStack.EMPTY);
+        }
         super.removed(player);
         if (player instanceof ServerPlayer serverPlayer) {
-            if (serverPlayer.containerMenu != null) {
+            boolean seamless = SeamlessMenuNavigator.isInSeamlessTransition(serverPlayer.getUUID());
+            if (!seamless && serverPlayer.containerMenu != null && GuiSecurityUtil.isLocked(serverPlayer.containerMenu.getCarried())) {
                 serverPlayer.containerMenu.setCarried(ItemStack.EMPTY);
             }
-            GuiSecurityUtil.sweepPlayer(serverPlayer, "menu_removed");
+            GuiSecurityUtil.sweepPlayer(serverPlayer, seamless ? "menu_swap" : "menu_removed");
             serverPlayer.inventoryMenu.broadcastFullState();
-            GuiSecurityUtil.registerPostCloseWatch(serverPlayer.getUUID());
+            if (!seamless) {
+                GuiSecurityUtil.registerPostCloseWatch(serverPlayer.getUUID());
+            }
         }
     }
 

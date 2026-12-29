@@ -24,7 +24,7 @@ All configuration lives inside `config/rarecandyessentials/`:
 - `[homes_and_warps]`: `default_max_homes`, `block_unsafe_sethome`, `block_unsafe_home_teleport`, `per_warp_permission`, spawn flags.
 - `[back]`: `save_on_teleport`, `save_on_death`, `split_back_permissions`.
 - `[rtp]` and `[rtp.centers]`: Random teleport settings (`avoid_ocean_biomes = true`, dimension ID normalization, chunk-loaded safe-surface lookup) and per-world centers written by `/settpr`.
-- `[utility]`, `[entity_safety]`, `[world_tools]`, and `[death_and_respawn]`.
+- `[utility]`, `[entity_safety]`, `[world_tools]`, `[death_and_respawn]`, and `[inspection]` (`enable_invsee`, `enable_endersee`, `enable_offline_inspection`, `live_refresh_ticks`, `log_inventory_edits`).
 
 ## `config/social.toml` (`config_version = 1`)
 

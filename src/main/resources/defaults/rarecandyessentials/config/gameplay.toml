@@ -174,3 +174,37 @@ keep_inv_permission_enabled = true
 keep_xp_permission_enabled = true
 # Valid values: BED_THEN_SPAWN | SPAWN_ALWAYS | VANILLA
 respawn_priority = "BED_THEN_SPAWN"
+
+# =============================================================================
+# Inventory & Ender Chest Inspection (/invsee, /endersee, /enderchest, /ec)
+# =============================================================================
+# Controls live and offline staff inspection menus. View-only menus use locked
+# detached snapshots (rce_gui_locked = 1b) refreshed periodically; Edit menus
+# allow authorized staff to modify live or offline player data safely.
+#
+# Required Permissions (LuckPerms):
+#   rarecandyessentials.invsee                 - View-only /invsee (/inv)
+#   rarecandyessentials.invsee.modify          - View + Edit /invsee (/inv)
+#   rarecandyessentials.invsee.offline         - Inspect offline player .dat
+#   rarecandyessentials.invsee.exempt          - Protect player from /invsee
+#   rarecandyessentials.invsee.exempt.bypass   - Bypass invsee.exempt
+#   rarecandyessentials.endersee               - View-only /endersee (/ecsee)
+#   rarecandyessentials.endersee.modify        - View + Edit /endersee (/ecsee)
+#   rarecandyessentials.endersee.offline       - Inspect offline Ender Chest .dat
+#   rarecandyessentials.endersee.exempt        - Protect player from /endersee
+#   rarecandyessentials.endersee.exempt.bypass - Bypass endersee.exempt
+#   rarecandyessentials.enderchest             - Open your own /enderchest (/ec)
+[inspection]
+# Enable /invsee and /inv player inventory inspection commands.
+enable_invsee = true
+# Enable /endersee, /ecsee, and other-player /enderchest (/ec) inspection.
+# Self /enderchest (/ec) remains controlled by rarecandyessentials.enderchest.
+enable_endersee = true
+# Allow staff with .offline permission to open offline playerdata/<uuid>.dat files.
+enable_offline_inspection = true
+# Tick interval between automatic snapshot refreshes in View-Only menus.
+# Valid range: 1..100 ticks (5 ticks = 0.25 seconds).
+live_refresh_ticks = 5
+# Write a concise INFO audit line to logs/latest.log when an Edit menu closes
+# after modifying a player's live or offline inventory or Ender Chest.
+log_inventory_edits = true

@@ -401,6 +401,11 @@ public final class EssentialsConfig {
         public String tablistAfkTag;
         public Boolean automaticConfigurationUpgrade;
         public Boolean fixPixelmonMissingPermissionNodes;
+        public Boolean inspectionEnableInvsee;
+        public Boolean inspectionEnableEndersee;
+        public Boolean inspectionEnableOffline;
+        public Integer inspectionLiveRefreshTicks;
+        public Boolean inspectionLogInventoryEdits;
 
         public static RawConfig defaults() {
             return fromSnapshot(ConfigSnapshot.defaults());
@@ -575,6 +580,11 @@ public final class EssentialsConfig {
             raw.tablistAfkTag = s.tablistAfkTag();
             raw.automaticConfigurationUpgrade = s.automaticConfigurationUpgrade();
             raw.fixPixelmonMissingPermissionNodes = s.fixPixelmonMissingPermissionNodes();
+            raw.inspectionEnableInvsee = s.inspectionEnableInvsee();
+            raw.inspectionEnableEndersee = s.inspectionEnableEndersee();
+            raw.inspectionEnableOffline = s.inspectionEnableOffline();
+            raw.inspectionLiveRefreshTicks = s.inspectionLiveRefreshTicks();
+            raw.inspectionLogInventoryEdits = s.inspectionLogInventoryEdits();
             return raw;
         }
     }
@@ -746,7 +756,12 @@ public final class EssentialsConfig {
             String tablistFormat,
             String tablistAfkTag,
             boolean automaticConfigurationUpgrade,
-            boolean fixPixelmonMissingPermissionNodes
+            boolean fixPixelmonMissingPermissionNodes,
+            boolean inspectionEnableInvsee,
+            boolean inspectionEnableEndersee,
+            boolean inspectionEnableOffline,
+            int inspectionLiveRefreshTicks,
+            boolean inspectionLogInventoryEdits
     ) {
         public ConfigSnapshot {
             Map<String, Boolean> normalized = defaultModules();
@@ -856,6 +871,7 @@ public final class EssentialsConfig {
             tablistAutoDisableModIds = normalizeList(tablistAutoDisableModIds, List.of("tab"));
             tablistFormat = nonBlank(tablistFormat, "{rank}&r&f{displayname}{afk_tag}");
             tablistAfkTag = tablistAfkTag == null ? "" : tablistAfkTag;
+            inspectionLiveRefreshTicks = Math.max(1, Math.min(100, inspectionLiveRefreshTicks));
         }
 
         public static ConfigSnapshot defaults() {
@@ -982,6 +998,11 @@ public final class EssentialsConfig {
                     "{rank}&r&f{displayname}{afk_tag}",
                     " &7[AFK]",
                     true,
+                    true,
+                    true,
+                    true,
+                    true,
+                    5,
                     true
             );
         }
@@ -1158,7 +1179,12 @@ public final class EssentialsConfig {
                     raw.tablistFormat != null ? raw.tablistFormat : d.tablistFormat,
                     raw.tablistAfkTag != null ? raw.tablistAfkTag : d.tablistAfkTag,
                     raw.automaticConfigurationUpgrade != null ? raw.automaticConfigurationUpgrade : d.automaticConfigurationUpgrade,
-                    raw.fixPixelmonMissingPermissionNodes != null ? raw.fixPixelmonMissingPermissionNodes : d.fixPixelmonMissingPermissionNodes
+                    raw.fixPixelmonMissingPermissionNodes != null ? raw.fixPixelmonMissingPermissionNodes : d.fixPixelmonMissingPermissionNodes,
+                    raw.inspectionEnableInvsee != null ? raw.inspectionEnableInvsee : d.inspectionEnableInvsee,
+                    raw.inspectionEnableEndersee != null ? raw.inspectionEnableEndersee : d.inspectionEnableEndersee,
+                    raw.inspectionEnableOffline != null ? raw.inspectionEnableOffline : d.inspectionEnableOffline,
+                    raw.inspectionLiveRefreshTicks != null ? raw.inspectionLiveRefreshTicks : d.inspectionLiveRefreshTicks,
+                    raw.inspectionLogInventoryEdits != null ? raw.inspectionLogInventoryEdits : d.inspectionLogInventoryEdits
             );
         }
 
@@ -1228,7 +1254,9 @@ public final class EssentialsConfig {
                     spawnWarmupSeconds, blockUnsafeSetHome, blockUnsafeHomeTeleport,
                     staffChatTriggerPrefix, sayFormat,
                     enableTablistFormatting, tablistAutoDisableModIds, tablistFormat, tablistAfkTag,
-                    automaticConfigurationUpgrade, fixPixelmonMissingPermissionNodes
+                    automaticConfigurationUpgrade, fixPixelmonMissingPermissionNodes,
+                    inspectionEnableInvsee, inspectionEnableEndersee, inspectionEnableOffline,
+                    inspectionLiveRefreshTicks, inspectionLogInventoryEdits
             );
         }
 
@@ -1277,7 +1305,9 @@ public final class EssentialsConfig {
                     spawnWarmupSeconds, blockUnsafeSetHome, blockUnsafeHomeTeleport,
                     staffChatTriggerPrefix, sayFormat,
                     enableTablistFormatting, tablistAutoDisableModIds, tablistFormat, tablistAfkTag,
-                    automaticConfigurationUpgrade, fixPixelmonMissingPermissionNodes
+                    automaticConfigurationUpgrade, fixPixelmonMissingPermissionNodes,
+                    inspectionEnableInvsee, inspectionEnableEndersee, inspectionEnableOffline,
+                    inspectionLiveRefreshTicks, inspectionLogInventoryEdits
             );
         }
 
@@ -1330,7 +1360,9 @@ public final class EssentialsConfig {
                     spawnWarmupSeconds, blockUnsafeSetHome, blockUnsafeHomeTeleport,
                     staffChatTriggerPrefix, sayFormat,
                     enableTablistFormatting, tablistAutoDisableModIds, tablistFormat, tablistAfkTag,
-                    automaticConfigurationUpgrade, fixPixelmonMissingPermissionNodes
+                    automaticConfigurationUpgrade, fixPixelmonMissingPermissionNodes,
+                    inspectionEnableInvsee, inspectionEnableEndersee, inspectionEnableOffline,
+                    inspectionLiveRefreshTicks, inspectionLogInventoryEdits
             );
         }
 

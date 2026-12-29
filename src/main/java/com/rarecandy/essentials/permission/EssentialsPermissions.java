@@ -127,7 +127,17 @@ public final class EssentialsPermissions {
     public static final String CMD_VANISH_OTHERS = "rarecandyessentials.command.vanish.others";
     public static final String VANISH_SEE = "rarecandyessentials.vanish.see";
     public static final String CMD_INVSEE = "rarecandyessentials.command.invsee";
+    public static final String INVSEE = "rarecandyessentials.invsee";
     public static final String INVSEE_MODIFY = "rarecandyessentials.invsee.modify";
+    public static final String INVSEE_OFFLINE = "rarecandyessentials.invsee.offline";
+    public static final String INVSEE_EXEMPT = "rarecandyessentials.invsee.exempt";
+    public static final String INVSEE_EXEMPT_BYPASS = "rarecandyessentials.invsee.exempt.bypass";
+    public static final String ENDERSEE = "rarecandyessentials.endersee";
+    public static final String ENDERSEE_MODIFY = "rarecandyessentials.endersee.modify";
+    public static final String ENDERSEE_OFFLINE = "rarecandyessentials.endersee.offline";
+    public static final String ENDERSEE_EXEMPT = "rarecandyessentials.endersee.exempt";
+    public static final String ENDERSEE_EXEMPT_BYPASS = "rarecandyessentials.endersee.exempt.bypass";
+    public static final String ENDERCHEST = "rarecandyessentials.enderchest";
     public static final String CMD_ENDERCHEST = "rarecandyessentials.command.enderchest";
     public static final String ENDERCHEST_OTHERS = "rarecandyessentials.enderchest.others";
     public static final String ENDERCHEST_MODIFY_OTHERS = "rarecandyessentials.enderchest.modify.others";
@@ -438,7 +448,17 @@ public final class EssentialsPermissions {
             Map.entry(CMD_VANISH_OTHERS, OP_ADMIN),
             Map.entry(VANISH_SEE, OP_ADMIN),
             Map.entry(CMD_INVSEE, OP_ADMIN),
+            Map.entry(INVSEE, OP_ADMIN),
             Map.entry(INVSEE_MODIFY, OP_ADMIN),
+            Map.entry(INVSEE_OFFLINE, OP_ADMIN),
+            Map.entry(INVSEE_EXEMPT, OP_ADMIN),
+            Map.entry(INVSEE_EXEMPT_BYPASS, OP_ADMIN),
+            Map.entry(ENDERSEE, OP_ADMIN),
+            Map.entry(ENDERSEE_MODIFY, OP_ADMIN),
+            Map.entry(ENDERSEE_OFFLINE, OP_ADMIN),
+            Map.entry(ENDERSEE_EXEMPT, OP_ADMIN),
+            Map.entry(ENDERSEE_EXEMPT_BYPASS, OP_ADMIN),
+            Map.entry(ENDERCHEST, OP_PLAYER),
             Map.entry(CMD_ENDERCHEST, OP_ADMIN),
             Map.entry(ENDERCHEST_OTHERS, OP_ADMIN),
             Map.entry(ENDERCHEST_MODIFY_OTHERS, OP_ADMIN),

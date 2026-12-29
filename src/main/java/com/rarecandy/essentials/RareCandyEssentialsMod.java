@@ -234,5 +234,6 @@ public class RareCandyEssentialsMod {
         InventoryInspectionService.clearAll();
         RewardService.clearAll();
         com.rarecandy.essentials.ui.gui.GuiSecurityUtil.clearAllWatches();
+        com.rarecandy.essentials.ui.gui.SeamlessMenuNavigator.clearAll();
     }
 }

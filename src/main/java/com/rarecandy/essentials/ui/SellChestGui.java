@@ -41,6 +41,7 @@ public final class SellChestGui {
                             processed = true;
                             processClose(sp, container);
                         }
+                        super.removed(viewer);
                     }
                 },
                 ColorUtils.format(locale.sellGuiTitle())

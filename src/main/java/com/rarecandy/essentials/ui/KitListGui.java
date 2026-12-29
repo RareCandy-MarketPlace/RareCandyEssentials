@@ -10,10 +10,11 @@ import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.service.KitService;
 import com.rarecandy.essentials.storage.EssentialsDatabase;
 import com.rarecandy.essentials.ui.gui.LockedChestMenu;
+import com.rarecandy.essentials.ui.gui.SeamlessConfirmGui;
+import com.rarecandy.essentials.ui.gui.SeamlessMenuNavigator;
 import com.rarecandy.essentials.ui.gui.SlotRangeParser;
 import com.rarecandy.rarecandyapi.command.CommandHelper;
 import com.rarecandy.rarecandyapi.economy.EconomyHelper;
-import com.rarecandy.rarecandyapi.gui.ConfirmGui;
 import com.rarecandy.rarecandyapi.item.ItemBuilder;
 import com.rarecandy.rarecandyapi.util.ColorUtils;
 import com.rarecandy.rarecandyapi.util.TimeUtil;
@@ -120,32 +121,43 @@ public final class KitListGui {
                     .lore(lore)
                     .build();
             LockedChestMenu.setLockedItem(container, slot, iconStack);
-            handlers.put(slot, ctx -> LockedChestMenu.runDeferred(viewer, () -> {
+            handlers.put(slot, ctx -> {
                 if (ctx.button() == 1) {
-                    KitPreviewGui.open(viewer, kit, normCat);
+                    SeamlessMenuNavigator.openOrSwapDeferred(
+                            ctx.player(), ctx.menu(), () -> KitPreviewGui.open(viewer, kit, normCat));
                     return;
                 }
                 if (kit.hasCost() && !bypassCost && eval.isAvailable()) {
                     String priceLabel = formatMoney(kit.currency(), kit.cost());
-                    ConfirmGui.create("&ePurchase " + kit.id() + "?")
-                            .displayItem(ItemBuilder.of(KitItemSerializer.resolveIconStack(
-                                            kit.icon(), kit.iconSnbt(), kit.iconComponents(),
-                                            kit.iconCustomModelData(), kit.iconGlint(), viewer.registryAccess(), Items.CHEST))
-                                    .name(kit.displayName())
-                                    .lore("&7Cost: &e" + priceLabel))
-                            .confirmItem(ItemBuilder.of(Items.LIME_WOOL).name("&aConfirm Claim"))
-                            .cancelItem(ItemBuilder.of(Items.RED_WOOL).name("&cCancel"))
-                            .onConfirm(p -> {
-                                executeClaimFromGui(p, kit, bypassOneTime, bypassCooldown, bypassCost);
-                                open(p, normCat, page);
-                            })
-                            .onCancel(p -> open(p, normCat, page))
-                            .open(viewer);
+                    ItemStack display = ItemBuilder.of(KitItemSerializer.resolveIconStack(
+                                    kit.icon(), kit.iconSnbt(), kit.iconComponents(),
+                                    kit.iconCustomModelData(), kit.iconGlint(), viewer.registryAccess(), Items.CHEST))
+                            .name(kit.displayName())
+                            .lore("&7Cost: &e" + priceLabel)
+                            .build();
+                    ItemStack confirm = ItemBuilder.of(Items.LIME_WOOL).name("&aConfirm Claim").build();
+                    ItemStack cancel = ItemBuilder.of(Items.RED_WOOL).name("&cCancel").build();
+                    SeamlessMenuNavigator.openOrSwapDeferred(
+                            ctx.player(),
+                            ctx.menu(),
+                            () -> SeamlessConfirmGui.open(
+                                    viewer,
+                                    "&ePurchase " + kit.id() + "?",
+                                    display,
+                                    confirm,
+                                    cancel,
+                                    p -> {
+                                        executeClaimFromGui(p, kit, bypassOneTime, bypassCooldown, bypassCost);
+                                        open(p, normCat, page);
+                                    },
+                                    p -> open(p, normCat, page)
+                            )
+                    );
                     return;
                 }
                 executeClaimFromGui(viewer, kit, bypassOneTime, bypassCooldown, bypassCost);
                 open(viewer, normCat, page);
-            }));
+            });
         }
 
         int prevSlot = layout.prevPageSlot();
@@ -153,7 +165,8 @@ public final class KitListGui {
             LockedChestMenu.setLockedItem(container, prevSlot,
                     KitMenuConfig.buildButtonStack(layout.prevPageMaterial(), "&ePrevious Page", List.of(),
                             viewer.registryAccess(), Items.ARROW));
-            handlers.put(prevSlot, ctx -> LockedChestMenu.runDeferred(viewer, () -> open(viewer, normCat, page - 1)));
+            handlers.put(prevSlot, ctx -> SeamlessMenuNavigator.openOrSwapDeferred(
+                    ctx.player(), ctx.menu(), () -> open(viewer, normCat, page - 1)));
         }
 
         int nextSlot = layout.nextPageSlot();
@@ -161,7 +174,8 @@ public final class KitListGui {
             LockedChestMenu.setLockedItem(container, nextSlot,
                     KitMenuConfig.buildButtonStack(layout.nextPageMaterial(), "&eNext Page", List.of(),
                             viewer.registryAccess(), Items.ARROW));
-            handlers.put(nextSlot, ctx -> LockedChestMenu.runDeferred(viewer, () -> open(viewer, normCat, page + 1)));
+            handlers.put(nextSlot, ctx -> SeamlessMenuNavigator.openOrSwapDeferred(
+                    ctx.player(), ctx.menu(), () -> open(viewer, normCat, page + 1)));
         }
 
         int pageInfoSlot = layout.pageInfoSlot();
@@ -176,7 +190,8 @@ public final class KitListGui {
             LockedChestMenu.setLockedItem(container, backSlot,
                     KitMenuConfig.buildButtonStack(layout.backButtonMaterial(), "&eBack to Categories", List.of(),
                             viewer.registryAccess(), Items.OAK_DOOR));
-            handlers.put(backSlot, ctx -> LockedChestMenu.runDeferred(viewer, () -> KitCategoryGui.open(viewer)));
+            handlers.put(backSlot, ctx -> SeamlessMenuNavigator.openOrSwapDeferred(
+                    ctx.player(), ctx.menu(), () -> KitCategoryGui.open(viewer)));
         }
 
         String titleTemplate = layout.title().isBlank() ? "{category_name} &7({page}/{pages})" : layout.title();
@@ -186,7 +201,8 @@ public final class KitListGui {
                 "page", String.valueOf(page + 1),
                 "pages", String.valueOf(totalPages)
         ));
-        LockedChestMenu.openReadOnly(viewer, ColorUtils.format(title), rows, container, handlers);
+        LockedChestMenu.openOrRefreshReadOnly(
+                viewer, "kit_list:" + normCat + ":" + page, ColorUtils.format(title), rows, container, handlers);
     }
 
     public static String formatStatusBadge(KitClaimState.Evaluation eval) {

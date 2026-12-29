@@ -5,6 +5,7 @@ import com.rarecandy.essentials.kits.KitItemSerializer;
 import com.rarecandy.essentials.kits.KitMenuConfig;
 import com.rarecandy.essentials.service.KitService;
 import com.rarecandy.essentials.ui.gui.LockedChestMenu;
+import com.rarecandy.essentials.ui.gui.SeamlessMenuNavigator;
 import com.rarecandy.essentials.ui.gui.SlotRangeParser;
 import com.rarecandy.rarecandyapi.item.ItemBuilder;
 import com.rarecandy.rarecandyapi.util.ColorUtils;
@@ -62,7 +63,8 @@ public final class KitCategoryGui {
                     .lore(lore)
                     .build();
             LockedChestMenu.setLockedItem(container, slot, iconStack);
-            handlers.put(slot, ctx -> LockedChestMenu.runDeferred(viewer, () -> KitListGui.open(viewer, cat.id())));
+            handlers.put(slot, ctx -> SeamlessMenuNavigator.openOrSwapDeferred(
+                    ctx.player(), ctx.menu(), () -> KitListGui.open(viewer, cat.id())));
         }
 
         int closeSlot = layout.closeButtonSlot();
@@ -74,7 +76,7 @@ public final class KitCategoryGui {
         }
 
         String title = layout.title().isBlank() ? "<#33CCFF>Kit Categories" : layout.title();
-        LockedChestMenu.openReadOnly(viewer, ColorUtils.format(title), rows, container, handlers);
+        LockedChestMenu.openOrRefreshReadOnly(viewer, "kit_categories", ColorUtils.format(title), rows, container, handlers);
     }
 
     public static void applyFiller(

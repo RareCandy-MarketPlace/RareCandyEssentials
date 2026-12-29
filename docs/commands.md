@@ -20,7 +20,9 @@ Quick index of commands provided by `RareCandyEssentials` grouped by toggleable 
 - `/spawn [player] [group]`, `/setspawn [group]`
 - `/motd`, `/rules`, `/info [page]`, `/ehelp [page]`
 
-## Teleport, Homes, Warps, and RTP (`teleport`, `homes`, `warps`)
+## Teleport, Homes, Warps, RTP, and Inspection (`teleport`, `homes`, `warps`, `core`)
+
+- `/invsee <player>` (`/inv`), `/endersee <player>` (`/ecsee`), `/enderchest [player]` (`/ec`): live and offline 6-row inventory / 3-row Ender Chest inspection with strict View-Only vs Edit permissions (controlled by `[inspection]` in `config/gameplay.toml`)
 
 - `/back`, `/rtp [world]` (`/tpr`), `/settpr <minRadius> <maxRadius>`
 - `/tpa <player>`, `/tpahere <player>`, `/tpaall`, `/tpaccept [player]`, `/tpdeny [player]`, `/tpcancel` (`/tpacancel`), `/tptoggle`, `/tpauto`
@@ -46,7 +48,7 @@ Quick index of commands provided by `RareCandyEssentials` grouped by toggleable 
 - Investigation: `/history`, `/staffhistory`, `/checkban`, `/checkmute`, `/banlist`, `/dupeip` (`/alts`), `/iphistory`, `/ipreport`, `/namehistory`, `/lastuuid`, `/allow <player|remove|list>`, `/unlink <player>`, `/prunehistory`, `/staffrollback`
 - Server & Chat Control: `/lockdown [reason\|end]`, `/clearchat [-s]`, `/mutechat [reason]`, `/togglechat`
 - Jails & Vanish: `/setjail`, `/deljail`, `/jails`, `/jail` (`/togglejail`), `/unjail`, `/vanish` (`/v`)
-- Inspection & Staff Tools: `/invsee`, `/enderchest` (`/ec`), `/clearinventory` (`/ci`), `/clearinventoryconfirmtoggle`, `/staffgui`, `/sudo`
+- Inspection & Staff Tools: `/invsee` (`/inv`), `/endersee` (`/ecsee`), `/enderchest` (`/ec`), `/clearinventory` (`/ci`), `/clearinventoryconfirmtoggle`, `/staffgui`, `/sudo`
 
 ## Kits (`kits`)
 

@@ -1,18 +1,23 @@
 package com.rarecandy.essentials.ui;
 
 import com.rarecandy.essentials.config.LocaleConfig;
+import com.rarecandy.essentials.kits.KitClaimState;
 import com.rarecandy.essentials.kits.KitDefinition;
 import com.rarecandy.essentials.kits.KitMenuConfig;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.service.KitService;
 import com.rarecandy.essentials.storage.EssentialsDatabase;
 import com.rarecandy.essentials.ui.gui.LockedChestMenu;
+import com.rarecandy.essentials.ui.gui.SeamlessMenuNavigator;
 import com.rarecandy.essentials.ui.gui.SlotRangeParser;
+import com.rarecandy.rarecandyapi.economy.EconomyHelper;
 import com.rarecandy.rarecandyapi.util.ColorUtils;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+
+import java.math.BigDecimal;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -83,7 +88,7 @@ public final class KitPreviewGui {
             LockedChestMenu.setLockedItem(container, backSlot,
                     KitMenuConfig.buildButtonStack(globalPreview.backButtonMaterial(), "&eBack", List.of(),
                             viewer.registryAccess(), Items.OAK_DOOR));
-            handlers.put(backSlot, ctx -> LockedChestMenu.runDeferred(viewer, () -> {
+            handlers.put(backSlot, ctx -> SeamlessMenuNavigator.openOrSwapDeferred(ctx.player(), ctx.menu(), () -> {
                 if (returnCategory != null && !returnCategory.isBlank()) {
                     KitListGui.open(viewer, returnCategory);
                 } else {
@@ -105,17 +110,33 @@ public final class KitPreviewGui {
         }
 
         if (claimSlot >= 0 && claimSlot < totalSlots) {
+            boolean bypassOneTime = EssentialsPermissions.hasBypass(viewer, EssentialsPermissions.KIT_BYPASS);
+            boolean bypassCooldown = EssentialsPermissions.hasKitCooldownBypass(viewer);
+            boolean bypassCost = EssentialsPermissions.hasKitCostBypass(viewer);
+            EssentialsDatabase.KitClaimRow claim = KitService.getClaim(viewer.getUUID(), kit.id()).orElse(null);
+            boolean hasPerm = KitService.hasAccess(viewer, kit);
+            BigDecimal balance = BigDecimal.ZERO;
+            if (kit.hasCost() && !bypassCost) {
+                try {
+                    BigDecimal fetched = EconomyHelper.getBalance(viewer.getUUID(), kit.currency());
+                    balance = fetched != null ? fetched : BigDecimal.ZERO;
+                } catch (RuntimeException ex) {
+                    balance = BigDecimal.ZERO;
+                }
+            }
+            KitClaimState.Evaluation eval = KitService.evaluateClaimState(
+                    kit, claim, System.currentTimeMillis(), hasPerm, bypassOneTime, bypassCooldown, bypassCost, balance
+            );
+            List<String> claimLore = List.of(KitListGui.formatStatusBadge(eval));
             LockedChestMenu.setLockedItem(container, claimSlot,
-                    KitMenuConfig.buildButtonStack(globalPreview.claimButtonMaterial(), "&aClaim Kit", List.of(),
+                    KitMenuConfig.buildButtonStack(globalPreview.claimButtonMaterial(),
+                            eval.isAvailable() ? "&aClaim Kit" : "&eClaim Kit", claimLore,
                             viewer.registryAccess(), Items.LIME_WOOL));
-            handlers.put(claimSlot, ctx -> LockedChestMenu.runDeferred(viewer, () -> {
-                boolean bypassOneTime = EssentialsPermissions.hasBypass(viewer, EssentialsPermissions.KIT_BYPASS);
-                boolean bypassCooldown = EssentialsPermissions.hasKitCooldownBypass(viewer);
-                boolean bypassCost = EssentialsPermissions.hasKitCostBypass(viewer);
+            handlers.put(claimSlot, ctx -> {
                 KitService.ClaimResult result = KitService.claimKit(viewer, kit, false, bypassOneTime, bypassCooldown, bypassCost);
                 KitListGui.sendClaimResultMessage(viewer, kit, result, LocaleConfig.get());
-                viewer.closeContainer();
-            }));
+                open(viewer, kit, returnCategory);
+            });
         }
 
         String titleTemplate = globalPreview.title().isBlank() ? "<#33CCFF>Preview: &f{kit_name}" : globalPreview.title();
@@ -123,6 +144,7 @@ public final class KitPreviewGui {
                 "kit_name", kit.displayName(),
                 "kit_id", kit.id()
         ));
-        LockedChestMenu.openReadOnly(viewer, ColorUtils.format(title), rows, container, handlers);
+        LockedChestMenu.openOrRefreshReadOnly(
+                viewer, "kit_preview:" + kit.id(), ColorUtils.format(title), rows, container, handlers);
     }
 }

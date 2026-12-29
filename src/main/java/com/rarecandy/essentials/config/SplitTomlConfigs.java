@@ -272,6 +272,12 @@ final class SplitTomlConfigs {
         t.keepInvPermissionEnabled = TomlConfigLoader.getBool(cfg, List.of("death_and_respawn", "keep_inv_permission_enabled"), t.keepInvPermissionEnabled);
         t.keepXpPermissionEnabled = TomlConfigLoader.getBool(cfg, List.of("death_and_respawn", "keep_xp_permission_enabled"), t.keepXpPermissionEnabled);
         t.respawnPriority = TomlConfigLoader.getString(cfg, List.of("death_and_respawn", "respawn_priority"), t.respawnPriority);
+
+        t.inspectionEnableInvsee = TomlConfigLoader.getBool(cfg, List.of("inspection", "enable_invsee"), t.inspectionEnableInvsee);
+        t.inspectionEnableEndersee = TomlConfigLoader.getBool(cfg, List.of("inspection", "enable_endersee"), t.inspectionEnableEndersee);
+        t.inspectionEnableOffline = TomlConfigLoader.getBool(cfg, List.of("inspection", "enable_offline_inspection"), t.inspectionEnableOffline);
+        t.inspectionLiveRefreshTicks = TomlConfigLoader.getInt(cfg, List.of("inspection", "live_refresh_ticks"), t.inspectionLiveRefreshTicks);
+        t.inspectionLogInventoryEdits = TomlConfigLoader.getBool(cfg, List.of("inspection", "log_inventory_edits"), t.inspectionLogInventoryEdits);
     }
 
     private static void readSocial(CommentedConfig cfg, EssentialsConfig.RawConfig t) {

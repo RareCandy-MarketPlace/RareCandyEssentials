@@ -122,8 +122,9 @@ public final class CommandRegistrar {
             new HelpEntry("moderation", EssentialsPermissions.CMD_JAIL, "/jail <player> <jail> [duration] [reason]", "Jail a player."),
             new HelpEntry("moderation", EssentialsPermissions.CMD_UNJAIL, "/unjail <player>", "Release a jailed player."),
             new HelpEntry("moderation", EssentialsPermissions.CMD_VANISH, "/vanish (/v) [player] [on|off]", "Toggle server-side vanish."),
-            new HelpEntry("moderation", EssentialsPermissions.CMD_INVSEE, "/invsee <player>", "Inspect a player's inventory."),
-            new HelpEntry("moderation", EssentialsPermissions.CMD_ENDERCHEST, "/enderchest (/ec) [player]", "Open an EnderChest."),
+            new HelpEntry("core", EssentialsPermissions.INVSEE, "/invsee (/inv) <player>", "Inspect a player's live or offline inventory."),
+            new HelpEntry("core", EssentialsPermissions.ENDERSEE, "/endersee (/ecsee) <player>", "Inspect a player's live or offline Ender Chest."),
+            new HelpEntry("core", EssentialsPermissions.ENDERCHEST, "/enderchest (/ec) [player]", "Open your Ender Chest or inspect another player's."),
             new HelpEntry("moderation", EssentialsPermissions.CMD_CLEAR, "/clearinventory (/ci) [player] [item]", "Clear inventory items."),
             new HelpEntry("moderation", EssentialsPermissions.CMD_SUDO, "/sudo <player> <cmd|c:msg>", "Run a command or chat as a player."),
             new HelpEntry("core", EssentialsPermissions.ADMIN, "/ess customcommands (/ess cc)", "List loaded custom_commands.toml wrappers."),
@@ -227,6 +228,9 @@ public final class CommandRegistrar {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         EssentialsConfig.ConfigSnapshot config = EssentialsConfig.get();
         EssentialsAdminCommand.register(dispatcher);
+        if (EssentialsConfig.masterModules().essentialsCore()) {
+            StaffUtilityCommands.registerInspectionCommands(dispatcher);
+        }
         if (config.isModuleEnabled("spawn")) {
             SpawnCommand.register(dispatcher);
         }

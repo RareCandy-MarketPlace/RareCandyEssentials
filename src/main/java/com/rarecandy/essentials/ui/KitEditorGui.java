@@ -8,8 +8,9 @@ import com.rarecandy.essentials.listener.KitListener;
 import com.rarecandy.essentials.service.KitService;
 import com.rarecandy.essentials.ui.gui.GuiSecurityUtil;
 import com.rarecandy.essentials.ui.gui.LockedChestMenu;
+import com.rarecandy.essentials.ui.gui.SeamlessConfirmGui;
+import com.rarecandy.essentials.ui.gui.SeamlessMenuNavigator;
 import com.rarecandy.rarecandyapi.command.CommandHelper;
-import com.rarecandy.rarecandyapi.gui.ConfirmGui;
 import com.rarecandy.rarecandyapi.item.ItemBuilder;
 import com.rarecandy.rarecandyapi.util.ColorUtils;
 import com.rarecandy.rarecandyapi.util.TimeUtil;
@@ -72,7 +73,8 @@ public final class KitEditorGui {
                     )
                     .build();
             LockedChestMenu.setLockedItem(container, i, icon);
-            handlers.put(i, ctx -> open(admin, kit));
+            handlers.put(i, ctx -> SeamlessMenuNavigator.openOrSwapDeferred(
+                    ctx.player(), ctx.menu(), () -> open(admin, kit)));
         }
 
         LockedChestMenu.setLockedItem(container, 48,
@@ -92,7 +94,8 @@ public final class KitEditorGui {
                 ItemBuilder.of(Items.BARRIER).name("&cClose").build());
         handlers.put(50, ctx -> admin.closeContainer());
 
-        LockedChestMenu.openReadOnly(admin, ColorUtils.format("<#FFCC00>Kits Admin Manager"), rows, container, handlers);
+        LockedChestMenu.openOrRefreshReadOnly(
+                admin, "kit_editor_manager", ColorUtils.format("<#FFCC00>Kits Admin Manager"), rows, container, handlers);
     }
 
     public static void open(ServerPlayer admin, KitDefinition kit) {
@@ -118,7 +121,8 @@ public final class KitEditorGui {
                                 "&7Top 45 slots writable; bottom row locked."
                         )
                         .build());
-        handlers.put(10, ctx -> openContentsEditor(admin, kit));
+        handlers.put(10, ctx -> SeamlessMenuNavigator.openOrSwapDeferred(
+                ctx.player(), ctx.menu(), () -> openContentsEditor(admin, kit)));
 
         LockedChestMenu.setLockedItem(container, 11,
                 ItemBuilder.of(KitItemSerializer.resolveIconStack(
@@ -277,7 +281,8 @@ public final class KitEditorGui {
                         .name("&bPreview Kit")
                         .lore("&7Opens live preview with configured glass & rows.")
                         .build());
-        handlers.put(22, ctx -> KitPreviewGui.open(admin, kit, kit.category()));
+        handlers.put(22, ctx -> SeamlessMenuNavigator.openOrSwapDeferred(
+                ctx.player(), ctx.menu(), () -> KitPreviewGui.open(admin, kit, kit.category())));
 
         LockedChestMenu.setLockedItem(container, 23,
                 ItemBuilder.of(Items.LIME_CONCRETE)
@@ -302,28 +307,42 @@ public final class KitEditorGui {
                         .name("&cDelete Kit")
                         .lore("&7Permanently removes kits/" + kit.id() + ".toml.")
                         .build());
-        handlers.put(24, ctx -> ConfirmGui.create("&cDelete kit " + kit.id() + "?")
-                .displayItem(ItemBuilder.of(KitItemSerializer.resolveIconStack(
-                                kit.icon(), kit.iconSnbt(), kit.iconComponents(),
-                                kit.iconCustomModelData(), kit.iconGlint(), admin.registryAccess(), Items.CHEST))
-                        .name(kit.displayName()))
-                .confirmItem(ItemBuilder.of(Items.LIME_WOOL).name("&aConfirm Delete"))
-                .cancelItem(ItemBuilder.of(Items.RED_WOOL).name("&cCancel"))
-                .onConfirm(p -> {
-                    KitService.deleteKit(kit.id());
-                    LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
-                    CommandHelper.sendSuccess(p.createCommandSourceStack(),
-                            LocaleConfig.withPrefix(locale, LocaleConfig.render(locale.kitDeleted(), Map.of("name", kit.id()))));
-                    openManager(p);
-                })
-                .onCancel(p -> open(p, kit))
-                .open(admin));
+        handlers.put(24, ctx -> {
+            ItemStack display = ItemBuilder.of(KitItemSerializer.resolveIconStack(
+                            kit.icon(), kit.iconSnbt(), kit.iconComponents(),
+                            kit.iconCustomModelData(), kit.iconGlint(), admin.registryAccess(), Items.CHEST))
+                    .name(kit.displayName())
+                    .build();
+            ItemStack confirm = ItemBuilder.of(Items.LIME_WOOL).name("&aConfirm Delete").build();
+            ItemStack cancel = ItemBuilder.of(Items.RED_WOOL).name("&cCancel").build();
+            SeamlessMenuNavigator.openOrSwapDeferred(
+                    ctx.player(),
+                    ctx.menu(),
+                    () -> SeamlessConfirmGui.open(
+                            admin,
+                            "&cDelete kit " + kit.id() + "?",
+                            display,
+                            confirm,
+                            cancel,
+                            p -> {
+                                KitService.deleteKit(kit.id());
+                                LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
+                                CommandHelper.sendSuccess(p.createCommandSourceStack(),
+                                        LocaleConfig.withPrefix(locale, LocaleConfig.render(locale.kitDeleted(), Map.of("name", kit.id()))));
+                                openManager(p);
+                            },
+                            p -> open(p, kit)
+                    )
+            );
+        });
 
         LockedChestMenu.setLockedItem(container, 31,
                 ItemBuilder.of(Items.OAK_DOOR).name("&eBack to Kits Manager").build());
-        handlers.put(31, ctx -> openManager(admin));
+        handlers.put(31, ctx -> SeamlessMenuNavigator.openOrSwapDeferred(
+                ctx.player(), ctx.menu(), () -> openManager(admin)));
 
-        LockedChestMenu.openReadOnly(admin, ColorUtils.format("<#FFCC00>Edit Kit: &f" + kit.id()), rows, container, handlers);
+        LockedChestMenu.openOrRefreshReadOnly(
+                admin, "kit_editor:" + kit.id(), ColorUtils.format("<#FFCC00>Edit Kit: &f" + kit.id()), rows, container, handlers);
     }
 
     public static void openContentsEditor(ServerPlayer admin, KitDefinition kit) {
@@ -425,9 +444,13 @@ public final class KitEditorGui {
                         .name("&eBack to Kit Settings")
                         .lore("&7Restores your original inventory safely.")
                         .build());
-        handlers.put(52, ctx -> KitService.getDefinition(kit.id()).ifPresent(updated -> open(admin, updated)));
+        handlers.put(52, ctx -> SeamlessMenuNavigator.openOrSwapDeferred(
+                ctx.player(),
+                ctx.menu(),
+                () -> KitService.getDefinition(kit.id()).ifPresent(updated -> open(admin, updated))
+        ));
 
-        LockedChestMenu.open(
+        LockedChestMenu.openWithOptions(
                 admin,
                 ColorUtils.format("<#FFCC00>Edit Items: &f" + kit.id()),
                 rows,
@@ -441,7 +464,9 @@ public final class KitEditorGui {
                         targetInv.setItem(i, adminSnapshot.get(i).copy());
                     }
                     admin.inventoryMenu.broadcastChanges();
-                }
+                },
+                true,
+                "kit_editor_contents:" + kit.id()
         );
     }
 

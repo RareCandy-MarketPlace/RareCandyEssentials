@@ -2,6 +2,21 @@
 
 All notable changes to `RareCandyEssentials` are documented here.
 
+## 1.2.0-rc.7 - Seamless GUI Transitions (Zero Cursor Reset) & In-Place Updates
+
+- Added `SeamlessMenuNavigator` (`MenuProvider.shouldTriggerClientSideContainerClosingOnOpen() == false` verified via `javap` against NeoForge `21.1.248` `ServerPlayer.openMenu`), `SeamlessConfirmGui`, and in-place `LockedChestMenu.openOrRefreshReadOnly` / `replaceTopContents` with `100ms` per-player debounce and `expectedSourceMenu` double-click race protection.
+- Migrated all Rewards (`RewardsHubGui`, `DailyCalendarGui`, `TrackRewardGui`, `RewardEditorGui`, `RewardLeaderboardGui`, `RewardStatsGui`), Home (`HomeBrowserGui`), Warp (`WarpBrowserGui`), and Staff (`StaffPlayerBrowserGui`) GUIs off `RareCandyAPI` `RareCandyGui`/`PageableGui`/`ConfirmGui` onto `LockedChestMenu` + `SeamlessMenuNavigator` (extending 5-layer `rce_gui_locked` anti-dupe coverage across all read-only menus while keeping Creative post-close sweeps active on final ESC/Close).
+- Converted all claims (including `KitPreviewGui` and `DailyCalendarGui`, preserving current page!), `KitEditorGui` toggles/adjustments, and `RewardEditorGui` actions to zero-reopen in-place updates; routed `InspectionEditMenu.open` and all Kit/Reward/Home/Warp/Staff transitions through `SeamlessMenuNavigator` with safe carried-item handling (`RETURN_NON_LOCKED` on writable non-snapshot menus, `WIPE_ALL` on read-only and snapshot-restoring `KitEditorGui.openContentsEditor`); added `super.removed(viewer)` in `SellChestGui` so held cursor items are never lost on close.
+- Preserved shift-click whois in `StaffPlayerBrowserGui` and added `SeamlessMenuNavigatorTest`.
+
+## 1.2.0-rc.7 - Live & Offline /invsee and /endersee Inspection Upgrade
+
+- Upgraded `/invsee <player>` (alias `/inv`), `/endersee <player>` (aliases `/ecsee`), and `/enderchest [player]` (`/ec`) inside `essentials_core` with strict two-tier View-Only vs View+Edit permission separation (`rarecandyessentials.invsee`, `.invsee.modify`, `.invsee.offline`, `.invsee.exempt`, `.invsee.exempt.bypass`, `.endersee`, `.endersee.modify`, `.endersee.offline`, `.endersee.exempt`, `.endersee.exempt.bypass`, `.enderchest`).
+- Added `[inspection]` section to `config/gameplay.toml` (`enable_invsee`, `enable_endersee`, `enable_offline_inspection`, `live_refresh_ticks = 5`, `log_inventory_edits = true`).
+- Implemented 6-row (54-slot) `/invsee` layout (`0..26` main, `27..35` hotbar, `36..44` locked divider, `45..48` helmet/chest/legs/boots, `50` offhand, `49/51/52` spacers, `53` status indicator) and 3-row (27-slot) `/endersee` layout.
+- Separated View-Only (`LockedChestMenu` with detached `rce_gui_locked = 1b` snapshots auto-refreshed on `ServerTickEvent.Post`) from Edit Mode (`InspectionEditMenu` preserving non-locked cursor items on close, locking divider/spacer slots, calling `broadcastChanges()`, enforcing concurrent offline-editor locking, logout close guards, login abort guards preventing `.dat` overwrites, atomic temp-file `.dat` writes, and INFO audit logging).
+- Added `InspectionLayout`, `OfflinePlayerDataStorage`, `InspectionEditMenu`, and `InventoryInspectionTest`.
+
 ## 1.2.0-rc.7 - Module Streamlining, Home Bed Guard, Pixelmon 9.4.4 Compat & RTP Chunk Fix
 
 - Permanently removed the built-in Crates module, Discord bridge module, isolated runtime library loader (`RuntimeLibraryManager` / `MiniMessageRuntimeAdapter`), and `connections.toml` (`ConnectionsConfig`) since the server uses external StellarCrates and FlectonePulse; extracted `CapturingCommandSource` to `com.rarecandy.essentials.util` and inlined `stripMinecraftFormatting` in `RankPlaceholderResolver`.

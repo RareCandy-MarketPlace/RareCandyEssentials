@@ -35,6 +35,7 @@ import com.rarecandy.essentials.storage.SpawnService;
 import com.rarecandy.essentials.storage.StoredLocation;
 import com.rarecandy.essentials.storage.UserRepository;
 import com.rarecandy.essentials.ui.gui.GuiSecurityUtil;
+import com.rarecandy.essentials.ui.gui.SeamlessMenuNavigator;
 import com.rarecandy.rarecandyapi.command.CommandHelper;
 import com.rarecandy.rarecandyapi.scheduler.Scheduler;
 import com.rarecandy.rarecandyapi.text.MessageUtil;
@@ -59,6 +60,7 @@ public final class PlayerLifecycleListener {
             return;
         }
         UUID uuid = player.getUUID();
+        InventoryInspectionService.onTargetLoggedIn(uuid);
         String name = player.getGameProfile().getName();
         StoredLocation joinLocation = TeleportService.captureLocation(player);
         long nowMs = System.currentTimeMillis();
@@ -178,6 +180,7 @@ public final class PlayerLifecycleListener {
             return;
         }
         UUID uuid = player.getUUID();
+        InventoryInspectionService.onTargetLoggedOut(player);
         EssentialsConfig.ConfigSnapshot config = EssentialsConfig.get();
         if (config.enableCustomJoinQuitMessages()
                 && !(config.vanishSuppressJoinQuit() && VanishService.isVanished(uuid))) {
@@ -192,6 +195,7 @@ public final class PlayerLifecycleListener {
         StoredLocation logoutLoc = TeleportService.captureLocation(player);
         UserRepository.recordQuit(uuid, logoutLoc, System.currentTimeMillis());
         GuiSecurityUtil.clearPostCloseWatch(uuid);
+        SeamlessMenuNavigator.clearPlayer(uuid);
         HomeService.unloadPlayer(uuid);
         TpaService.cleanupPlayer(uuid);
         TeleportService.cleanupPlayer(uuid);

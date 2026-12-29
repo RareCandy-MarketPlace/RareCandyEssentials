@@ -49,7 +49,7 @@ Server-side EssentialsX-parity core utility mod for the RareCandy Mod Suite.
 
 | Module | Default | Highlights |
 | --- | --- | --- |
-| `core` | `true` (locked) | `/ess info`, `/ess reload`, `/ess module`, `/ess debug`, `/ess dump`, `/ess import ftb` |
+| `core` | `true` (locked) | `/ess info`, `/ess reload`, `/ess module`, `/ess debug`, `/ess dump`, `/ess import ftb`, `/invsee` (`/inv`), `/endersee` (`/ecsee`), `/enderchest` (`/ec`) |
 | `spawn` | `true` | `/setspawn [group]`, `/spawn [player] [group]`, first-join spawn, `respawnPriority` |
 | `info` | `true` | `/motd`, `/rules`, `/info [page]`, `/ehelp [page]` |
 | `teleport` | `true` | Warmups, cooldowns, battle guard, `/back` (optional split perm), `/rtp`/`/tpr`/`/settpr`, TPA suite, admin TP, `/top`, `/jump`, `/thru`, `/ascend`, `/descend` |

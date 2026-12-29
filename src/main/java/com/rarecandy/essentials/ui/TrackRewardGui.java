@@ -7,20 +7,23 @@ import com.rarecandy.essentials.rewards.RewardPolicy;
 import com.rarecandy.essentials.rewards.RewardTier;
 import com.rarecandy.essentials.rewards.RewardTrackType;
 import com.rarecandy.essentials.service.RewardService;
+import com.rarecandy.essentials.ui.gui.LockedChestMenu;
+import com.rarecandy.essentials.ui.gui.SeamlessMenuNavigator;
 import com.rarecandy.rarecandyapi.command.CommandHelper;
-import com.rarecandy.rarecandyapi.gui.GuiItem;
-import com.rarecandy.rarecandyapi.gui.PageableGui;
-import com.rarecandy.rarecandyapi.gui.RareCandyGui;
 import com.rarecandy.rarecandyapi.item.ItemBuilder;
 import com.rarecandy.rarecandyapi.util.ColorUtils;
 import com.rarecandy.rarecandyapi.util.TimeUtil;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
 
 public final class TrackRewardGui {
 
@@ -38,11 +41,15 @@ public final class TrackRewardGui {
     }
 
     public static void open(ServerPlayer player, RewardTrackType track) {
-        if (player == null || track == null) {
+        open(player, track, 0);
+    }
+
+    public static void open(ServerPlayer player, RewardTrackType track, int requestedPage) {
+        if (player == null || player.hasDisconnected() || track == null) {
             return;
         }
         if (track == RewardTrackType.DAILY) {
-            DailyCalendarGui.open(player);
+            DailyCalendarGui.open(player, requestedPage);
             return;
         }
         long now = System.currentTimeMillis();
@@ -69,41 +76,88 @@ public final class TrackRewardGui {
         infoLore.add(eval.isReady()
                 ? "&aStatus: Ready to claim!"
                 : "&eStatus: " + statusText(eval));
-        GuiItem infoClock = GuiItem.of(ItemBuilder.of(Items.CLOCK).name("&6&lYour Progress").lore(infoLore).build());
-        GuiItem backBtn = GuiItem.of(ItemBuilder.of(Items.OAK_DOOR).name("&eBack to Rewards Hub").build(),
-                ctx -> com.rarecandy.essentials.ui.gui.LockedChestMenu.runDeferred(
-                        player, () -> RewardsHubGui.open(player)));
-
+        ItemStack infoClock = ItemBuilder.of(Items.CLOCK).name("&6&lYour Progress").lore(infoLore).build();
+        ItemStack backBtn = ItemBuilder.of(Items.OAK_DOOR).name("&eBack to Rewards Hub").build();
         String baseTitle = track == RewardTrackType.WEEKLY ? "<#55FFFF>&lWeekly Rewards" : "<#FF55FF>&lMonthly Rewards";
+        ItemStack border = DailyCalendarGui.blankGlass(Items.BLACK_STAINED_GLASS_PANE);
+        ItemStack fill = DailyCalendarGui.blankGlass(Items.GRAY_STAINED_GLASS_PANE);
+
         if (tiers.size() > 4) {
-            PageableGui<RewardTier> gui = PageableGui.create(6, baseTitle);
-            gui.fillBorder(GuiItem.of(DailyCalendarGui.blankGlass(Items.BLACK_STAINED_GLASS_PANE)));
-            gui.fill(GuiItem.of(DailyCalendarGui.blankGlass(Items.GRAY_STAINED_GLASS_PANE)));
-            gui.setContentSlots(DailyCalendarGui.SPACED_CONTENT_SLOTS);
-            gui.setElements(tiers);
-            gui.setTitleFunction((page, total) -> ColorUtils.format(baseTitle + " &7(" + page + "/" + total + ")"));
-            gui.setPreviousButton(45, GuiItem.of(ItemBuilder.of(Items.ARROW).name("&ePrevious Page").build()));
-            gui.setNextButton(53, GuiItem.of(ItemBuilder.of(Items.ARROW).name("&eNext Page").build()));
-            gui.setItem(48, backBtn);
-            gui.setItem(49, infoClock);
-            gui.setItemMapper((tier, idx) -> buildTierItem(player, track, tier, nextDay, state, ts, resetBypass, eval, now));
-            gui.open(player);
+            int rows = 6;
+            int totalSlots = rows * 9;
+            int pageSize = DailyCalendarGui.SPACED_CONTENT_SLOTS.size();
+            int totalPages = Math.max(1, (int) Math.ceil(tiers.size() / (double) pageSize));
+            int page = Math.max(0, Math.min(totalPages - 1, requestedPage));
+            int startIdx = page * pageSize;
+
+            SimpleContainer container = new SimpleContainer(totalSlots);
+            Map<Integer, Consumer<LockedChestMenu.ClickContext>> handlers = new HashMap<>();
+            for (int i = 0; i < totalSlots; i++) {
+                boolean isBorder = i < 9 || i >= 45 || (i % 9 == 0) || (i % 9 == 8);
+                LockedChestMenu.setLockedItem(container, i, isBorder ? border : fill);
+            }
+            for (int i = 0; i < pageSize; i++) {
+                int idx = startIdx + i;
+                if (idx >= tiers.size()) {
+                    break;
+                }
+                int slot = DailyCalendarGui.SPACED_CONTENT_SLOTS.get(i);
+                placeTierItem(container, handlers, slot, player, track, tiers.get(idx), nextDay, state, ts, resetBypass, eval, now, page);
+            }
+            if (page > 0) {
+                LockedChestMenu.setLockedItem(container, 45, ItemBuilder.of(Items.ARROW).name("&ePrevious Page").build());
+                handlers.put(45, ctx -> SeamlessMenuNavigator.openOrSwapDeferred(
+                        ctx.player(), ctx.menu(), () -> open(player, track, page - 1)));
+            }
+            LockedChestMenu.setLockedItem(container, 48, backBtn);
+            handlers.put(48, ctx -> SeamlessMenuNavigator.openOrSwapDeferred(
+                    ctx.player(), ctx.menu(), () -> RewardsHubGui.open(player)));
+            LockedChestMenu.setLockedItem(container, 49, infoClock);
+            if (page < totalPages - 1) {
+                LockedChestMenu.setLockedItem(container, 53, ItemBuilder.of(Items.ARROW).name("&eNext Page").build());
+                handlers.put(53, ctx -> SeamlessMenuNavigator.openOrSwapDeferred(
+                        ctx.player(), ctx.menu(), () -> open(player, track, page + 1)));
+            }
+            LockedChestMenu.openOrRefreshReadOnly(
+                    player,
+                    "rewards_track:" + track.id() + ":" + page,
+                    ColorUtils.format(baseTitle + " &7(" + (page + 1) + "/" + totalPages + ")"),
+                    rows,
+                    container,
+                    handlers
+            );
             return;
         }
 
-        RareCandyGui gui = RareCandyGui.of(3, baseTitle);
-        gui.fillBorder(GuiItem.of(DailyCalendarGui.blankGlass(Items.BLACK_STAINED_GLASS_PANE)));
-        gui.fill(GuiItem.of(DailyCalendarGui.blankGlass(Items.GRAY_STAINED_GLASS_PANE)));
-        gui.setItem(4, infoClock);
+        int rows = 3;
+        SimpleContainer container = new SimpleContainer(27);
+        Map<Integer, Consumer<LockedChestMenu.ClickContext>> handlers = new HashMap<>();
+        for (int i = 0; i < 27; i++) {
+            boolean isBorder = i < 9 || i >= 18 || (i % 9 == 0) || (i % 9 == 8);
+            LockedChestMenu.setLockedItem(container, i, isBorder ? border : fill);
+        }
         List<Integer> slots = spacedSlotsForCount(tiers.size());
         for (int i = 0; i < tiers.size() && i < slots.size(); i++) {
-            gui.setItem(slots.get(i), buildTierItem(player, track, tiers.get(i), nextDay, state, ts, resetBypass, eval, now));
+            placeTierItem(container, handlers, slots.get(i), player, track, tiers.get(i), nextDay, state, ts, resetBypass, eval, now, 0);
         }
-        gui.setItem(22, backBtn);
-        gui.open(player);
+        LockedChestMenu.setLockedItem(container, 4, infoClock);
+        LockedChestMenu.setLockedItem(container, 22, backBtn);
+        handlers.put(22, ctx -> SeamlessMenuNavigator.openOrSwapDeferred(
+                ctx.player(), ctx.menu(), () -> RewardsHubGui.open(player)));
+        LockedChestMenu.openOrRefreshReadOnly(
+                player,
+                "rewards_track:" + track.id() + ":0",
+                ColorUtils.format(baseTitle),
+                rows,
+                container,
+                handlers
+        );
     }
 
-    private static GuiItem buildTierItem(
+    private static void placeTierItem(
+            SimpleContainer container,
+            Map<Integer, Consumer<LockedChestMenu.ClickContext>> handlers,
+            int slot,
             ServerPlayer player,
             RewardTrackType track,
             RewardTier tier,
@@ -112,7 +166,8 @@ public final class TrackRewardGui {
             RewardConfigStore.TrackSettings ts,
             boolean resetBypass,
             RewardPolicy.StatusEvaluation eval,
-            long now
+            long now,
+            int page
     ) {
         boolean isNext = tier.day() == nextDay;
         boolean readyNow = isNext && eval.isReady();
@@ -155,7 +210,8 @@ public final class TrackRewardGui {
         if (readyNow || (!claimed && tier.milestone())) {
             builder.glint(true);
         }
-        return GuiItem.of(builder.build(), ctx -> {
+        LockedChestMenu.setLockedItem(container, slot, builder.build());
+        handlers.put(slot, ctx -> {
             if (!readyNow) {
                 if (isNext) {
                     CommandHelper.sendError(player.createCommandSourceStack(), "&e" + statusText(eval));
@@ -168,7 +224,7 @@ public final class TrackRewardGui {
             } else {
                 CommandHelper.sendError(player.createCommandSourceStack(), "&c" + res.message());
             }
-            open(player, track);
+            open(player, track, page);
         });
     }
 

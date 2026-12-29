@@ -173,11 +173,21 @@ Admin sign types (`signs.use.<type>` defaults to OP `2`):
 | `rarecandyessentials.command.vanish` | `2` | Toggle vanish for yourself (`/vanish`, `/v`). |
 | `rarecandyessentials.command.vanish.others` | `2` | Toggle vanish for another player. |
 | `rarecandyessentials.vanish.see` | `2` | Staff vanish-visibility flag (see online count / placeholder state). |
-| `rarecandyessentials.command.invsee` | `2` | Inspect a player's inventory. |
-| `rarecandyessentials.invsee.modify` | `2` | Edit items inside `/invsee`. |
-| `rarecandyessentials.command.enderchest` | `2` | Open your own ender chest (`/enderchest`, `/ec`). |
-| `rarecandyessentials.enderchest.others` | `2` | View another player's ender chest. |
-| `rarecandyessentials.enderchest.modify.others` | `2` | Edit another player's ender chest. |
+| `rarecandyessentials.invsee` | `2` | Open `/invsee` (`/inv`) in locked View-Only snapshot mode (auto-refreshed every `live_refresh_ticks`). |
+| `rarecandyessentials.invsee.modify` | `2` | Open `/invsee` (`/inv`) in View + Edit mode (implies view access). |
+| `rarecandyessentials.invsee.offline` | `2` | Allow `/invsee` (`/inv`) to inspect offline `playerdata/<uuid>.dat` files when `enable_offline_inspection = true`. |
+| `rarecandyessentials.invsee.exempt` | `2` | Protect an online player from being inspected with `/invsee`. |
+| `rarecandyessentials.invsee.exempt.bypass` | `2` | Bypass `rarecandyessentials.invsee.exempt`. |
+| `rarecandyessentials.endersee` | `2` | Open `/endersee` (`/ecsee`) or `/enderchest <player>` (`/ec <player>`) in locked View-Only snapshot mode. |
+| `rarecandyessentials.endersee.modify` | `2` | Open `/endersee` (`/ecsee`) or `/enderchest <player>` (`/ec <player>`) in View + Edit mode (implies view access). |
+| `rarecandyessentials.endersee.offline` | `2` | Allow `/endersee` (`/ecsee`) or `/enderchest <player>` to inspect offline `playerdata/<uuid>.dat` files. |
+| `rarecandyessentials.endersee.exempt` | `2` | Protect an online player from being inspected with `/endersee`. |
+| `rarecandyessentials.endersee.exempt.bypass` | `2` | Bypass `rarecandyessentials.endersee.exempt`. |
+| `rarecandyessentials.enderchest` | `0` | Open your own Ender Chest via `/enderchest` or `/ec`. |
+| `rarecandyessentials.command.invsee` | `2` | Legacy node retained for backward compatibility; prefer `rarecandyessentials.invsee` and `rarecandyessentials.invsee.modify`. |
+| `rarecandyessentials.command.enderchest` | `2` | Legacy node retained for backward compatibility; prefer `rarecandyessentials.enderchest` and `rarecandyessentials.endersee`. |
+| `rarecandyessentials.enderchest.others` | `2` | Legacy node retained for backward compatibility; prefer `rarecandyessentials.endersee`. |
+| `rarecandyessentials.enderchest.modify.others` | `2` | Legacy node retained for backward compatibility; prefer `rarecandyessentials.endersee.modify`. |
 | `rarecandyessentials.command.clearinventory` | `2` | Clear your own inventory (`/clearinventory`, `/ci`). |
 | `rarecandyessentials.clearinventory.others` | `2` | Clear another player's inventory. |
 | `rarecandyessentials.clearinventory.exempt` | `2` | Protected from others clearing inventory. |

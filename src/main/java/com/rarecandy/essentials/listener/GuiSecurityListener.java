@@ -1,8 +1,10 @@
 package com.rarecandy.essentials.listener;
 
 import com.mojang.logging.LogUtils;
+import com.rarecandy.essentials.service.InventoryInspectionService;
 import com.rarecandy.essentials.ui.gui.GuiSecurityUtil;
 import com.rarecandy.essentials.ui.gui.LockedChestMenu;
+import com.rarecandy.essentials.ui.gui.SeamlessMenuNavigator;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
@@ -100,12 +102,15 @@ public final class GuiSecurityListener {
             return;
         }
         if (event.getContainer() instanceof LockedChestMenu) {
+            boolean seamless = SeamlessMenuNavigator.isInSeamlessTransition(player.getUUID());
             if (player.containerMenu != null && GuiSecurityUtil.isLocked(player.containerMenu.getCarried())) {
                 player.containerMenu.setCarried(ItemStack.EMPTY);
             }
-            GuiSecurityUtil.sweepPlayer(player, "container_close");
+            GuiSecurityUtil.sweepPlayer(player, seamless ? "container_swap" : "container_close");
             player.inventoryMenu.broadcastFullState();
-            GuiSecurityUtil.registerPostCloseWatch(player.getUUID());
+            if (!seamless) {
+                GuiSecurityUtil.registerPostCloseWatch(player.getUUID());
+            }
             return;
         }
         if (GuiSecurityUtil.sweepPlayer(player, "container_close_other") > 0) {
@@ -125,5 +130,6 @@ public final class GuiSecurityListener {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void onServerTickPost(ServerTickEvent.Post event) {
         GuiSecurityUtil.tickPostCloseWatches(event.getServer());
+        InventoryInspectionService.tickSessions(event.getServer());
     }
 }
