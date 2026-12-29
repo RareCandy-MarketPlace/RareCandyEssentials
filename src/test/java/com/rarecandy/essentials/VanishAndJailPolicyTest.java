@@ -24,6 +24,18 @@ class VanishAndJailPolicyTest {
         assertFalse(VanishService.canSee(false, viewer, staff, true));
         assertTrue(VanishService.canSee(true, viewer, staff, true));
         assertTrue(VanishService.canSee(false, staff, staff, true));
+
+        assertTrue(VanishService.shouldShowTransparentGhost(false, staff, staff, true));
+        assertTrue(VanishService.shouldShowTransparentGhost(true, viewer, staff, true));
+        assertFalse(VanishService.shouldShowTransparentGhost(false, viewer, staff, true));
+        assertFalse(VanishService.shouldShowTransparentGhost(true, viewer, staff, false));
+
+        VanishService.clearAll();
+        assertFalse(VanishService.shouldBlockWorldAction(staff));
+        VanishService.putLocal(staff, true);
+        assertTrue(VanishService.shouldBlockWorldAction(staff));
+        VanishService.unloadPlayer(staff);
+        assertFalse(VanishService.shouldBlockWorldAction(staff));
     }
 
     @Test

@@ -9,6 +9,7 @@ import com.rarecandy.essentials.service.PunishmentService;
 import com.rarecandy.essentials.service.VanishService;
 import com.rarecandy.rarecandyapi.command.CommandHelper;
 import com.rarecandy.essentials.moderation.PunishmentDurationParser;
+import com.rarecandy.rarecandyapi.scheduler.Scheduler;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -17,9 +18,11 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.CommandEvent;
 import net.neoforged.neoforge.event.ServerChatEvent;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -98,10 +101,16 @@ public final class ModerationListener {
         if (!EssentialsConfig.get().isModuleEnabled("moderation")) {
             return;
         }
-        if (event.getPlayer() instanceof ServerPlayer player && JailService.isJailed(player.getUUID())) {
-            event.setCanceled(true);
-            LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
-            CommandHelper.sendError(player.createCommandSourceStack(), LocaleConfig.withPrefix(locale, locale.jailBlockedAction()));
+        if (event.getPlayer() instanceof ServerPlayer player) {
+            if (VanishService.shouldBlockWorldAction(player.getUUID())) {
+                event.setCanceled(true);
+                return;
+            }
+            if (JailService.isJailed(player.getUUID())) {
+                event.setCanceled(true);
+                LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
+                CommandHelper.sendError(player.createCommandSourceStack(), LocaleConfig.withPrefix(locale, locale.jailBlockedAction()));
+            }
         }
     }
 
@@ -110,21 +119,44 @@ public final class ModerationListener {
         if (!EssentialsConfig.get().isModuleEnabled("moderation")) {
             return;
         }
-        if (event.getEntity() instanceof ServerPlayer player && JailService.isJailed(player.getUUID())) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            if (VanishService.shouldBlockWorldAction(player.getUUID())) {
+                event.setCanceled(true);
+                return;
+            }
+            if (JailService.isJailed(player.getUUID())) {
+                event.setCanceled(true);
+                LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
+                CommandHelper.sendError(player.createCommandSourceStack(), LocaleConfig.withPrefix(locale, locale.jailBlockedAction()));
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public void onAttackEntity(AttackEntityEvent event) {
+        if (!EssentialsConfig.get().isModuleEnabled("moderation")) {
+            return;
+        }
+        if (event.getEntity() instanceof ServerPlayer player
+                && VanishService.shouldBlockWorldAction(player.getUUID())) {
             event.setCanceled(true);
-            LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
-            CommandHelper.sendError(player.createCommandSourceStack(), LocaleConfig.withPrefix(locale, locale.jailBlockedAction()));
         }
     }
 
     @SubscribeEvent
     public void onLivingDamage(LivingIncomingDamageEvent event) {
         EssentialsConfig.ConfigSnapshot config = EssentialsConfig.get();
-        if (!config.isModuleEnabled("moderation") || !config.jailInvulnerable()) {
+        if (!config.isModuleEnabled("moderation")) {
             return;
         }
-        if (event.getEntity() instanceof ServerPlayer player && JailService.isJailed(player.getUUID())) {
-            event.setCanceled(true);
+        if (event.getEntity() instanceof ServerPlayer player) {
+            if (VanishService.shouldBlockWorldAction(player.getUUID())) {
+                event.setCanceled(true);
+                return;
+            }
+            if (config.jailInvulnerable() && JailService.isJailed(player.getUUID())) {
+                event.setCanceled(true);
+            }
         }
     }
 
@@ -155,19 +187,47 @@ public final class ModerationListener {
     @SubscribeEvent
     public void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
         EssentialsConfig.ConfigSnapshot config = EssentialsConfig.get();
-        if (!config.isModuleEnabled("moderation") || !config.vanishSilentContainerPeek()) {
-            return;
-        }
-        if (event.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND) {
+        if (!config.isModuleEnabled("moderation")) {
             return;
         }
         if (!(event.getEntity() instanceof ServerPlayer player) || !VanishService.isVanished(player.getUUID())) {
             return;
         }
-        if (VanishService.trySilentContainerPeek(player, player.serverLevel(), event.getPos())) {
+        if (event.getHand() != InteractionHand.MAIN_HAND) {
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.FAIL);
+            return;
+        }
+        if (config.vanishSilentContainerPeek()
+                && VanishService.trySilentContainerPeek(player, player.serverLevel(), event.getPos())) {
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.SUCCESS);
+            return;
         }
+        event.setCanceled(true);
+        event.setCancellationResult(InteractionResult.FAIL);
+    }
+
+    @SubscribeEvent
+    public void onStartTracking(PlayerEvent.StartTracking event) {
+        if (!EssentialsConfig.get().isModuleEnabled("moderation")) {
+            return;
+        }
+        if (!(event.getEntity() instanceof ServerPlayer viewer)
+                || !(event.getTarget() instanceof ServerPlayer target)) {
+            return;
+        }
+        if (!VanishService.isVanished(target.getUUID()) || VanishService.canViewerSee(viewer, target)) {
+            return;
+        }
+        VanishService.hideFromViewer(viewer, target);
+        Scheduler.sync(() -> {
+            if (!viewer.hasDisconnected() && !target.hasDisconnected()
+                    && VanishService.isVanished(target.getUUID())
+                    && !VanishService.canViewerSee(viewer, target)) {
+                VanishService.hideFromViewer(viewer, target);
+            }
+        });
     }
 
     @SubscribeEvent

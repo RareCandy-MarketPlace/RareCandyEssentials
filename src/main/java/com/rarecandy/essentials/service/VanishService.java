@@ -10,9 +10,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
+import net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.scores.PlayerTeam;
+import net.minecraft.world.scores.Scoreboard;
+import net.minecraft.world.scores.Team;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.SimpleMenuProvider;
@@ -35,9 +39,19 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public final class VanishService {
 
+    private static final String VANISH_TEAM_NAME = "rce_vanish";
     private static final Set<UUID> VANISHED = ConcurrentHashMap.newKeySet();
+    private static final Set<UUID> VANISH_TEAM_SENT = ConcurrentHashMap.newKeySet();
 
     private VanishService() {
+    }
+
+    public static boolean shouldShowTransparentGhost(boolean viewerHasSeePerm, UUID viewerId, UUID targetId, boolean targetVanished) {
+        return targetVanished && canSee(viewerHasSeePerm, viewerId, targetId, true);
+    }
+
+    public static boolean shouldBlockWorldAction(UUID playerId) {
+        return isVanished(playerId);
     }
 
     public static boolean isVanished(UUID uuid) {
@@ -77,10 +91,12 @@ public final class VanishService {
         if (vanished) {
             VANISHED.add(uuid);
             target.setInvisible(true);
+            syncVanishTeamForTarget(target, true);
             hideFromAllNonSeers(target);
         } else {
             VANISHED.remove(uuid);
             target.setInvisible(false);
+            syncVanishTeamForTarget(target, false);
             showToAll(target);
         }
         if (persist && EssentialsConfig.get().vanishPersistAcrossRelog()) {
@@ -112,14 +128,72 @@ public final class VanishService {
         if (viewer == null || viewer.getServer() == null) {
             return;
         }
+        boolean viewerIsVanished = isVanished(viewer.getUUID());
+        if (viewerIsVanished) {
+            sendVanishTeamMember(viewer, viewer, true);
+        }
         for (ServerPlayer candidate : viewer.getServer().getPlayerList().getPlayers()) {
             if (candidate.getUUID().equals(viewer.getUUID())) {
                 continue;
             }
-            if (isVanished(candidate.getUUID()) && !canViewerSee(viewer, candidate)) {
+            if (!isVanished(candidate.getUUID())) {
+                continue;
+            }
+            if (canViewerSee(viewer, candidate)) {
+                sendVanishTeamMember(viewer, candidate, true);
+            } else {
                 hideFromViewer(viewer, candidate);
             }
         }
+    }
+
+    private static void syncVanishTeamForTarget(ServerPlayer target, boolean add) {
+        MinecraftServer server = target.getServer();
+        sendVanishTeamMember(target, target, add);
+        if (server == null) {
+            return;
+        }
+        for (ServerPlayer viewer : server.getPlayerList().getPlayers()) {
+            if (viewer.getUUID().equals(target.getUUID())) {
+                continue;
+            }
+            if (!add || canViewerSee(viewer, target)) {
+                sendVanishTeamMember(viewer, target, add);
+            }
+        }
+    }
+
+    private static void sendVanishTeamMember(ServerPlayer viewer, ServerPlayer member, boolean add) {
+        if (viewer == null || member == null || viewer.connection == null) {
+            return;
+        }
+        PlayerTeam vanishTeam = buildClientVanishTeam();
+        String memberName = member.getGameProfile().getName();
+        if (add) {
+            if (VANISH_TEAM_SENT.add(viewer.getUUID())) {
+                viewer.connection.send(ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(vanishTeam, true));
+            }
+            viewer.connection.send(ClientboundSetPlayerTeamPacket.createPlayerPacket(
+                    vanishTeam, memberName, ClientboundSetPlayerTeamPacket.Action.ADD));
+            return;
+        }
+        if (VANISH_TEAM_SENT.contains(viewer.getUUID())) {
+            viewer.connection.send(ClientboundSetPlayerTeamPacket.createPlayerPacket(
+                    vanishTeam, memberName, ClientboundSetPlayerTeamPacket.Action.REMOVE));
+        }
+        PlayerTeam realTeam = member.getScoreboard().getPlayersTeam(memberName);
+        if (realTeam != null) {
+            viewer.connection.send(ClientboundSetPlayerTeamPacket.createPlayerPacket(
+                    realTeam, memberName, ClientboundSetPlayerTeamPacket.Action.ADD));
+        }
+    }
+
+    private static PlayerTeam buildClientVanishTeam() {
+        PlayerTeam team = new PlayerTeam(new Scoreboard(), VANISH_TEAM_NAME);
+        team.setSeeFriendlyInvisibles(true);
+        team.setCollisionRule(Team.CollisionRule.NEVER);
+        team.setNameTagVisibility(Team.Visibility.ALWAYS);
+        return team;
     }
 
     public static void hideFromAllNonSeers(ServerPlayer vanished) {
@@ -238,10 +312,12 @@ public final class VanishService {
     public static void unloadPlayer(UUID uuid) {
         if (uuid != null) {
             VANISHED.remove(uuid);
+            VANISH_TEAM_SENT.remove(uuid);
         }
     }
 
     public static void clearAll() {
         VANISHED.clear();
+        VANISH_TEAM_SENT.clear();
     }
 }
