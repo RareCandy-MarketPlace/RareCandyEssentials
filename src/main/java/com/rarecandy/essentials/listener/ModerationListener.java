@@ -129,6 +129,14 @@ public final class ModerationListener {
             return;
         }
 
+        if (PunishmentService.isChatMuted()
+                && !EssentialsPermissions.hasBypass(player, EssentialsPermissions.MOD_MUTECHAT_BYPASS)
+                && PunishmentService.isCommandBlockedWhileMuted(raw, ModerationConfig.get().muteBlockedCommands())) {
+            event.setCanceled(true);
+            CommandHelper.sendError(source, "&cChat is currently muted: &f" + PunishmentService.getChatMuteReason());
+            return;
+        }
+
         if (PunishmentService.getActiveMute(player.getUUID(), player.getIpAddress(), now).isPresent()
                 && PunishmentService.isCommandBlockedWhileMuted(raw, ModerationConfig.get().muteBlockedCommands())) {
             event.setCanceled(true);

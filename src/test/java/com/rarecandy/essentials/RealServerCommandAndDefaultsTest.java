@@ -78,6 +78,9 @@ class RealServerCommandAndDefaultsTest {
         assertFalse(fullRoots.contains("crate"), "Removed /crate must not register");
         assertFalse(fullRoots.contains("crates"), "Removed /crates must not register");
         assertFalse(fullRoots.contains("discord"), "Removed /discord must not register");
+        assertNotNull(fullDispatcher.getRoot().getChild("smite").getChild("*"));
+        assertNotNull(fullDispatcher.getRoot().getChild("lightning").getChild("*"));
+        assertNotNull(fullDispatcher.getRoot().getChild("thor").getChild("*"));
 
         Map<String, List<String>> disableChecks = Map.of(
                 "enable_moderation", List.of("eban", "tempban", "ipban", "mute", "warn", "banlist", "mutelist", "warnlist", "allow", "unlink", "ipreport", "lockdown"),

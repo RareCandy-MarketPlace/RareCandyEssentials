@@ -4,6 +4,9 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
+import com.rarecandy.essentials.config.ModerationConfig;
+import com.rarecandy.essentials.moderation.PunishmentDurationParser;
+import com.rarecandy.essentials.moderation.PunishmentFlagParser;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.service.HomeService;
 import com.rarecandy.essentials.service.JailService;
@@ -12,7 +15,6 @@ import com.rarecandy.essentials.service.TeleportService;
 import com.rarecandy.essentials.storage.StoredLocation;
 import com.rarecandy.essentials.command.CommandHelper;
 import com.rarecandy.rarecandyapi.player.PlayerUtil;
-import com.rarecandy.rarecandyapi.util.TimeUtil;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.server.level.ServerPlayer;
@@ -22,7 +24,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.OptionalLong;
 import java.util.UUID;
 
 public final class JailCommands {
@@ -156,9 +157,9 @@ public final class JailCommands {
             String trimmed = tail.trim();
             int space = trimmed.indexOf(' ');
             String first = space > 0 ? trimmed.substring(0, space) : trimmed;
-            OptionalLong dur = TimeUtil.parseDurationMillis(first);
-            if (dur.isPresent() && dur.getAsLong() > 0L) {
-                expiresAt = now + dur.getAsLong();
+            Optional<PunishmentDurationParser.ParsedDuration> dur = PunishmentDurationParser.parse(first);
+            if (dur.isPresent()) {
+                expiresAt = dur.get().permanent() ? 0L : dur.get().toExpiresAtMs(now);
                 reason = space > 0 ? trimmed.substring(space + 1).trim() : null;
             } else {
                 reason = trimmed;
@@ -176,8 +177,10 @@ public final class JailCommands {
                 "duration", durationLabel,
                 "reason", safeReason
         ));
-        PunishmentService.broadcastIfEnabled(msg);
-        CommandHelper.sendSuccess(source, msg);
+        PunishmentService.broadcastPunishment(source.getServer(), msg, "", PunishmentFlagParser.Visibility.PUBLIC);
+        if (source.getEntity() instanceof ServerPlayer && !ModerationConfig.get().broadcastPunishments()) {
+            CommandHelper.sendSuccess(source, msg);
+        }
         return 1;
     }
 

@@ -41,11 +41,29 @@ class LiteBansModerationTest {
 
         long compound = 86_400_000L + (12L * 3_600_000L) + (30L * 60_000L);
         assertEquals(compound, PunishmentDurationParser.parse("1d12h30m").orElseThrow().durationMs());
+        assertEquals(60_000L, PunishmentDurationParser.parse("1min").orElseThrow().durationMs());
+        assertEquals(300_000L, PunishmentDurationParser.parse("5mins").orElseThrow().durationMs());
+        assertEquals(120_000L, PunishmentDurationParser.parse("2minutes").orElseThrow().durationMs());
+        assertEquals(30_000L, PunishmentDurationParser.parse("30sec").orElseThrow().durationMs());
+        assertEquals(5_400_000L, PunishmentDurationParser.parse("1hr30min").orElseThrow().durationMs());
+        assertEquals(2L * 3_600_000L, PunishmentDurationParser.parse("2hours").orElseThrow().durationMs());
+        assertEquals(3L * 86_400_000L, PunishmentDurationParser.parse("3days").orElseThrow().durationMs());
+        assertEquals(7L * 86_400_000L, PunishmentDurationParser.parse("1week").orElseThrow().durationMs());
+        assertEquals(30L * 86_400_000L, PunishmentDurationParser.parse("1month").orElseThrow().durationMs());
+        assertEquals(365L * 86_400_000L, PunishmentDurationParser.parse("1year").orElseThrow().durationMs());
 
         assertTrue(PunishmentDurationParser.parse("-5d").isEmpty());
         assertTrue(PunishmentDurationParser.parse("abc").isEmpty());
         assertTrue(PunishmentDurationParser.parse("999999999999y").isEmpty());
         assertTrue(PunishmentDurationParser.parse("").isEmpty());
+
+        List<String> blocked = ModerationConfig.ModerationSnapshot.defaults().muteBlockedCommands();
+        assertTrue(ModerationPolicyEngine.isCommandBlockedWhileMuted("/msg Bob hi", blocked));
+        assertTrue(ModerationPolicyEngine.isCommandBlockedWhileMuted("minecraft:tell Bob hi", blocked));
+        assertTrue(ModerationPolicyEngine.isCommandBlockedWhileMuted("/r ok", blocked));
+        assertTrue(ModerationPolicyEngine.isCommandBlockedWhileMuted("/emsg Bob hi", blocked));
+        assertTrue(ModerationPolicyEngine.isCommandBlockedWhileMuted("/mail send Bob hi", blocked));
+        assertFalse(ModerationPolicyEngine.isCommandBlockedWhileMuted("/spawn", blocked));
     }
 
     @Test

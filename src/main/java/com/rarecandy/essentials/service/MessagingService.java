@@ -174,6 +174,18 @@ public final class MessagingService {
         LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
         ServerPlayer senderPlayer = senderSource.getEntity() instanceof ServerPlayer sp ? sp : null;
         UUID senderId = senderPlayer != null ? senderPlayer.getUUID() : null;
+        if (senderPlayer != null && EssentialsConfig.get().isModuleEnabled("moderation")) {
+            if (PunishmentService.isChatMuted()
+                    && !EssentialsPermissions.hasBypass(senderPlayer, EssentialsPermissions.MOD_MUTECHAT_BYPASS)) {
+                CommandHelper.sendError(senderSource, "&cChat is currently muted: &f" + PunishmentService.getChatMuteReason());
+                return 0;
+            }
+            if (PunishmentService.getActiveMute(
+                    senderPlayer.getUUID(), senderPlayer.getIpAddress(), System.currentTimeMillis()).isPresent()) {
+                CommandHelper.sendError(senderSource, LocaleConfig.withPrefix(locale, locale.muteBlockedCmd()));
+                return 0;
+            }
+        }
         String senderName = senderPlayer != null ? senderPlayer.getGameProfile().getName() : "Console";
         String targetName = target.getGameProfile().getName();
 

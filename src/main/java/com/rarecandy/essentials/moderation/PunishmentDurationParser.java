@@ -18,7 +18,8 @@ public final class PunishmentDurationParser {
     private static final long MONTH_MS = 30L * DAY_MS;
     private static final long YEAR_MS = 365L * DAY_MS;
 
-    private static final Pattern EXTENDED_TOKEN_PATTERN = Pattern.compile("(\\d+)(mo|yrs|yr|y|w|d|h|m|s)");
+    private static final Pattern EXTENDED_TOKEN_PATTERN = Pattern.compile(
+            "(\\d+)(years|year|yrs|yr|y|months|month|mos|mo|weeks|week|wks|wk|w|days|day|d|hours|hour|hrs|hr|h|minutes|minute|mins|min|m|seconds|second|secs|sec|s)");
 
     public record ParsedDuration(boolean permanent, long durationMs) {
         public static ParsedDuration perm() {
@@ -92,13 +93,13 @@ public final class PunishmentDurationParser {
 
             String unit = matcher.group(2);
             long unitMs = switch (unit) {
-                case "y", "yr", "yrs" -> YEAR_MS;
-                case "mo" -> MONTH_MS;
-                case "w" -> WEEK_MS;
-                case "d" -> DAY_MS;
-                case "h" -> HOUR_MS;
-                case "m" -> MINUTE_MS;
-                case "s" -> SECOND_MS;
+                case "y", "yr", "yrs", "year", "years" -> YEAR_MS;
+                case "mo", "mos", "month", "months" -> MONTH_MS;
+                case "w", "wk", "wks", "week", "weeks" -> WEEK_MS;
+                case "d", "day", "days" -> DAY_MS;
+                case "h", "hr", "hrs", "hour", "hours" -> HOUR_MS;
+                case "m", "min", "mins", "minute", "minutes" -> MINUTE_MS;
+                case "s", "sec", "secs", "second", "seconds" -> SECOND_MS;
                 default -> 0L;
             };
             if (unitMs <= 0L) {

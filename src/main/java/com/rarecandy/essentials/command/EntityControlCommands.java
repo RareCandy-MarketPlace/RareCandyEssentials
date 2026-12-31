@@ -13,11 +13,13 @@ import com.rarecandy.essentials.command.CommandHelper;
 import com.rarecandy.rarecandyapi.player.PlayerUtil;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -92,10 +94,11 @@ public final class EntityControlCommands {
         for (String alias : List.of("lightning", "smite", "thor")) {
             dispatcher.register(Commands.literal(alias)
                     .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_LIGHTNING))
-                    .executes(ctx -> executeLightning(ctx.getSource(), null))
-                    .then(Commands.argument("player", StringArgumentType.word())
-                            .suggests(CommandHelper.suggestOnlinePlayers())
-                            .executes(ctx -> executeLightning(ctx.getSource(), StringArgumentType.getString(ctx, "player")))));
+                    .executes(ctx -> executeLightningBlock(ctx.getSource()))
+                    .then(Commands.literal("*")
+                            .executes(ctx -> executeLightningAll(ctx.getSource())))
+                    .then(Commands.argument("targets", EntityArgument.players())
+                            .executes(ctx -> executeLightningTargets(ctx.getSource(), EntityArgument.getPlayers(ctx, "targets")))));
         }
 
         dispatcher.register(Commands.literal("fireball")
@@ -268,21 +271,8 @@ public final class EntityControlCommands {
         return spawned;
     }
 
-    private static int executeLightning(CommandSourceStack source, String targetName) {
+    private static int executeLightningBlock(CommandSourceStack source) {
         LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
-        if (targetName != null) {
-            Optional<ServerPlayer> opt = PlayerUtil.resolveOnline(source.getServer(), targetName);
-            if (opt.isEmpty()) {
-                CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
-                        LocaleConfig.render(locale.unknownPlayer(), Map.of("player", targetName))));
-                return 0;
-            }
-            ServerPlayer target = opt.get();
-            EntityControlService.strikeLightning(target.serverLevel(), target.position(), false);
-            CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale,
-                    LocaleConfig.render(locale.lightningDone(), Map.of("target", target.getGameProfile().getName()))));
-            return 1;
-        }
         Optional<ServerPlayer> selfOpt = CommandHelper.requirePlayerOrSendError(source, LocaleConfig.withPrefix(locale, locale.playerOnly()));
         if (selfOpt.isEmpty()) {
             return 0;
@@ -294,6 +284,30 @@ public final class EntityControlCommands {
         CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale,
                 LocaleConfig.render(locale.lightningDone(), Map.of("target", "target block"))));
         return 1;
+    }
+
+    private static int executeLightningAll(CommandSourceStack source) {
+        return executeLightningTargets(source, source.getServer().getPlayerList().getPlayers());
+    }
+
+    private static int executeLightningTargets(CommandSourceStack source, Collection<ServerPlayer> targets) {
+        LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
+        if (targets == null || targets.isEmpty()) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, "&cNo matching online players found."));
+            return 0;
+        }
+        for (ServerPlayer target : targets) {
+            EntityControlService.strikeLightning(target.serverLevel(), target.position(), false);
+        }
+        if (targets.size() == 1) {
+            ServerPlayer only = targets.iterator().next();
+            CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale,
+                    LocaleConfig.render(locale.lightningDone(), Map.of("target", only.getGameProfile().getName()))));
+            return 1;
+        }
+        CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale,
+                LocaleConfig.render(locale.lightningDone(), Map.of("target", targets.size() + " player(s)"))));
+        return targets.size();
     }
 
     private static int executeFireball(CommandSourceStack source, double speed) {

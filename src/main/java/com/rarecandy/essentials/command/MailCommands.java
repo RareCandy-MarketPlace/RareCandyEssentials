@@ -9,6 +9,7 @@ import com.rarecandy.essentials.config.TextFileStore;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.service.HomeService;
 import com.rarecandy.essentials.service.MailService;
+import com.rarecandy.essentials.service.PunishmentService;
 import com.rarecandy.essentials.storage.EssentialsDatabase;
 import com.rarecandy.essentials.command.CommandHelper;
 import com.rarecandy.rarecandyapi.database.DatabaseManager;
@@ -55,6 +56,12 @@ public final class MailCommands {
     private static int executeSend(CommandSourceStack source, String targetName, String message) {
         LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
         ServerPlayer sender = source.getEntity() instanceof ServerPlayer sp ? sp : null;
+        if (sender != null && EssentialsConfig.get().isModuleEnabled("moderation")
+                && PunishmentService.getActiveMute(
+                sender.getUUID(), sender.getIpAddress(), System.currentTimeMillis()).isPresent()) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, locale.muteBlockedCmd()));
+            return 0;
+        }
         UUID senderUuid = sender != null ? sender.getUUID() : null;
         String senderName = sender != null ? sender.getGameProfile().getName() : "Console";
         boolean ignoreExempt = sender == null || EssentialsPermissions.hasBypass(sender, EssentialsPermissions.IGNORE_EXEMPT);
@@ -163,6 +170,12 @@ public final class MailCommands {
             return 0;
         }
         ServerPlayer sender = source.getEntity() instanceof ServerPlayer sp ? sp : null;
+        if (sender != null && EssentialsConfig.get().isModuleEnabled("moderation")
+                && PunishmentService.getActiveMute(
+                sender.getUUID(), sender.getIpAddress(), System.currentTimeMillis()).isPresent()) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, locale.muteBlockedCmd()));
+            return 0;
+        }
         UUID senderUuid = sender != null ? sender.getUUID() : null;
         String senderName = sender != null ? sender.getGameProfile().getName() : "Console";
         MailService.sendAllMailAsync(senderUuid, senderName, message)
