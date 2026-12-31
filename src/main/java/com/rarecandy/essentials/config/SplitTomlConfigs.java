@@ -14,11 +14,15 @@ import java.util.Set;
 
 final class SplitTomlConfigs {
 
-    static final String CORE_FILE = "core.toml";
-    static final String GAMEPLAY_FILE = "gameplay.toml";
-    static final String SOCIAL_FILE = "social.toml";
-    static final String ECONOMY_FILE = "economy.toml";
-    static final String MODERATION_FILE = "moderation.toml";
+    static final String CORE_FILE = "core.json";
+    static final String GAMEPLAY_FILE = "gameplay.json";
+    static final String SOCIAL_FILE = "social.json";
+    static final String ECONOMY_FILE = "economy.json";
+    static final String MODERATION_FILE = "moderation.json";
+
+    private static String defaultResourceFor(String jsonFileName) {
+        return "config/" + jsonFileName.replace(".json", ".toml");
+    }
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
@@ -61,7 +65,7 @@ final class SplitTomlConfigs {
         Path baseDir = EssentialsConfig.resolveModDir(configRootDir);
         TomlConfigLoader.ensureDirectories(baseDir);
         Path file = TomlConfigLoader.configDir(baseDir).resolve(CORE_FILE);
-        CommentedConfig cfg = TomlConfigLoader.load(file, "config/" + CORE_FILE, TomlConfigLoader.backupsDir(baseDir), Set.of("modules"));
+        CommentedConfig cfg = TomlConfigLoader.load(file, defaultResourceFor(CORE_FILE), TomlConfigLoader.backupsDir(baseDir), Set.of("modules"));
         cfg.set(List.of("debug"), s.debug());
         cfg.set(List.of("automatic_configuration_upgrade"), s.automaticConfigurationUpgrade());
         for (Map.Entry<String, Boolean> entry : EssentialsConfig.masterModules().asMap().entrySet()) {
@@ -95,7 +99,7 @@ final class SplitTomlConfigs {
         Path baseDir = EssentialsConfig.resolveModDir(configRootDir);
         TomlConfigLoader.ensureDirectories(baseDir);
         Path file = TomlConfigLoader.configDir(baseDir).resolve(GAMEPLAY_FILE);
-        CommentedConfig cfg = TomlConfigLoader.load(file, "config/" + GAMEPLAY_FILE, TomlConfigLoader.backupsDir(baseDir), Set.of("rtp.centers"));
+        CommentedConfig cfg = TomlConfigLoader.load(file, defaultResourceFor(GAMEPLAY_FILE), TomlConfigLoader.backupsDir(baseDir), Set.of("rtp.centers"));
         CommentedConfig centersCfg = TomlConfigLoader.newOrderedConfig();
         if (centers != null) {
             for (Map.Entry<String, EssentialsConfig.RtpCenter> entry : centers.entrySet()) {
@@ -135,7 +139,7 @@ final class SplitTomlConfigs {
         Path file = TomlConfigLoader.configDir(baseDir).resolve(fileName);
         try {
             CommentedConfig cfg = TomlConfigLoader.load(
-                    file, "config/" + fileName, backupsDir, skipMergeSections, List.of(), autoUpgrade);
+                    file, defaultResourceFor(fileName), backupsDir, skipMergeSections, List.of(), autoUpgrade);
             reader.read(cfg);
         } catch (Exception ex) {
             LOGGER.error("[RareCandyEssentials] Failed loading 'config/{}': {}", fileName, ex.getMessage(), ex);

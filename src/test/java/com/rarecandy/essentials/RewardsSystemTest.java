@@ -94,17 +94,17 @@ class RewardsSystemTest {
     }
 
     @Test
-    void loadsDefaultAscensionTomlsAndRoundTripsEditorSave(@TempDir Path tempDir) throws Exception {
+    void loadsDefaultJsonRewardsAndRoundTripsEditorSave(@TempDir Path tempDir) throws Exception {
         RewardConfigStore.LoadedRewards loaded = RewardConfigStore.loadAll(tempDir);
         assertEquals(30, loaded.tiersByTrack().get(RewardTrackType.DAILY).size());
         assertEquals(4, loaded.tiersByTrack().get(RewardTrackType.WEEKLY).size());
         assertEquals(3, loaded.tiersByTrack().get(RewardTrackType.MONTHLY).size());
 
-        for (String rel : List.of("config/rewards.toml", "rewards/daily.toml", "rewards/weekly.toml", "rewards/monthly.toml")) {
+        for (String rel : List.of("config/rewards.json", "rewards/daily.json", "rewards/weekly.json", "rewards/monthly.json")) {
             Path f = EssentialsConfig.resolveModDir(tempDir).resolve(rel);
             assertTrue(Files.isRegularFile(f), "Missing generated file: " + rel);
             String text = Files.readString(f, StandardCharsets.UTF_8);
-            assertTrue(text.contains("#"), "Expected ASCII '#' docs in " + rel);
+            assertTrue(text.trim().startsWith("{"), "Expected JSON object in " + rel);
             for (int i = 0; i < text.length(); i++) {
                 assertTrue(text.charAt(i) <= 127, "Non-ASCII char in " + rel + " at " + i);
             }

@@ -24,7 +24,7 @@ public final class LiteBansExtraConfig {
         Path file = TomlConfigLoader.configDir(baseDir).resolve(ModerationConfig.FILE_NAME);
         CommentedConfig cfg = TomlConfigLoader.load(
                 file,
-                "config/" + ModerationConfig.FILE_NAME,
+                ModerationConfig.DEFAULT_RESOURCE,
                 TomlConfigLoader.backupsDir(baseDir),
                 Set.of(
                         "exempt_and_limits.max_ban_duration_by_group",

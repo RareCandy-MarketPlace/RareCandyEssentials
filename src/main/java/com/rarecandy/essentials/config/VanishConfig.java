@@ -24,7 +24,7 @@ public final class VanishConfig {
         Path file = TomlConfigLoader.configDir(baseDir).resolve(SplitTomlConfigs.SOCIAL_FILE);
         CommentedConfig cfg = TomlConfigLoader.load(
                 file,
-                "config/" + SplitTomlConfigs.SOCIAL_FILE,
+                "config/social.toml",
                 TomlConfigLoader.backupsDir(baseDir),
                 Set.of("chat_formatting.group_formats", "command_cooldowns.commands")
         );

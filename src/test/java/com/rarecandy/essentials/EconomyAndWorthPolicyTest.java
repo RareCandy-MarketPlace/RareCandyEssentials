@@ -75,12 +75,12 @@ class EconomyAndWorthPolicyTest {
         assertTrue(WorthConfig.load(tempDir).lookup("emerald").isEmpty());
 
         Path file = WorthConfig.resolveWorthFile(tempDir);
-        Files.writeString(file, "[worth_prices\nbad = = toml", StandardCharsets.UTF_8);
+        Files.writeString(file, "{bad json", StandardCharsets.UTF_8);
         WorthConfig.WorthSnapshot recovered = WorthConfig.load(tempDir);
         assertTrue(recovered.lookup("diamond").isPresent());
-        try (Stream<Path> files = Files.list(EssentialsConfig.resolveBackupsDir(tempDir))) {
+        try (Stream<Path> files = Files.list(EssentialsConfig.resolveConfigDir(tempDir))) {
             List<String> names = files.map(p -> p.getFileName().toString()).toList();
-            assertTrue(names.stream().anyMatch(n -> n.startsWith("economy.toml.corrupt-") && n.endsWith(".bak")));
+            assertTrue(names.stream().anyMatch(n -> n.startsWith("economy.json.broken-")));
         }
 
         assertEquals("home", EconomyService.normalizeCostCommand("/rarecandyessentials:home base"));

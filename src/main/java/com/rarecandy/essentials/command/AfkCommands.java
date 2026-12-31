@@ -1,33 +1,42 @@
 package com.rarecandy.essentials.command;
 
-import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+
 import com.rarecandy.essentials.chat.TablistService;
 import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.service.AfkService;
-import com.rarecandy.essentials.command.CommandHelper;
+import com.rarecandy.rarecandyapi.libs.admiral.annotations.Command;
+import com.rarecandy.rarecandyapi.libs.admiral.arguments.GreedyString;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.Optional;
 
+@Command("afk")
 public final class AfkCommands {
 
-    private AfkCommands() {
+    public AfkCommands() {
     }
 
-    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("afk")
-                .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_AFK))
-                .executes(ctx -> executeToggleAfk(ctx.getSource(), null))
-                .then(Commands.argument("reason", StringArgumentType.greedyString())
-                        .executes(ctx -> executeToggleAfk(ctx.getSource(), StringArgumentType.getString(ctx, "reason")))));
+    @Command
+    public void toggle(CommandContext<CommandSourceStack> ctx) {
+        CommandSourceStack source = ctx.getSource();
+        executeToggleAfk(source, null);
+    }
+
+    @Command
+    public void toggleWithReason(CommandContext<CommandSourceStack> ctx, GreedyString reason) {
+        CommandSourceStack source = ctx.getSource();
+        executeToggleAfk(source, reason != null ? reason.get() : null);
     }
 
     private static int executeToggleAfk(CommandSourceStack source, String reason) {
         LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
+        if (!EssentialsPermissions.has(source, EssentialsPermissions.CMD_AFK)) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, "&cYou do not have permission."));
+            return 0;
+        }
         Optional<ServerPlayer> playerOpt = CommandHelper.requirePlayerOrSendError(source, LocaleConfig.withPrefix(locale, locale.playerOnly()));
         if (playerOpt.isEmpty()) {
             return 0;

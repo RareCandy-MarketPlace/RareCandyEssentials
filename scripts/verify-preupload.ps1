@@ -366,15 +366,15 @@ try {
         }
 
         $expectedGen = @(
-            "config\core.toml",
-            "config\gameplay.toml",
-            "config\social.toml",
-            "config\economy.toml",
-            "config\moderation.toml",
-            "config\kits.toml",
-            "config\rewards.toml",
-            "config\custom_commands.toml",
-            "lang\messages.toml"
+            "config\core.json",
+            "config\gameplay.json",
+            "config\social.json",
+            "config\economy.json",
+            "config\moderation.json",
+            "config\kits.json",
+            "config\rewards.json",
+            "config\custom_commands.json",
+            "lang\messages.json"
         )
         $cfgBase = Join-Path $smokeDir "config\rarecandyessentials"
         $missingGen = @()

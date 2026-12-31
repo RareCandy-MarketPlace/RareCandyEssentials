@@ -106,6 +106,10 @@ public final class TomlConfigLoader {
             List<String> deprecatedPaths,
             boolean automaticUpgrade
     ) {
+        if (targetFile != null && targetFile.getFileName().toString().endsWith(".json")) {
+            return JsonConfigBridge.loadJsonOrMigrate(
+                    targetFile, relativeResourcePath, backupsDir, skipMergeSections, deprecatedPaths, automaticUpgrade);
+        }
         String resourceText = readDefaultResource(relativeResourcePath);
         CommentedConfig defaults = parseString(resourceText, relativeResourcePath + " (bundled default)");
 
@@ -192,7 +196,7 @@ public final class TomlConfigLoader {
         }
     }
 
-    private static List<String> findPresentPaths(CommentedConfig cfg, List<String> deprecatedPaths) {
+    static List<String> findPresentPaths(CommentedConfig cfg, List<String> deprecatedPaths) {
         List<String> present = new ArrayList<>();
         if (cfg == null || deprecatedPaths == null || deprecatedPaths.isEmpty()) {
             return present;
@@ -209,7 +213,7 @@ public final class TomlConfigLoader {
         return present;
     }
 
-    private static void removeDottedPath(CommentedConfig cfg, String dotted) {
+    static void removeDottedPath(CommentedConfig cfg, String dotted) {
         if (cfg == null || dotted == null || dotted.isBlank()) {
             return;
         }
@@ -220,6 +224,9 @@ public final class TomlConfigLoader {
     public static boolean save(Path targetFile, CommentedConfig config) {
         if (targetFile == null || config == null) {
             return false;
+        }
+        if (targetFile.getFileName().toString().endsWith(".json")) {
+            return JsonConfigBridge.saveJson(targetFile, config);
         }
         try {
             TomlWriter writer = TomlFormat.instance().createWriter();
@@ -293,7 +300,7 @@ public final class TomlConfigLoader {
         }
     }
 
-    private static boolean mergeMissingDefaults(
+    static boolean mergeMissingDefaults(
             CommentedConfig target,
             UnmodifiableCommentedConfig defaults,
             List<String> prefix,

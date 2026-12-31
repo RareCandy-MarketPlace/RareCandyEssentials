@@ -20,7 +20,8 @@ import java.util.concurrent.atomic.AtomicReference;
 
 public final class CustomCommandConfig {
 
-    public static final String FILE_NAME = "custom_commands.toml";
+    public static final String FILE_NAME = "custom_commands.json";
+    private static final String DEFAULT_RESOURCE = "config/custom_commands.toml";
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final AtomicReference<Snapshot> SNAPSHOT = new AtomicReference<>(Snapshot.defaults());
 
@@ -104,7 +105,7 @@ public final class CustomCommandConfig {
         Path file = resolveFile(configRootDir);
         CommentedConfig cfg = TomlConfigLoader.load(
                 file,
-                "config/" + FILE_NAME,
+                DEFAULT_RESOURCE,
                 TomlConfigLoader.backupsDir(baseDir),
                 Set.of("commands")
         );

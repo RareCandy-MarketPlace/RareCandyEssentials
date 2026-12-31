@@ -25,6 +25,7 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ClickType;
@@ -49,6 +50,7 @@ import net.minecraft.world.scores.Scoreboard;
 import net.minecraft.world.scores.Team;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -208,7 +210,7 @@ public final class VanishService {
                 broadcastVanishToggle(target, false, vc);
             }
         }
-        if (persist && EssentialsConfig.get().vanishPersistAcrossRelog()) {
+        if (persist && (!vanished || EssentialsConfig.get().vanishPersistAcrossRelog())) {
             EssentialsDatabase.saveVanishStateAsync(uuid, vanished, System.currentTimeMillis());
         }
     }
@@ -294,6 +296,13 @@ public final class VanishService {
         }
     }
 
+    public static String buildJoinVanishNotice(boolean persisted) {
+        if (persisted) {
+            return "&b[Vanish] &7You rejoined while still vanished. Use &e/vanish off &7to become visible.";
+        }
+        return "&b[Vanish] &7Auto-vanish enabled on join. Use &e/vanish off &7to become visible.";
+    }
+
     public static void loadVanishOnJoin(ServerPlayer player) {
         if (player == null) {
             return;
@@ -302,9 +311,34 @@ public final class VanishService {
         boolean persisted = EssentialsConfig.get().vanishPersistAcrossRelog() && VANISHED.contains(uuid);
         boolean autoJoin = EssentialsPermissions.hasExplicitOptIn(player, EssentialsPermissions.VANISH_JOIN);
         if (persisted || autoJoin) {
-            setVanished(player, true, autoJoin && !persisted, false);
+            setVanished(player, true, false, false);
+            MessageUtil.send(player, buildJoinVanishNotice(persisted));
         }
         applyAllVanishedToViewer(player);
+    }
+
+    public static void reapplyVanishState(ServerPlayer player) {
+        if (player == null) {
+            return;
+        }
+        if (isVanished(player.getUUID())) {
+            player.setInvisible(true);
+            applyVanishBuffs(player, VanishConfig.get());
+            syncVanishTeamForTarget(player, true);
+            hideFromAllNonSeers(player);
+        }
+        applyAllVanishedToViewer(player);
+    }
+
+    public static void refreshVanishTeams(MinecraftServer server) {
+        if (server == null || VANISHED.isEmpty()) {
+            return;
+        }
+        for (ServerPlayer vanished : server.getPlayerList().getPlayers()) {
+            if (isVanished(vanished.getUUID())) {
+                syncVanishTeamForTarget(vanished, true);
+            }
+        }
     }
 
     public static void applyAllVanishedToViewer(ServerPlayer viewer) {
@@ -352,9 +386,8 @@ public final class VanishService {
         PlayerTeam vanishTeam = buildClientVanishTeam();
         String memberName = member.getGameProfile().getName();
         if (add) {
-            if (VANISH_TEAM_SENT.add(viewer.getUUID())) {
-                viewer.connection.send(ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(vanishTeam, true));
-            }
+            boolean firstTime = VANISH_TEAM_SENT.add(viewer.getUUID());
+            viewer.connection.send(ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(vanishTeam, firstTime));
             viewer.connection.send(ClientboundSetPlayerTeamPacket.createPlayerPacket(
                     vanishTeam, memberName, ClientboundSetPlayerTeamPacket.Action.ADD));
             return;
@@ -409,6 +442,20 @@ public final class VanishService {
         target.serverLevel().getChunkSource().addEntity(target);
     }
 
+    public static int[] toEntityIdArray(int rootId, List<Integer> passengerIds) {
+        LinkedHashSet<Integer> ids = new LinkedHashSet<>();
+        ids.add(rootId);
+        if (passengerIds != null) {
+            ids.addAll(passengerIds);
+        }
+        int[] result = new int[ids.size()];
+        int idx = 0;
+        for (Integer id : ids) {
+            result[idx++] = id;
+        }
+        return result;
+    }
+
     public static void hideFromViewer(ServerPlayer viewer, ServerPlayer vanished) {
         if (viewer == null || vanished == null) {
             return;
@@ -416,7 +463,18 @@ public final class VanishService {
         if (EssentialsConfig.get().vanishHideFromTabList()) {
             viewer.connection.send(new ClientboundPlayerInfoRemovePacket(List.of(vanished.getUUID())));
         }
-        viewer.connection.send(new ClientboundRemoveEntitiesPacket(vanished.getId()));
+        if (VANISH_TEAM_SENT.contains(viewer.getUUID())) {
+            viewer.connection.send(ClientboundSetPlayerTeamPacket.createPlayerPacket(
+                    buildClientVanishTeam(),
+                    vanished.getGameProfile().getName(),
+                    ClientboundSetPlayerTeamPacket.Action.REMOVE
+            ));
+        }
+        List<Integer> passengerIds = new ArrayList<>();
+        for (Entity passenger : vanished.getIndirectPassengers()) {
+            passengerIds.add(passenger.getId());
+        }
+        viewer.connection.send(new ClientboundRemoveEntitiesPacket(toEntityIdArray(vanished.getId(), passengerIds)));
     }
 
     public static void tickActionBar(MinecraftServer server) {

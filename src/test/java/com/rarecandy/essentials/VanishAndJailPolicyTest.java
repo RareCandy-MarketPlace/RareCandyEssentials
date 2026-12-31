@@ -1,14 +1,18 @@
 package com.rarecandy.essentials;
 
 import com.rarecandy.essentials.config.EssentialsConfig;
+import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.service.InventoryInspectionService;
 import com.rarecandy.essentials.service.JailService;
 import com.rarecandy.essentials.service.VanishService;
 import com.rarecandy.essentials.storage.StoredLocation;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -86,5 +90,37 @@ class VanishAndJailPolicyTest {
         assertEquals("hello world", InventoryInspectionService.stripSudoChatPrefix("c:hello world"));
         assertFalse(InventoryInspectionService.isSudoChat("/spawn"));
         assertEquals("/spawn", InventoryInspectionService.stripSudoChatPrefix("/spawn"));
+    }
+
+    @Test
+    void rejectsWildcardsForExplicitVanishJoinOptIn() {
+        Map<String, Boolean> wildcardOnly = Map.of(
+                "*", true,
+                "rarecandyessentials.*", true,
+                "rarecandyessentials.vanish.*", true
+        );
+        assertFalse(EssentialsPermissions.matchesExplicitPermissionMap(wildcardOnly, EssentialsPermissions.VANISH_JOIN));
+
+        Map<String, Boolean> explicitFalse = Map.of(
+                "*", true,
+                "rarecandyessentials.vanish.join", false
+        );
+        assertFalse(EssentialsPermissions.matchesExplicitPermissionMap(explicitFalse, EssentialsPermissions.VANISH_JOIN));
+
+        Map<String, Boolean> explicitTrue = Map.of(
+                "RareCandyEssentials.Vanish.Join", true
+        );
+        assertTrue(EssentialsPermissions.matchesExplicitPermissionMap(explicitTrue, EssentialsPermissions.VANISH_JOIN));
+        assertFalse(EssentialsPermissions.matchesExplicitPermissionMap(null, EssentialsPermissions.VANISH_JOIN));
+    }
+
+    @Test
+    void collectsRootAndPassengerIdsAndBuildsJoinNotices() {
+        assertArrayEquals(new int[]{42}, VanishService.toEntityIdArray(42, List.of()));
+        assertArrayEquals(new int[]{42, 99, 100}, VanishService.toEntityIdArray(42, List.of(99, 42, 100, 99)));
+        assertTrue(VanishService.buildJoinVanishNotice(true).contains("/vanish off"));
+        assertTrue(VanishService.buildJoinVanishNotice(false).contains("/vanish off"));
+        assertTrue(VanishService.buildJoinVanishNotice(true).toLowerCase().contains("rejoined"));
+        assertTrue(VanishService.buildJoinVanishNotice(false).toLowerCase().contains("auto-vanish"));
     }
 }

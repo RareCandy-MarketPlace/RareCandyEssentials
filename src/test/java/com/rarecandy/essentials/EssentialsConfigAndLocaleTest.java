@@ -24,10 +24,10 @@ class EssentialsConfigAndLocaleTest {
         EssentialsConfig.ConfigSnapshot config = EssentialsConfig.load(tempDir);
         LocaleConfig.LocaleSnapshot locale = LocaleConfig.load(tempDir);
 
-        assertTrue(Files.exists(EssentialsConfig.resolveSectionFile(tempDir, "core.toml")));
-        assertTrue(Files.exists(EssentialsConfig.resolveSectionFile(tempDir, "gameplay.toml")));
-        assertTrue(Files.exists(EssentialsConfig.resolveSectionFile(tempDir, "social.toml")));
-        assertTrue(Files.exists(EssentialsConfig.resolveSectionFile(tempDir, "economy.toml")));
+        assertTrue(Files.exists(EssentialsConfig.resolveSectionFile(tempDir, "core.json")));
+        assertTrue(Files.exists(EssentialsConfig.resolveSectionFile(tempDir, "gameplay.json")));
+        assertTrue(Files.exists(EssentialsConfig.resolveSectionFile(tempDir, "social.json")));
+        assertTrue(Files.exists(EssentialsConfig.resolveSectionFile(tempDir, "economy.json")));
         assertTrue(Files.exists(LocaleConfig.resolveLocaleFile(tempDir)));
 
         assertTrue(config.isModuleEnabled("core"));
@@ -128,11 +128,11 @@ class EssentialsConfigAndLocaleTest {
 
     @Test
     void corruptTomlCreatesBackupAndRecovers(@TempDir Path tempDir) throws Exception {
-        Path coreFile = EssentialsConfig.resolveSectionFile(tempDir, "core.toml");
+        Path coreFile = EssentialsConfig.resolveSectionFile(tempDir, "core.json");
         Path localeFile = LocaleConfig.resolveLocaleFile(tempDir);
         Files.createDirectories(coreFile.getParent());
         Files.createDirectories(localeFile.getParent());
-        Files.writeString(coreFile, "[modules\nbad = = toml", StandardCharsets.UTF_8);
+        Files.writeString(coreFile, "{bad json", StandardCharsets.UTF_8);
         Files.writeString(localeFile, "   ", StandardCharsets.UTF_8);
 
         EssentialsConfig.ConfigSnapshot config = EssentialsConfig.load(tempDir);
@@ -141,10 +141,13 @@ class EssentialsConfigAndLocaleTest {
         assertTrue(config.isModuleEnabled("spawn"));
         assertFalse(locale.spawnSet().isBlank());
 
-        try (Stream<Path> files = Files.list(EssentialsConfig.resolveBackupsDir(tempDir))) {
+        try (Stream<Path> files = Files.list(EssentialsConfig.resolveConfigDir(tempDir))) {
             List<String> names = files.map(p -> p.getFileName().toString()).toList();
-            assertTrue(names.stream().anyMatch(n -> n.startsWith("core.toml.corrupt-") && n.endsWith(".bak")));
-            assertTrue(names.stream().anyMatch(n -> n.startsWith("messages.toml.corrupt-") && n.endsWith(".bak")));
+            assertTrue(names.stream().anyMatch(n -> n.startsWith("core.json.broken-")));
+        }
+        try (Stream<Path> files = Files.list(EssentialsConfig.resolveLangDir(tempDir))) {
+            List<String> names = files.map(p -> p.getFileName().toString()).toList();
+            assertTrue(names.stream().anyMatch(n -> n.startsWith("messages.json.broken-")));
         }
     }
 

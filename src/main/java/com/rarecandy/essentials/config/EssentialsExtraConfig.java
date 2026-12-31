@@ -26,7 +26,7 @@ public final class EssentialsExtraConfig {
         Path file = TomlConfigLoader.configDir(baseDir).resolve(SplitTomlConfigs.GAMEPLAY_FILE);
         CommentedConfig cfg = TomlConfigLoader.load(
                 file,
-                "config/" + SplitTomlConfigs.GAMEPLAY_FILE,
+                "config/gameplay.toml",
                 TomlConfigLoader.backupsDir(baseDir),
                 Set.of("rtp.centers")
         );

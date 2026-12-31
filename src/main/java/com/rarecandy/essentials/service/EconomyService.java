@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.storage.EssentialsDatabase;
 import com.rarecandy.rarecandyapi.cooldown.CooldownManager;
+import com.rarecandy.rarecandyapi.database.DatabaseManager;
 import com.rarecandy.rarecandyapi.economy.Currency;
 import com.rarecandy.rarecandyapi.economy.CurrencyRef;
 import com.rarecandy.rarecandyapi.economy.EconomyHelper;
@@ -407,7 +408,7 @@ public final class EconomyService {
                 onlineSnapshot.put(p.getUUID(), p.getGameProfile().getName());
             }
         }
-        CompletableFuture<BaltopSnapshot> future = Scheduler.asyncSupply(() -> {
+        CompletableFuture<BaltopSnapshot> future = DatabaseManager.trackTask(Scheduler.asyncSupply(() -> {
             Map<UUID, String> names = new LinkedHashMap<>(onlineSnapshot);
             for (EssentialsDatabase.KnownUserEntry known : EssentialsDatabase.loadAllKnownUsersSync()) {
                 if (known.uuid() == null) {
@@ -453,7 +454,7 @@ public final class EconomyService {
             );
             BALTOP_CACHE.set(snap);
             return snap;
-        });
+        }));
         BALTOP_IN_FLIGHT.set(future);
         future.whenComplete((res, err) -> {
             if (err != null) {

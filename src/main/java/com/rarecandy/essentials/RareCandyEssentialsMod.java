@@ -138,7 +138,7 @@ public class RareCandyEssentialsMod {
     }
 
     private void onRegisterCommands(RegisterCommandsEvent event) {
-        CommandRegistrar.register(event.getDispatcher());
+        CommandRegistrar.register(event.getDispatcher(), event.getBuildContext());
     }
 
     private void onServerStarting(ServerStartingEvent event) {

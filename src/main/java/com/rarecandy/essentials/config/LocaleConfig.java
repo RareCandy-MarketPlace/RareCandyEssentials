@@ -12,7 +12,8 @@ import java.util.concurrent.atomic.AtomicReference;
 
 public final class LocaleConfig {
 
-    public static final String LOCALE_FILE_NAME = "messages.toml";
+    public static final String LOCALE_FILE_NAME = "messages.json";
+    private static final String DEFAULT_RESOURCE = "lang/messages.toml";
     private static final Gson GSON = new Gson();
     private static final List<String> SECTION_ORDER = List.of(
             "general",
@@ -42,7 +43,7 @@ public final class LocaleConfig {
         Path baseDir = EssentialsConfig.resolveModDir(configRootDir);
         TomlConfigLoader.ensureDirectories(baseDir);
         Path file = resolveLocaleFile(configRootDir);
-        CommentedConfig cfg = TomlConfigLoader.load(file, "lang/" + LOCALE_FILE_NAME, TomlConfigLoader.backupsDir(baseDir));
+        CommentedConfig cfg = TomlConfigLoader.load(file, DEFAULT_RESOURCE, TomlConfigLoader.backupsDir(baseDir));
         RawLocale raw = fromToml(cfg);
         LocaleSnapshot snapshot = LocaleSnapshot.fromRaw(raw);
         SNAPSHOT.set(snapshot);

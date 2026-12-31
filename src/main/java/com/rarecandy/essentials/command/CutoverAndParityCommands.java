@@ -20,6 +20,7 @@ import com.rarecandy.essentials.storage.UserData;
 import com.rarecandy.essentials.storage.UserRepository;
 import com.rarecandy.essentials.util.PlayerLookupService;
 import com.rarecandy.essentials.command.CommandHelper;
+import com.rarecandy.rarecandyapi.database.DatabaseManager;
 import com.rarecandy.rarecandyapi.player.PlayerUtil;
 import com.rarecandy.rarecandyapi.scheduler.Scheduler;
 import com.rarecandy.rarecandyapi.text.MessageUtil;
@@ -293,7 +294,7 @@ public final class CutoverAndParityCommands {
         }
         UUID targetUuid = lookup.uuid();
         String resolvedName = lookup.name();
-        Scheduler.async(() -> {
+        DatabaseManager.runAsyncDbTask(() -> {
             Optional<StoredLocation> locOpt = TeleportService.resolveOfflineLocation(source.getServer(), targetUuid);
             Scheduler.sync(() -> {
                 if (staff.hasDisconnected()) {

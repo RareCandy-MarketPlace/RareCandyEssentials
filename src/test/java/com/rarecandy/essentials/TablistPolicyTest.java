@@ -82,9 +82,9 @@ class TablistPolicyTest {
         assertEquals("{rank}&r&f{displayname}{afk_tag}", cfg.tablistFormat());
         assertEquals(" &7[AFK]", cfg.tablistAfkTag());
 
-        String merged = Files.readString(cfgDir.resolve("social.toml"), StandardCharsets.UTF_8);
-        assertTrue(merged.contains("[tablist]"));
-        assertTrue(merged.contains("enable_tablist_formatting"));
-        assertTrue(merged.contains("auto_disable_mod_ids"));
+        String merged = Files.readString(cfgDir.resolve("social.json"), StandardCharsets.UTF_8);
+        assertTrue(merged.contains("\"tablist\""));
+        assertTrue(merged.contains("\"enable_tablist_formatting\""));
+        assertTrue(merged.contains("\"auto_disable_mod_ids\""));
     }
 }

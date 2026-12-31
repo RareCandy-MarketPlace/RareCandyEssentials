@@ -4,6 +4,8 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.customcmd.CustomCommandService;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
+import com.rarecandy.rarecandyapi.command.CommandRegistry;
+import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 
 import java.util.ArrayList;
@@ -240,6 +242,10 @@ public final class CommandRegistrar {
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        register(dispatcher, null);
+    }
+
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext buildContext) {
         EssentialsConfig.ConfigSnapshot config = EssentialsConfig.get();
         EssentialsAdminCommand.register(dispatcher);
         if (EssentialsConfig.masterModules().essentialsCore()) {
@@ -269,7 +275,7 @@ public final class CommandRegistrar {
             SocialCommands.register(dispatcher);
         }
         if (config.isModuleEnabled("afk")) {
-            AfkCommands.register(dispatcher);
+            CommandRegistry.register(dispatcher, buildContext, AfkCommands.class);
         }
         if (config.isModuleEnabled("mail")) {
             MailCommands.register(dispatcher);

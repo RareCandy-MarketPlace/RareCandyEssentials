@@ -94,9 +94,9 @@ class CustomCommandBridgeTest {
     void generatesNewTomlConfigsWithoutOverwritingExistingCore(@TempDir Path tempDir) throws Exception {
         EssentialsConfig.load(tempDir);
 
-        Path coreFile = EssentialsConfig.resolveSectionFile(tempDir, "core.toml");
+        Path coreFile = EssentialsConfig.resolveSectionFile(tempDir, "core.json");
         String customCore = Files.readString(coreFile, StandardCharsets.UTF_8)
-                .replace("debug = false", "debug = true");
+                .replace("\"debug\": false", "\"debug\": true");
         Files.writeString(coreFile, customCore, StandardCharsets.UTF_8);
 
         KitConfigStore.LoadedData kits = KitConfigStore.loadAll(tempDir, Map.of());
@@ -112,6 +112,6 @@ class CustomCommandBridgeTest {
         assertFalse(custom.commands().get("endbattle").blockInBattle());
         assertTrue(custom.commands().get("pokehealme").blockInBattle());
 
-        assertTrue(Files.readString(coreFile, StandardCharsets.UTF_8).contains("debug = true"));
+        assertTrue(Files.readString(coreFile, StandardCharsets.UTF_8).contains("\"debug\": true"));
     }
 }

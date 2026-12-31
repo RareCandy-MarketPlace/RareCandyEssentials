@@ -192,7 +192,7 @@ public final class EssentialsAdminCommand {
         try {
             LocaleConfig.load(configRoot);
         } catch (Exception ex) {
-            issues.add("lang/messages.toml");
+            issues.add("lang/messages.json");
             LOGGER.error("[RareCandyEssentials] Failed to reload lang/messages.toml: {}", ex.getMessage(), ex);
         }
 
@@ -206,21 +206,21 @@ public final class EssentialsAdminCommand {
         try {
             WorthConfig.load(configRoot);
         } catch (Exception ex) {
-            issues.add("config/economy.toml");
+            issues.add("config/economy.json");
             LOGGER.error("[RareCandyEssentials] Failed to reload worth prices from config/economy.toml: {}", ex.getMessage(), ex);
         }
 
         try {
             CustomCommandConfig.load(configRoot);
         } catch (Exception ex) {
-            issues.add("config/custom_commands.toml");
+            issues.add("config/custom_commands.json");
             LOGGER.error("[RareCandyEssentials] Failed to reload config/custom_commands.toml: {}", ex.getMessage(), ex);
         }
 
         try {
             KitService.reload(configRoot);
         } catch (Exception ex) {
-            issues.add("config/kits.toml");
+            issues.add("config/kits.json");
             LOGGER.error("[RareCandyEssentials] Failed to reload config/kits.toml and kits/*.toml: {}", ex.getMessage(), ex);
         }
 
@@ -230,7 +230,7 @@ public final class EssentialsAdminCommand {
                 RewardService.reloadChestsFromDatabase();
             }
         } catch (Exception ex) {
-            issues.add("config/rewards.toml");
+            issues.add("config/rewards.json");
             LOGGER.error("[RareCandyEssentials] Failed to reload rewards configs: {}", ex.getMessage(), ex);
         }
 
@@ -377,7 +377,7 @@ public final class EssentialsAdminCommand {
         String mode = apply ? (overwrite ? "apply (overwrite)" : "apply (skip conflicts)") : "dryrun";
         CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale,
                 "&7Starting FTB Essentials import [" + mode + "] from &f" + targetDir + "&7..."));
-        Scheduler.async(() -> {
+        DatabaseManager.runAsyncDbTask(() -> {
             FtbEssentialsImporter.ImportReport report = FtbEssentialsImporter.runImport(targetDir, apply, overwrite);
             Scheduler.sync(() -> {
                 if (apply && report.warpsImported() > 0 && DatabaseManager.isAvailable()) {

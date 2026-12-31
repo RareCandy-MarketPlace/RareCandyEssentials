@@ -19,7 +19,8 @@ import java.util.concurrent.atomic.AtomicReference;
 
 public final class ModerationConfig {
 
-    public static final String FILE_NAME = "moderation.toml";
+    public static final String FILE_NAME = "moderation.json";
+    public static final String DEFAULT_RESOURCE = "config/moderation.toml";
 
     private static final AtomicReference<ModerationSnapshot> SNAPSHOT =
             new AtomicReference<>(ModerationSnapshot.defaults());
@@ -54,7 +55,7 @@ public final class ModerationConfig {
         Path file = TomlConfigLoader.configDir(baseDir).resolve(FILE_NAME);
         CommentedConfig cfg = TomlConfigLoader.load(
                 file,
-                "config/" + FILE_NAME,
+                DEFAULT_RESOURCE,
                 TomlConfigLoader.backupsDir(baseDir),
                 Set.of(
                         "exempt_and_limits.max_ban_duration_by_group",
@@ -77,7 +78,7 @@ public final class ModerationConfig {
         Path file = TomlConfigLoader.configDir(baseDir).resolve(FILE_NAME);
         CommentedConfig cfg = TomlConfigLoader.load(
                 file,
-                "config/" + FILE_NAME,
+                DEFAULT_RESOURCE,
                 TomlConfigLoader.backupsDir(baseDir),
                 Set.of(
                         "exempt_and_limits.max_ban_duration_by_group",

@@ -317,15 +317,26 @@ public final class ModerationListener {
     }
 
     @SubscribeEvent
+    public void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (!EssentialsConfig.get().isModuleEnabled("moderation")) {
+            return;
+        }
+        if (event.getEntity() instanceof ServerPlayer player) {
+            Scheduler.sync(() -> {
+                if (!player.hasDisconnected()) {
+                    VanishService.reapplyVanishState(player);
+                }
+            });
+        }
+    }
+
+    @SubscribeEvent
     public void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (!EssentialsConfig.get().isModuleEnabled("moderation")) {
             return;
         }
         if (event.getEntity() instanceof ServerPlayer player) {
-            if (VanishService.isVanished(player.getUUID())) {
-                VanishService.hideFromAllNonSeers(player);
-            }
-            VanishService.applyAllVanishedToViewer(player);
+            VanishService.reapplyVanishState(player);
         }
     }
 
@@ -349,6 +360,7 @@ public final class ModerationListener {
             if (actionBarTickCounter >= 2) {
                 actionBarTickCounter = 0;
                 VanishService.tickActionBar(server);
+                VanishService.refreshVanishTeams(server);
             }
             LiteBansExtraConfig.Snapshot extraCfg = LiteBansExtraConfig.get();
             if (extraCfg.crossServerSyncEnabled() && !DatabaseManager.isSQLite()) {

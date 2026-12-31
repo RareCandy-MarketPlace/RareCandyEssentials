@@ -4,8 +4,10 @@ import com.electronwill.nightconfig.core.CommentedConfig;
 import com.electronwill.nightconfig.core.UnmodifiableConfig;
 import com.mojang.logging.LogUtils;
 import com.rarecandy.essentials.config.EssentialsConfig;
+import com.rarecandy.essentials.config.JsonConfigBridge;
 import com.rarecandy.essentials.config.TomlConfigLoader;
 import com.rarecandy.essentials.storage.EssentialsDatabase;
+import com.rarecandy.rarecandyapi.config.JsonConfigHelper;
 import org.slf4j.Logger;
 
 import java.io.IOException;
@@ -24,7 +26,8 @@ import java.util.stream.Stream;
 
 public final class KitConfigStore {
 
-    public static final String KITS_CONFIG_FILE = "kits.toml";
+    public static final String KITS_CONFIG_FILE = "kits.json";
+    private static final String KITS_CONFIG_DEFAULT_RESOURCE = "config/kits.toml";
     private static final List<String> BUNDLED_EXAMPLE_KITS = List.of(
             "starter.toml",
             "rank_vip.toml",
@@ -85,7 +88,7 @@ public final class KitConfigStore {
     }
 
     public static Path resolveKitFile(Path configRootDir, String kitId) {
-        return resolveKitsDir(configRootDir).resolve(KitDefinition.normalizeId(kitId) + ".toml");
+        return resolveKitsDir(configRootDir).resolve(KitDefinition.normalizeId(kitId) + ".json");
     }
 
     public static LoadedData loadAll(Path configRootDir, Map<String, EssentialsDatabase.KitRow> legacyDbKits) {
@@ -97,7 +100,7 @@ public final class KitConfigStore {
 
         CommentedConfig cfg = TomlConfigLoader.load(
                 cfgFile,
-                "config/" + KITS_CONFIG_FILE,
+                KITS_CONFIG_DEFAULT_RESOURCE,
                 backupsDir,
                 Set.of("categories", "gui.categories")
         );
@@ -182,7 +185,13 @@ public final class KitConfigStore {
             return true;
         }
         try (Stream<Path> stream = Files.list(kitsDir)) {
-            return stream.noneMatch(p -> Files.isRegularFile(p) && p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".toml"));
+            return stream.noneMatch(p -> {
+                if (!Files.isRegularFile(p)) {
+                    return false;
+                }
+                String lower = p.getFileName().toString().toLowerCase(Locale.ROOT);
+                return lower.endsWith(".json") || lower.endsWith(".toml");
+            });
         } catch (IOException ex) {
             LOGGER.warn("[RareCandyEssentials] Failed inspecting kits directory '{}': {}", kitsDir, ex.getMessage());
             return false;
@@ -193,16 +202,18 @@ public final class KitConfigStore {
         try {
             Files.createDirectories(kitsDir);
             for (String fileName : BUNDLED_EXAMPLE_KITS) {
-                Path target = kitsDir.resolve(fileName);
+                String jsonName = fileName.replace(".toml", ".json");
+                Path target = kitsDir.resolve(jsonName);
                 if (Files.exists(target)) {
                     continue;
                 }
                 String template = TomlConfigLoader.readDefaultResource("kits/" + fileName);
                 if (!template.isEmpty()) {
-                    TomlConfigLoader.writeStringAtomically(target, template);
+                    CommentedConfig parsed = TomlConfigLoader.parseString(template, "kits/" + fileName);
+                    JsonConfigHelper.save(target, JsonConfigBridge.toOrderedMap(parsed));
                 }
             }
-            LOGGER.info("[RareCandyEssentials] Seeded {} example kit file(s) into '{}'.", BUNDLED_EXAMPLE_KITS.size(), kitsDir);
+            LOGGER.info("[RareCandyEssentials] Seeded {} example kit JSON file(s) into '{}'.", BUNDLED_EXAMPLE_KITS.size(), kitsDir);
         } catch (IOException ex) {
             LOGGER.error("[RareCandyEssentials] Failed seeding example kits into '{}': {}", kitsDir, ex.getMessage());
         }
@@ -250,7 +261,7 @@ public final class KitConfigStore {
             }
         }
         if (migrated > 0) {
-            LOGGER.info("[RareCandyEssentials] Exported {} legacy database kit(s) into kits/*.toml.", migrated);
+            LOGGER.info("[RareCandyEssentials] Exported {} legacy database kit(s) into kits/*.json.", migrated);
         }
     }
 
@@ -305,9 +316,39 @@ public final class KitConfigStore {
         if (kitsDir == null || !Files.exists(kitsDir)) {
             return result;
         }
-        List<Path> files = new ArrayList<>();
+        List<Path> legacyTomls = new ArrayList<>();
         try (Stream<Path> stream = Files.list(kitsDir)) {
             stream.filter(p -> Files.isRegularFile(p) && p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".toml"))
+                    .sorted(Comparator.comparing(p -> p.getFileName().toString().toLowerCase(Locale.ROOT)))
+                    .forEach(legacyTomls::add);
+        } catch (IOException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed scanning legacy kit TOML files in '{}': {}", kitsDir, ex.getMessage());
+        }
+        for (Path tomlFile : legacyTomls) {
+            String fileName = tomlFile.getFileName().toString();
+            String id = KitDefinition.normalizeId(fileName.substring(0, fileName.length() - ".toml".length()));
+            if (id.isEmpty()) {
+                continue;
+            }
+            Path jsonFile = kitsDir.resolve(id + ".json");
+            if (Files.exists(jsonFile)) {
+                continue;
+            }
+            try {
+                String text = Files.readString(tomlFile);
+                CommentedConfig parsed = TomlConfigLoader.parseString(text, tomlFile.toString());
+                JsonConfigHelper.save(jsonFile, JsonConfigBridge.toOrderedMap(parsed));
+                LOGGER.info("[RareCandyEssentials] Migrated legacy kit '{}' to '{}'.", fileName, jsonFile.getFileName());
+            } catch (Exception ex) {
+                LOGGER.error("[RareCandyEssentials] Failed migrating legacy kit '{}': {}. Backing up to '{}'.",
+                        tomlFile, ex.getMessage(), backupsDir);
+                TomlConfigLoader.backupCorruptFile(tomlFile, backupsDir);
+            }
+        }
+
+        List<Path> files = new ArrayList<>();
+        try (Stream<Path> stream = Files.list(kitsDir)) {
+            stream.filter(p -> Files.isRegularFile(p) && p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".json"))
                     .sorted(Comparator.comparing(p -> p.getFileName().toString().toLowerCase(Locale.ROOT)))
                     .forEach(files::add);
         } catch (IOException ex) {
@@ -317,13 +358,15 @@ public final class KitConfigStore {
 
         for (Path file : files) {
             String fileName = file.getFileName().toString();
-            String id = KitDefinition.normalizeId(fileName.substring(0, fileName.length() - ".toml".length()));
+            String id = KitDefinition.normalizeId(fileName.substring(0, fileName.length() - ".json".length()));
             if (id.isEmpty()) {
                 continue;
             }
             try {
-                String text = Files.readString(file);
-                CommentedConfig cfg = TomlConfigLoader.parseString(text, file.toString());
+                CommentedConfig cfg = JsonConfigBridge.readJsonFile(file);
+                if (cfg == null) {
+                    continue;
+                }
                 KitDefinition def = parseKitDefinition(id, cfg, settings);
                 result.put(def.id(), def);
             } catch (Exception ex) {
@@ -517,7 +560,7 @@ public final class KitConfigStore {
         Path cfgFile = resolveConfigFile(configRootDir);
         CommentedConfig cfg = TomlConfigLoader.load(
                 cfgFile,
-                "config/" + KITS_CONFIG_FILE,
+                KITS_CONFIG_DEFAULT_RESOURCE,
                 TomlConfigLoader.backupsDir(baseDir),
                 Set.of("categories")
         );
@@ -553,7 +596,7 @@ public final class KitConfigStore {
         Path cfgFile = resolveConfigFile(configRootDir);
         CommentedConfig cfg = TomlConfigLoader.load(
                 cfgFile,
-                "config/" + KITS_CONFIG_FILE,
+                KITS_CONFIG_DEFAULT_RESOURCE,
                 TomlConfigLoader.backupsDir(baseDir),
                 Set.of("categories")
         );

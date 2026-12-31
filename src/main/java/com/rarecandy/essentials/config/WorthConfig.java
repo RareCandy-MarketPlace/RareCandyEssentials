@@ -19,7 +19,8 @@ import java.util.concurrent.atomic.AtomicReference;
 
 public final class WorthConfig {
 
-    public static final String WORTH_FILE_NAME = "economy.toml";
+    public static final String WORTH_FILE_NAME = "economy.json";
+    private static final String DEFAULT_RESOURCE = "config/economy.toml";
     private static final String WORTH_SECTION = "worth_prices";
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final AtomicReference<WorthSnapshot> SNAPSHOT = new AtomicReference<>(WorthSnapshot.defaults());
@@ -36,7 +37,7 @@ public final class WorthConfig {
         TomlConfigLoader.ensureDirectories(baseDir);
         Path file = resolveWorthFile(configRootDir);
         CommentedConfig cfg = TomlConfigLoader.load(
-                file, "config/" + WORTH_FILE_NAME, TomlConfigLoader.backupsDir(baseDir), Set.of("command_costs.commands", WORTH_SECTION));
+                file, DEFAULT_RESOURCE, TomlConfigLoader.backupsDir(baseDir), Set.of("command_costs.commands", WORTH_SECTION));
         RawWorth raw = fromToml(cfg);
         WorthSnapshot snapshot = WorthSnapshot.fromRaw(raw);
         SNAPSHOT.set(snapshot);
@@ -51,7 +52,7 @@ public final class WorthConfig {
         TomlConfigLoader.ensureDirectories(baseDir);
         Path file = resolveWorthFile(configRootDir);
         CommentedConfig cfg = TomlConfigLoader.load(
-                file, "config/" + WORTH_FILE_NAME, TomlConfigLoader.backupsDir(baseDir), Set.of("command_costs.commands", WORTH_SECTION));
+                file, DEFAULT_RESOURCE, TomlConfigLoader.backupsDir(baseDir), Set.of("command_costs.commands", WORTH_SECTION));
         CommentedConfig pricesCfg = TomlConfigLoader.newOrderedConfig();
         TreeMap<String, BigDecimal> sorted = new TreeMap<>(snapshot.prices());
         for (Map.Entry<String, BigDecimal> entry : sorted.entrySet()) {

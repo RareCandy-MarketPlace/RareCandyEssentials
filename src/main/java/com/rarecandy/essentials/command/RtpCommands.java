@@ -106,7 +106,7 @@ public final class RtpCommands {
         EssentialsConfig.RtpCenter center = new EssentialsConfig.RtpCenter(player.getX(), player.getZ(), minR, maxR);
         EssentialsConfig.ConfigSnapshot updated = config.withRtpCenter(worldId, center);
         if (!EssentialsConfig.saveRtpCenters(FMLPaths.CONFIGDIR.get(), updated)) {
-            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, "&cFailed to save config/gameplay.toml."));
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, "&cFailed to save config/gameplay.json."));
             return 0;
         }
         CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale,

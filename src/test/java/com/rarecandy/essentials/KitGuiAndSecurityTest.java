@@ -185,16 +185,17 @@ class KitGuiAndSecurityTest {
 
         assertTrue(KitConfigStore.saveKit(tempDir, kit));
         String savedText = Files.readString(KitConfigStore.resolveKitFile(tempDir, "fullcap"), StandardCharsets.UTF_8);
-        assertTrue(savedText.contains("RareCandyEssentials - Kit Definition (fullcap)"));
-        assertTrue(savedText.contains("#"));
-        assertTrue(savedText.contains("preview_rows = 5"));
-        assertTrue(savedText.contains("preview_decorations"));
+        assertTrue(savedText.trim().startsWith("{"));
+        assertTrue(savedText.contains("\"preview_rows\": 5"));
+        assertTrue(savedText.contains("\"preview_decorations\""));
 
         Path kitsCfgPath = KitConfigStore.resolveConfigFile(tempDir);
-        Files.createDirectories(kitsCfgPath.getParent());
+        Path legacyKitsToml = kitsCfgPath.resolveSibling("kits.toml");
+        Files.deleteIfExists(kitsCfgPath);
+        Files.createDirectories(legacyKitsToml.getParent());
         String customKitsCfg = TomlConfigLoader.readDefaultResource("config/kits.toml")
                 + "\n[gui.categories.custom]\ntitle = \"&dCustom\"\nrows = 3\n";
-        Files.writeString(kitsCfgPath, customKitsCfg, StandardCharsets.UTF_8);
+        Files.writeString(legacyKitsToml, customKitsCfg, StandardCharsets.UTF_8);
 
         KitConfigStore.LoadedData loaded = KitConfigStore.loadAll(tempDir, Map.of());
         KitDefinition roundTripped = loaded.kits().get("fullcap");

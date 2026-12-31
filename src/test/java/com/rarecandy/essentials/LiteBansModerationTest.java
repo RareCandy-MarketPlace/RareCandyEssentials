@@ -132,10 +132,11 @@ class LiteBansModerationTest {
     }
 
     @Test
-    void moderationTomlAutoMergesAndPreservesCustomizations(@TempDir Path tempDir) throws Exception {
-        Path modFile = ModerationConfig.resolveFile(tempDir);
-        Files.createDirectories(modFile.getParent());
-        Files.writeString(modFile, "[general]\nserver_name = \"My Custom Pixelmon\"\nsilent_by_default = true\n",
+    void moderationLegacyTomlMigratesToJsonAndPreservesCustomizations(@TempDir Path tempDir) throws Exception {
+        Path modJson = ModerationConfig.resolveFile(tempDir);
+        Path modToml = modJson.resolveSibling("moderation.toml");
+        Files.createDirectories(modToml.getParent());
+        Files.writeString(modToml, "[general]\nserver_name = \"My Custom Pixelmon\"\nsilent_by_default = true\n",
                 StandardCharsets.UTF_8);
 
         ModerationConfig.ModerationSnapshot snap = ModerationConfig.load(tempDir);
@@ -146,10 +147,11 @@ class LiteBansModerationTest {
         assertTrue(snap.muteBlockedCommands().contains("msg"));
         assertFalse(snap.warningActions().isEmpty());
 
-        String raw = Files.readString(modFile, StandardCharsets.UTF_8);
-        assertTrue(raw.contains("#"));
+        assertTrue(Files.isRegularFile(modJson));
+        String raw = Files.readString(modJson, StandardCharsets.UTF_8);
+        assertTrue(raw.trim().startsWith("{"));
         for (int i = 0; i < raw.length(); i++) {
-            assertTrue(raw.charAt(i) <= 127, "Non-ASCII char in moderation.toml at " + i);
+            assertTrue(raw.charAt(i) <= 127, "Non-ASCII char in moderation.json at " + i);
         }
     }
 

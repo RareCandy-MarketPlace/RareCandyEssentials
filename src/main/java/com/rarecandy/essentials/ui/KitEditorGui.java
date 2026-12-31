@@ -287,7 +287,7 @@ public final class KitEditorGui {
         LockedChestMenu.setLockedItem(container, 23,
                 ItemBuilder.of(Items.LIME_CONCRETE)
                         .name("&a&lSave & Reload")
-                        .lore("&7Writes documented kits/" + kit.id() + ".toml", "&7Does not reset player cooldowns.")
+                        .lore("&7Writes kits/" + kit.id() + ".json", "&7Does not reset player cooldowns.")
                         .build());
         handlers.put(23, ctx -> {
             boolean ok = KitService.updateDefinition(kit);

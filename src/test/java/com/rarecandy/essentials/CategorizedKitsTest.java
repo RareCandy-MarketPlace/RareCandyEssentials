@@ -151,19 +151,18 @@ class CategorizedKitsTest {
     }
 
     @Test
-    void preservesCommentsWhenAddingAndDeletingCategory(@TempDir Path tempDir) throws Exception {
+    void addsAndDeletesCategoryInJson(@TempDir Path tempDir) throws Exception {
         KitConfigStore.loadAll(tempDir, Map.of());
         Path file = KitConfigStore.resolveConfigFile(tempDir);
         assertTrue(KitConfigStore.addOrUpdateCategory(tempDir, new KitCategory(
                 "donator", "&dDonator Kits", "minecraft:diamond", 5, List.of("&7Supporter packs."), "", false
         )));
         String afterAdd = Files.readString(file, StandardCharsets.UTF_8);
-        assertTrue(afterAdd.contains("# RareCandyEssentials - Categorized Kit System"));
-        assertTrue(afterAdd.contains("donator"));
+        assertTrue(afterAdd.trim().startsWith("{"));
+        assertTrue(afterAdd.contains("\"donator\""));
 
         assertTrue(KitConfigStore.deleteCategory(tempDir, "donator"));
         String afterDelete = Files.readString(file, StandardCharsets.UTF_8);
-        assertTrue(afterDelete.contains("# RareCandyEssentials - Categorized Kit System"));
-        assertFalse(afterDelete.contains("[categories.donator]"));
+        assertFalse(afterDelete.contains("\"donator\""));
     }
 }

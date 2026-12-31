@@ -22,7 +22,8 @@ import java.util.Set;
 
 public final class RewardConfigStore {
 
-    public static final String CONFIG_FILE_NAME = "rewards.toml";
+    public static final String CONFIG_FILE_NAME = "rewards.json";
+    private static final String CONFIG_DEFAULT_RESOURCE = "config/rewards.toml";
     private static final Logger LOGGER = LogUtils.getLogger();
 
     public record TrackSettings(
@@ -160,7 +161,7 @@ public final class RewardConfigStore {
     }
 
     public static Path resolveTrackFile(Path configRootDir, RewardTrackType track) {
-        return resolveRewardsDir(configRootDir).resolve(track.id() + ".toml");
+        return resolveRewardsDir(configRootDir).resolve(track.id() + ".json");
     }
 
     public static LoadedRewards loadAll(Path configRootDir) {
@@ -171,7 +172,7 @@ public final class RewardConfigStore {
 
         CommentedConfig cfg = TomlConfigLoader.load(
                 cfgFile,
-                "config/" + CONFIG_FILE_NAME,
+                CONFIG_DEFAULT_RESOURCE,
                 backupsDir,
                 Set.of()
         );

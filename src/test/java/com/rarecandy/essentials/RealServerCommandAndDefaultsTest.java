@@ -88,9 +88,9 @@ class RealServerCommandAndDefaultsTest {
         for (Map.Entry<String, List<String>> check : disableChecks.entrySet()) {
             Path modDir = tempDir.resolve("disable_" + check.getKey());
             EssentialsConfig.load(modDir);
-            Path modCore = EssentialsConfig.resolveSectionFile(modDir, "core.toml");
+            Path modCore = EssentialsConfig.resolveSectionFile(modDir, "core.json");
             String text = Files.readString(modCore, StandardCharsets.UTF_8)
-                    .replace(check.getKey() + " = true", check.getKey() + " = false");
+                    .replace("\"" + check.getKey() + "\": true", "\"" + check.getKey() + "\": false");
             Files.writeString(modCore, text, StandardCharsets.UTF_8);
 
             EssentialsConfig.load(modDir);

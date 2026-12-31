@@ -100,7 +100,7 @@ class TomlTemplateDocumentationTest {
     }
 
     @Test
-    void programmaticWritersEmitDocumentedTomlAndRoundTrip(@TempDir Path tempDir) throws Exception {
+    void programmaticWritersEmitJsonAndRoundTrip(@TempDir Path tempDir) throws Exception {
         KitDefinition kit = new KitDefinition(
                 "doc_event", "&eEvent Kit", "event", "minecraft:diamond", 5,
                 List.of("&7Event pack"), "rarecandyessentials.kit.doc_event",
@@ -109,10 +109,11 @@ class TomlTemplateDocumentationTest {
                 List.of("&a$100"), "Admin", 1000L
         );
         assertTrue(KitConfigStore.saveKit(tempDir, kit));
-        String kitText = Files.readString(KitConfigStore.resolveKitFile(tempDir, "doc_event"), StandardCharsets.UTF_8);
-        assertAscii("doc_event.toml", kitText);
-        assertTrue(kitText.contains("RareCandyEssentials - Kit Definition (doc_event)"));
-        assertTrue(kitText.contains("ItemCodecHelper"));
+        Path kitFile = KitConfigStore.resolveKitFile(tempDir, "doc_event");
+        assertTrue(kitFile.getFileName().toString().endsWith(".json"));
+        String kitText = Files.readString(kitFile, StandardCharsets.UTF_8);
+        assertAscii("doc_event.json", kitText);
+        assertTrue(kitText.trim().startsWith("{"));
         KitDefinition loadedKit = KitConfigStore.loadAll(tempDir, Map.of()).kits().get("doc_event");
         assertNotNull(loadedKit);
         assertEquals("event", loadedKit.category());
@@ -124,10 +125,11 @@ class TomlTemplateDocumentationTest {
                 List.of("eco give {player} 500"), "", "", "", "", false
         );
         assertTrue(RewardConfigStore.saveTrackTiers(tempDir, RewardTrackType.DAILY, List.of(tier)));
-        String rewardText = Files.readString(RewardConfigStore.resolveTrackFile(tempDir, RewardTrackType.DAILY), StandardCharsets.UTF_8);
-        assertAscii("daily.toml", rewardText);
-        assertTrue(rewardText.contains("Daily Reward Track"));
-        assertTrue(rewardText.contains("ItemCodecHelper"));
+        Path rewardFile = RewardConfigStore.resolveTrackFile(tempDir, RewardTrackType.DAILY);
+        assertTrue(rewardFile.getFileName().toString().endsWith(".json"));
+        String rewardText = Files.readString(rewardFile, StandardCharsets.UTF_8);
+        assertAscii("daily.json", rewardText);
+        assertTrue(rewardText.trim().startsWith("{"));
         List<RewardTier> loadedTiers = RewardConfigStore.loadAll(tempDir).tiersByTrack().get(RewardTrackType.DAILY);
         assertEquals(1, loadedTiers.size());
         assertEquals(BigDecimal.valueOf(250), loadedTiers.get(0).economyAmount());

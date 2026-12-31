@@ -6,6 +6,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.lang.reflect.Method;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -840,10 +841,52 @@ public final class EssentialsPermissions {
             return false;
         }
         if (isLuckPermsProviderAvailable()) {
-            Boolean lpState = queryLuckPermsTristate(player.getUUID(), node);
-            return Boolean.TRUE.equals(lpState);
+            return queryLuckPermsExplicitNode(player.getUUID(), node);
         }
         return false;
+    }
+
+    public static boolean matchesExplicitPermissionMap(Map<?, ?> permissionMap, String targetNode) {
+        if (permissionMap == null || targetNode == null || targetNode.isBlank()) {
+            return false;
+        }
+        String wanted = targetNode.trim().toLowerCase(Locale.ROOT);
+        for (Map.Entry<?, ?> entry : permissionMap.entrySet()) {
+            if (!(entry.getKey() instanceof String rawKey)) {
+                continue;
+            }
+            if (rawKey.trim().toLowerCase(Locale.ROOT).equals(wanted)) {
+                return Boolean.TRUE.equals(entry.getValue());
+            }
+        }
+        return false;
+    }
+
+    private static boolean queryLuckPermsExplicitNode(UUID uuid, String node) {
+        if (uuid == null || node == null || node.isBlank()) {
+            return false;
+        }
+        try {
+            Class<?> providerClass = Class.forName("net.luckperms.api.LuckPermsProvider");
+            Object lp = providerClass.getMethod("get").invoke(null);
+            if (lp == null) {
+                return false;
+            }
+            Object userManager = lp.getClass().getMethod("getUserManager").invoke(lp);
+            Object user = userManager.getClass().getMethod("getUser", UUID.class).invoke(userManager, uuid);
+            if (user == null) {
+                return false;
+            }
+            Object cachedData = user.getClass().getMethod("getCachedData").invoke(user);
+            Object permData = cachedData.getClass().getMethod("getPermissionData").invoke(cachedData);
+            Object mapObj = permData.getClass().getMethod("getPermissionMap").invoke(permData);
+            if (!(mapObj instanceof Map<?, ?> map)) {
+                return false;
+            }
+            return matchesExplicitPermissionMap(map, node);
+        } catch (ReflectiveOperationException | IllegalStateException ex) {
+            return false;
+        }
     }
 
     public static int getHighestNumericSuffix(ServerPlayer player, String prefix, int defaultValue, int maxValue) {
