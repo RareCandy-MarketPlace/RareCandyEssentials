@@ -14,7 +14,7 @@ import com.rarecandy.essentials.ui.gui.GuiSecurityUtil;
 import com.rarecandy.essentials.ui.gui.InspectionEditMenu;
 import com.rarecandy.essentials.ui.gui.LockedChestMenu;
 import com.rarecandy.essentials.util.PlayerLookupService;
-import com.rarecandy.rarecandyapi.command.CommandHelper;
+import com.rarecandy.essentials.command.CommandHelper;
 import com.rarecandy.rarecandyapi.database.DatabaseManager;
 import com.rarecandy.rarecandyapi.util.ColorUtils;
 import net.minecraft.core.component.DataComponents;

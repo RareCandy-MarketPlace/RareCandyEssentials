@@ -36,7 +36,7 @@ Supported placeholders: `{player}`, `{uuid}`, `{kit}`.
 
 - `/kits` or `/kit`: opens `KitCategoryGui` showing claimable counts per category.
 - `/kits <category>`: opens `KitListGui` for that category directly.
-- Left-click a kit to claim (paid kits prompt `ConfirmGui` first). Right-click to open `KitPreviewGui`.
+- Left-click a kit to claim (refreshes status in-place; paid kits open `SeamlessConfirmGui` first). Right-click to open `KitPreviewGui` (claiming in preview also refreshes status in-place).
 - `/kit preview <name>`: opens preview directly.
 
 ## Configurable GUI Sizing and Locked Decorations
@@ -48,7 +48,7 @@ Every kit `ChestMenu` (`[gui.hub]`, `[gui.category_default]`, `[gui.categories.<
 - `[gui.preview]`: `rows = 6`, `item_slots = ["10-16", "19-25", "28-34", "37-43"]`, `back_button_slot = 45`, `command_info_slot = 49`, `claim_button_slot = 53`.
 - Configurable button materials (all parsed through `RareCandyAPI 1.1.0` `ItemCodecHelper`): `back_button_material`, `prev_page_material`, `next_page_material`, `close_button_material`, `claim_button_material`, `page_info_material`, `command_info_material`.
 - Strict rendering order: (1) `fill_empty` background, (2) `[[decorations]]`, (3) `content_slots` / `item_slots`, (4) navigation and action buttons LAST so decorations can never overwrite a button or its click handler.
-- All menu-to-menu navigation transitions defer via `server.execute(...)` so screen switches are never dropped inside `AbstractContainerMenu.clicked(...)`.
+- All menu-to-menu navigation transitions use `SeamlessMenuNavigator.openOrSwapDeferred(...)` (zero close packet, `100ms` debounce, stale-menu guard) so screen switches never drop clicks or reset the mouse cursor; claims and `/kit edit` toggles refresh in-place.
 - Per-kit overrides inside `kits/<id>.toml`: `preview_rows` (`1` to `6`, auto-anchoring bottom-row buttons to the kit's last row while preserving configured columns) and `[[preview_decorations]]`.
 - `[display_icons]` state overrides (`available`, `no_permission`, `on_cooldown`, `one_time_claimed`, `requirements_not_met`) parse full 1.21.1 SNBT or `"@item:<id>"` directly without being overridden by the kit's base `icon_snbt`.
 - Custom `[gui.categories.<id>]` sections are skipped by default auto-merge so server edits stay intact.

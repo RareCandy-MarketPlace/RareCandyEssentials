@@ -8,7 +8,7 @@ import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.service.PlayerUtilityService;
 import com.rarecandy.essentials.util.PlayerLookupService;
-import com.rarecandy.rarecandyapi.command.CommandHelper;
+import com.rarecandy.essentials.command.CommandHelper;
 import com.rarecandy.rarecandyapi.player.PlayerUtil;
 import com.rarecandy.rarecandyapi.util.TimeUtil;
 import net.minecraft.commands.CommandSourceStack;
@@ -119,7 +119,10 @@ public final class PlayerUtilityCommands {
 
     private static void registerGamemodeTree(CommandDispatcher<CommandSourceStack> dispatcher, String literal) {
         dispatcher.register(Commands.literal(literal)
-                .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_GAMEMODE))
+                .requires(source -> EssentialsPermissions.has(source, EssentialsPermissions.GAMEMODE_SURVIVAL)
+                        || EssentialsPermissions.has(source, EssentialsPermissions.GAMEMODE_CREATIVE)
+                        || EssentialsPermissions.has(source, EssentialsPermissions.GAMEMODE_ADVENTURE)
+                        || EssentialsPermissions.has(source, EssentialsPermissions.GAMEMODE_SPECTATOR))
                 .then(Commands.argument("mode", StringArgumentType.word())
                         .suggests(CommandHelper.suggest(List.of("survival", "creative", "adventure", "spectator", "0", "1", "2", "3")))
                         .executes(ctx -> executeGamemode(ctx.getSource(), StringArgumentType.getString(ctx, "mode"), null))
@@ -130,9 +133,22 @@ public final class PlayerUtilityCommands {
                                         StringArgumentType.getString(ctx, "player"))))));
     }
 
+    public static String permissionForGamemode(GameType mode) {
+        if (mode == null) {
+            return EssentialsPermissions.GAMEMODE_SURVIVAL;
+        }
+        return switch (mode) {
+            case SURVIVAL -> EssentialsPermissions.GAMEMODE_SURVIVAL;
+            case CREATIVE -> EssentialsPermissions.GAMEMODE_CREATIVE;
+            case ADVENTURE -> EssentialsPermissions.GAMEMODE_ADVENTURE;
+            case SPECTATOR -> EssentialsPermissions.GAMEMODE_SPECTATOR;
+        };
+    }
+
     private static void registerGamemodeShortcut(CommandDispatcher<CommandSourceStack> dispatcher, String literal, GameType mode) {
+        String perm = permissionForGamemode(mode);
         dispatcher.register(Commands.literal(literal)
-                .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_GAMEMODE))
+                .requires(EssentialsPermissions.require(perm))
                 .executes(ctx -> applyGamemode(ctx.getSource(), mode, null))
                 .then(Commands.argument("player", StringArgumentType.word())
                         .suggests(CommandHelper.suggestOnlinePlayers())
@@ -346,6 +362,11 @@ public final class PlayerUtilityCommands {
 
     private static int applyGamemode(CommandSourceStack source, GameType mode, String targetName) {
         LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
+        String perm = permissionForGamemode(mode);
+        if (!EssentialsPermissions.has(source, perm)) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, "&cYou do not have permission for gamemode '" + mode.getName() + "'."));
+            return 0;
+        }
         Optional<ServerPlayer> targetOpt = resolveTarget(source, targetName);
         if (targetOpt.isEmpty()) {
             return 0;

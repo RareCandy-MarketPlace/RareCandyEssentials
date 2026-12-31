@@ -7,7 +7,7 @@ import com.rarecandy.essentials.moderation.ModerationPolicyEngine;
 import com.rarecandy.essentials.moderation.PunishmentFlagParser;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.service.PunishmentService;
-import com.rarecandy.rarecandyapi.command.CommandHelper;
+import com.rarecandy.essentials.command.CommandHelper;
 import com.rarecandy.rarecandyapi.text.MessageUtil;
 import com.rarecandy.rarecandyapi.util.ColorUtils;
 import net.minecraft.commands.CommandSourceStack;

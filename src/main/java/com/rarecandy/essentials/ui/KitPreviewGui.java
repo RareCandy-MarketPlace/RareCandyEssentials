@@ -10,7 +10,7 @@ import com.rarecandy.essentials.storage.EssentialsDatabase;
 import com.rarecandy.essentials.ui.gui.LockedChestMenu;
 import com.rarecandy.essentials.ui.gui.SeamlessMenuNavigator;
 import com.rarecandy.essentials.ui.gui.SlotRangeParser;
-import com.rarecandy.rarecandyapi.economy.EconomyHelper;
+import com.rarecandy.essentials.service.EconomyService;
 import com.rarecandy.rarecandyapi.util.ColorUtils;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleContainer;
@@ -118,7 +118,7 @@ public final class KitPreviewGui {
             BigDecimal balance = BigDecimal.ZERO;
             if (kit.hasCost() && !bypassCost) {
                 try {
-                    BigDecimal fetched = EconomyHelper.getBalance(viewer.getUUID(), kit.currency());
+                    BigDecimal fetched = EconomyService.getBalance(viewer.getUUID(), kit.currency());
                     balance = fetched != null ? fetched : BigDecimal.ZERO;
                 } catch (RuntimeException ex) {
                     balance = BigDecimal.ZERO;

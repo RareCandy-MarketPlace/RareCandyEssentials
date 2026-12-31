@@ -6,7 +6,7 @@ import com.rarecandy.essentials.service.WarpService;
 import com.rarecandy.essentials.storage.StoredLocation;
 import com.rarecandy.essentials.ui.gui.LockedChestMenu;
 import com.rarecandy.essentials.ui.gui.SeamlessMenuNavigator;
-import com.rarecandy.rarecandyapi.command.CommandHelper;
+import com.rarecandy.essentials.command.CommandHelper;
 import com.rarecandy.rarecandyapi.item.ItemBuilder;
 import com.rarecandy.rarecandyapi.util.ColorUtils;
 import net.minecraft.server.level.ServerPlayer;

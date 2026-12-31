@@ -45,6 +45,9 @@ public final class EssentialsDatabase {
     public static final String REWARD_CHESTS_TABLE = "rce_reward_chests";
     public static final String REWARD_STATS_TABLE = "rce_reward_stats";
     public static final String IP_ALLOWLIST_TABLE = "rce_ip_allowlist";
+    public static final String PLAYER_NOTES_TABLE = "rce_player_notes";
+    public static final String PUNISHMENT_EVIDENCE_TABLE = "rce_punishment_evidence";
+    public static final String SHADOW_MUTES_TABLE = "rce_shadow_mutes";
     public static final String KIT_UNLOCKS_TABLE = "rce_kit_unlocks";
     public static final String REWARD_IP_CLAIMS_TABLE = "rce_reward_ip_claims";
 
@@ -274,6 +277,53 @@ public final class EssentialsDatabase {
     ) {
     }
 
+    public record PlayerNoteRow(
+            long id,
+            UUID targetUuid,
+            String targetName,
+            String actorName,
+            String note,
+            long createdAtMs
+    ) {
+    }
+
+    public record EvidenceRow(
+            long punishmentId,
+            String evidenceUrl,
+            String addedBy,
+            long updatedAtMs
+    ) {
+    }
+
+    private static String buildPlayerNotesDdl() {
+        String idCol = DatabaseManager.isSQLite()
+                ? "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                : "id BIGINT AUTO_INCREMENT PRIMARY KEY, ";
+        return "CREATE TABLE IF NOT EXISTS " + PLAYER_NOTES_TABLE + " ("
+                + idCol
+                + "target_uuid VARCHAR(36) NOT NULL, "
+                + "target_name VARCHAR(32) NOT NULL, "
+                + "actor_name VARCHAR(64) NOT NULL, "
+                + "note TEXT NOT NULL, "
+                + "created_at_ms BIGINT NOT NULL"
+                + ");";
+    }
+
+    private static final String DDL_PUNISHMENT_EVIDENCE = "CREATE TABLE IF NOT EXISTS " + PUNISHMENT_EVIDENCE_TABLE + " ("
+            + "punishment_id BIGINT PRIMARY KEY, "
+            + "evidence_url TEXT NOT NULL, "
+            + "added_by VARCHAR(64) NOT NULL, "
+            + "updated_at_ms BIGINT NOT NULL"
+            + ");";
+
+    private static final String DDL_SHADOW_MUTES = "CREATE TABLE IF NOT EXISTS " + SHADOW_MUTES_TABLE + " ("
+            + "uuid VARCHAR(36) PRIMARY KEY, "
+            + "reason TEXT NOT NULL, "
+            + "expires_at_ms BIGINT NOT NULL DEFAULT 0, "
+            + "actor_name VARCHAR(64) NOT NULL, "
+            + "created_at_ms BIGINT NOT NULL"
+            + ");";
+
     private static final String DDL_JAILS = "CREATE TABLE IF NOT EXISTS " + JAILS_TABLE + " ("
             + "jail_name VARCHAR(32) PRIMARY KEY, "
             + "world_id VARCHAR(128) NOT NULL, "
@@ -469,6 +519,9 @@ public final class EssentialsDatabase {
             DatabaseManager.registerMigration(MOD_ID, 35, "noop_removed_module_35", "SELECT 1;");
             DatabaseManager.registerMigration(MOD_ID, 36, "noop_removed_module_36", "SELECT 1;");
             DatabaseManager.registerMigration(MOD_ID, 37, "ensure_rce_reward_progress_playtime_columns", "SELECT 1;");
+            DatabaseManager.registerMigration(MOD_ID, 38, "create_rce_player_notes", buildPlayerNotesDdl());
+            DatabaseManager.registerMigration(MOD_ID, 39, "create_rce_punishment_evidence", DDL_PUNISHMENT_EVIDENCE);
+            DatabaseManager.registerMigration(MOD_ID, 40, "create_rce_shadow_mutes", DDL_SHADOW_MUTES);
         }
         try {
             if (DatabaseManager.isSQLite()) {
@@ -1895,6 +1948,76 @@ public final class EssentialsDatabase {
         return out;
     }
 
+    public static List<PunishmentRecord> loadActiveMutesSync(long nowMs) {
+        List<PunishmentRecord> out = new ArrayList<>();
+        if (!DatabaseManager.isAvailable()) {
+            return out;
+        }
+        String sql = "SELECT * FROM " + PUNISHMENTS_TABLE
+                + " WHERE active = 1 AND punishment_type IN ('MUTE', 'TEMPMUTE', 'MUTEIP', 'TEMPMUTEIP')"
+                + " AND (expires_at_ms = 0 OR expires_at_ms > ?)"
+                + " ORDER BY created_at_ms DESC";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setLong(1, nowMs);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    out.add(readPunishment(rs));
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to load active mutes: {}", ex.getMessage());
+        }
+        return out;
+    }
+
+    public static List<PunishmentRecord> loadActiveMutesForTargetSync(UUID targetUuid, long nowMs) {
+        List<PunishmentRecord> out = new ArrayList<>();
+        if (targetUuid == null || !DatabaseManager.isAvailable()) {
+            return out;
+        }
+        String sql = "SELECT * FROM " + PUNISHMENTS_TABLE
+                + " WHERE target_uuid = ? AND active = 1 AND punishment_type IN ('MUTE', 'TEMPMUTE')"
+                + " AND (expires_at_ms = 0 OR expires_at_ms > ?)"
+                + " ORDER BY created_at_ms DESC";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, targetUuid.toString());
+            stmt.setLong(2, nowMs);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    out.add(readPunishment(rs));
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to load active mutes for {}: {}", targetUuid, ex.getMessage());
+        }
+        return out;
+    }
+
+    public static List<PunishmentRecord> loadAllActiveWarningsSync(long nowMs) {
+        List<PunishmentRecord> out = new ArrayList<>();
+        if (!DatabaseManager.isAvailable()) {
+            return out;
+        }
+        String sql = "SELECT * FROM " + PUNISHMENTS_TABLE
+                + " WHERE active = 1 AND punishment_type IN ('WARN', 'TEMPWARN')"
+                + " AND (expires_at_ms = 0 OR expires_at_ms > ?)"
+                + " ORDER BY created_at_ms DESC";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setLong(1, nowMs);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    out.add(readPunishment(rs));
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to load active warnings: {}", ex.getMessage());
+        }
+        return out;
+    }
+
     public static int countOffensesByTemplateSync(UUID targetUuid, String targetIp, String templateId) {
         if (templateId == null || templateId.isBlank() || !DatabaseManager.isAvailable()) {
             return 0;
@@ -2572,6 +2695,31 @@ public final class EssentialsDatabase {
             LOGGER.error("[RareCandyEssentials] Failed to delete jail '{}': {}", name, ex.getMessage());
             return false;
         }
+    }
+
+    public static Set<UUID> loadAllVanishedUuidsSync() {
+        Set<UUID> result = new LinkedHashSet<>();
+        if (!DatabaseManager.isAvailable()) {
+            return result;
+        }
+        String sql = "SELECT uuid FROM " + VANISH_TABLE + " WHERE vanished <> 0";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+            while (rs.next()) {
+                String raw = rs.getString("uuid");
+                if (raw != null && !raw.isBlank()) {
+                    try {
+                        result.add(UUID.fromString(raw.trim()));
+                    } catch (IllegalArgumentException ex) {
+                        LOGGER.warn("[RareCandyEssentials] Skipping malformed UUID in {}: {}", VANISH_TABLE, raw);
+                    }
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to preload vanished UUIDs: {}", ex.getMessage());
+        }
+        return result;
     }
 
     public static CompletableFuture<Boolean> loadVanishStateAsync(UUID uuid) {
@@ -3368,7 +3516,7 @@ public final class EssentialsDatabase {
             return out;
         }
         int safeLimit = Math.max(1, Math.min(50, limit));
-        String sql = "SELECT uuid, track, current_day, current_streak, best_streak, total_claims, last_claim_at, next_claim_at FROM "
+        String sql = "SELECT uuid, track, current_day, current_streak, best_streak, total_claims, last_claim_at, next_claim_at, cycle_playtime_ms, cycle_day_key FROM "
                 + REWARD_PROGRESS_TABLE + " WHERE track = ? ORDER BY current_streak DESC, best_streak DESC, total_claims DESC LIMIT ?";
         try (Connection conn = DatabaseManager.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -3727,6 +3875,302 @@ public final class EssentialsDatabase {
             LOGGER.error("[RareCandyEssentials] Failed loading name history: {}", ex.getMessage());
         }
         return out;
+    }
+
+    public static boolean isIpAllowlistedSync(UUID uuid) {
+        if (uuid == null || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String sql = "SELECT uuid FROM " + IP_ALLOWLIST_TABLE + " WHERE uuid = ?";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, uuid.toString());
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed checking IP allowlist for {}: {}", uuid, ex.getMessage());
+            return false;
+        }
+    }
+
+    public static Optional<PunishmentRecord> getPunishmentByIdSync(long id) {
+        if (id <= 0L || !DatabaseManager.isAvailable()) {
+            return Optional.empty();
+        }
+        String sql = "SELECT * FROM " + PUNISHMENTS_TABLE + " WHERE id = ?";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setLong(1, id);
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next() ? Optional.of(readPunishment(rs)) : Optional.empty();
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed loading punishment #{}: {}", id, ex.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    public static boolean updatePunishmentReasonSync(long id, String reason) {
+        if (id <= 0L || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String sql = "UPDATE " + PUNISHMENTS_TABLE + " SET reason = ? WHERE id = ?";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, reason != null ? reason : "");
+            stmt.setLong(2, id);
+            return stmt.executeUpdate() > 0;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed updating punishment #{} reason: {}", id, ex.getMessage());
+            return false;
+        }
+    }
+
+    public static boolean updatePunishmentExpirySync(long id, long expiresAtMs) {
+        if (id <= 0L || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String sql = "UPDATE " + PUNISHMENTS_TABLE + " SET expires_at_ms = ? WHERE id = ?";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setLong(1, Math.max(0L, expiresAtMs));
+            stmt.setLong(2, id);
+            return stmt.executeUpdate() > 0;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed updating punishment #{} expiry: {}", id, ex.getMessage());
+            return false;
+        }
+    }
+
+    public static long addPlayerNoteSync(UUID targetUuid, String targetName, String actorName, String note, long createdAtMs) {
+        if (targetUuid == null || note == null || note.isBlank() || !DatabaseManager.isAvailable()) {
+            return -1L;
+        }
+        String sql = "INSERT INTO " + PLAYER_NOTES_TABLE + " (target_uuid, target_name, actor_name, note, created_at_ms) VALUES (?,?,?,?,?)";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql, PreparedStatement.RETURN_GENERATED_KEYS)) {
+            stmt.setString(1, targetUuid.toString());
+            stmt.setString(2, truncate(targetName != null ? targetName : targetUuid.toString(), 32));
+            stmt.setString(3, truncate(actorName != null ? actorName : "Console", 64));
+            stmt.setString(4, note.trim());
+            stmt.setLong(5, createdAtMs);
+            stmt.executeUpdate();
+            try (ResultSet keys = stmt.getGeneratedKeys()) {
+                return keys.next() ? keys.getLong(1) : 1L;
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed adding note for {}: {}", targetUuid, ex.getMessage());
+            return -1L;
+        }
+    }
+
+    public static List<PlayerNoteRow> loadPlayerNotesSync(UUID targetUuid) {
+        List<PlayerNoteRow> list = new ArrayList<>();
+        if (targetUuid == null || !DatabaseManager.isAvailable()) {
+            return list;
+        }
+        String sql = "SELECT id, target_uuid, target_name, actor_name, note, created_at_ms FROM "
+                + PLAYER_NOTES_TABLE + " WHERE target_uuid = ? ORDER BY created_at_ms DESC";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, targetUuid.toString());
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    list.add(new PlayerNoteRow(
+                            rs.getLong("id"),
+                            UUID.fromString(rs.getString("target_uuid")),
+                            rs.getString("target_name"),
+                            rs.getString("actor_name"),
+                            rs.getString("note"),
+                            rs.getLong("created_at_ms")
+                    ));
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed loading notes for {}: {}", targetUuid, ex.getMessage());
+        }
+        return list;
+    }
+
+    public static boolean deletePlayerNoteSync(long id) {
+        if (id <= 0L || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String sql = "DELETE FROM " + PLAYER_NOTES_TABLE + " WHERE id = ?";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setLong(1, id);
+            return stmt.executeUpdate() > 0;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed deleting note #{}: {}", id, ex.getMessage());
+            return false;
+        }
+    }
+
+    public static int clearPlayerNotesSync(UUID targetUuid) {
+        if (targetUuid == null || !DatabaseManager.isAvailable()) {
+            return 0;
+        }
+        String sql = "DELETE FROM " + PLAYER_NOTES_TABLE + " WHERE target_uuid = ?";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, targetUuid.toString());
+            return stmt.executeUpdate();
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed clearing notes for {}: {}", targetUuid, ex.getMessage());
+            return 0;
+        }
+    }
+
+    public static boolean upsertPunishmentEvidenceSync(long punishmentId, String evidenceUrl, String addedBy, long updatedAtMs) {
+        if (punishmentId <= 0L || evidenceUrl == null || evidenceUrl.isBlank() || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String sql = DatabaseManager.isSQLite()
+                ? "INSERT INTO " + PUNISHMENT_EVIDENCE_TABLE + " (punishment_id, evidence_url, added_by, updated_at_ms) VALUES (?,?,?,?) "
+                + "ON CONFLICT(punishment_id) DO UPDATE SET evidence_url=excluded.evidence_url, added_by=excluded.added_by, updated_at_ms=excluded.updated_at_ms"
+                : "INSERT INTO " + PUNISHMENT_EVIDENCE_TABLE + " (punishment_id, evidence_url, added_by, updated_at_ms) VALUES (?,?,?,?) "
+                + "ON DUPLICATE KEY UPDATE evidence_url=VALUES(evidence_url), added_by=VALUES(added_by), updated_at_ms=VALUES(updated_at_ms)";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setLong(1, punishmentId);
+            stmt.setString(2, evidenceUrl.trim());
+            stmt.setString(3, truncate(addedBy != null ? addedBy : "Console", 64));
+            stmt.setLong(4, updatedAtMs);
+            stmt.executeUpdate();
+            return true;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed saving evidence for punishment #{}: {}", punishmentId, ex.getMessage());
+            return false;
+        }
+    }
+
+    public static Optional<EvidenceRow> getPunishmentEvidenceSync(long punishmentId) {
+        if (punishmentId <= 0L || !DatabaseManager.isAvailable()) {
+            return Optional.empty();
+        }
+        String sql = "SELECT punishment_id, evidence_url, added_by, updated_at_ms FROM " + PUNISHMENT_EVIDENCE_TABLE + " WHERE punishment_id = ?";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setLong(1, punishmentId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) {
+                    return Optional.of(new EvidenceRow(
+                            rs.getLong("punishment_id"),
+                            rs.getString("evidence_url"),
+                            rs.getString("added_by"),
+                            rs.getLong("updated_at_ms")
+                    ));
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed loading evidence for punishment #{}: {}", punishmentId, ex.getMessage());
+        }
+        return Optional.empty();
+    }
+
+    public static Map<UUID, com.rarecandy.essentials.service.StaffNotesAndExtrasService.ShadowMuteEntry> loadAllShadowMutesSync(long nowMs) {
+        Map<UUID, com.rarecandy.essentials.service.StaffNotesAndExtrasService.ShadowMuteEntry> map = new LinkedHashMap<>();
+        if (!DatabaseManager.isAvailable()) {
+            return map;
+        }
+        String sql = "SELECT uuid, reason, expires_at_ms, actor_name FROM " + SHADOW_MUTES_TABLE;
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+            while (rs.next()) {
+                long expires = rs.getLong("expires_at_ms");
+                if (expires > 0L && expires <= nowMs) {
+                    continue;
+                }
+                UUID uuid = UUID.fromString(rs.getString("uuid"));
+                map.put(uuid, new com.rarecandy.essentials.service.StaffNotesAndExtrasService.ShadowMuteEntry(
+                        uuid,
+                        rs.getString("reason"),
+                        expires,
+                        rs.getString("actor_name")
+                ));
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed loading shadow mutes: {}", ex.getMessage());
+        }
+        return map;
+    }
+
+    public static CompletableFuture<Void> saveShadowMuteAsync(UUID uuid, String reason, long expiresAtMs, String actorName, long createdAtMs) {
+        return DatabaseManager.runAsyncDbTask(() -> {
+            if (uuid == null || !DatabaseManager.isAvailable()) {
+                return;
+            }
+            String sql = DatabaseManager.isSQLite()
+                    ? "INSERT INTO " + SHADOW_MUTES_TABLE + " (uuid, reason, expires_at_ms, actor_name, created_at_ms) VALUES (?,?,?,?,?) "
+                    + "ON CONFLICT(uuid) DO UPDATE SET reason=excluded.reason, expires_at_ms=excluded.expires_at_ms, actor_name=excluded.actor_name, created_at_ms=excluded.created_at_ms"
+                    : "INSERT INTO " + SHADOW_MUTES_TABLE + " (uuid, reason, expires_at_ms, actor_name, created_at_ms) VALUES (?,?,?,?,?) "
+                    + "ON DUPLICATE KEY UPDATE reason=VALUES(reason), expires_at_ms=VALUES(expires_at_ms), actor_name=VALUES(actor_name), created_at_ms=VALUES(created_at_ms)";
+            try (Connection conn = DatabaseManager.getConnection();
+                 PreparedStatement stmt = conn.prepareStatement(sql)) {
+                stmt.setString(1, uuid.toString());
+                stmt.setString(2, reason != null ? reason : "");
+                stmt.setLong(3, Math.max(0L, expiresAtMs));
+                stmt.setString(4, truncate(actorName != null ? actorName : "Console", 64));
+                stmt.setLong(5, createdAtMs);
+                stmt.executeUpdate();
+            } catch (SQLException ex) {
+                LOGGER.error("[RareCandyEssentials] Failed saving shadow mute for {}: {}", uuid, ex.getMessage());
+            }
+        });
+    }
+
+    public static CompletableFuture<Void> deleteShadowMuteAsync(UUID uuid) {
+        return DatabaseManager.runAsyncDbTask(() -> {
+            if (uuid == null || !DatabaseManager.isAvailable()) {
+                return;
+            }
+            String sql = "DELETE FROM " + SHADOW_MUTES_TABLE + " WHERE uuid = ?";
+            try (Connection conn = DatabaseManager.getConnection();
+                 PreparedStatement stmt = conn.prepareStatement(sql)) {
+                stmt.setString(1, uuid.toString());
+                stmt.executeUpdate();
+            } catch (SQLException ex) {
+                LOGGER.error("[RareCandyEssentials] Failed deleting shadow mute for {}: {}", uuid, ex.getMessage());
+            }
+        });
+    }
+
+    public static int purgePlayerDataSync(UUID uuid) {
+        if (uuid == null || !DatabaseManager.isAvailable()) {
+            return 0;
+        }
+        String[][] deletes = {
+                {USERS_TABLE, "uuid"},
+                {HOMES_TABLE, "uuid"},
+                {USER_SOCIAL_TABLE, "uuid"},
+                {IGNORES_TABLE, "uuid"},
+                {MAIL_TABLE, "recipient_uuid"},
+                {USER_UTILITY_TABLE, "uuid"},
+                {USER_ECONOMY_TABLE, "uuid"},
+                {USER_CI_CONFIRM_TABLE, "uuid"},
+                {KIT_CLAIMS_TABLE, "uuid"},
+                {KIT_UNLOCKS_TABLE, "uuid"},
+                {REWARD_PROGRESS_TABLE, "uuid"}
+        };
+        int total = 0;
+        String id = uuid.toString();
+        try (Connection conn = DatabaseManager.getConnection()) {
+            for (String[] target : deletes) {
+                String sql = "DELETE FROM " + target[0] + " WHERE " + target[1] + " = ?";
+                try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+                    stmt.setString(1, id);
+                    total += stmt.executeUpdate();
+                } catch (SQLException ex) {
+                    LOGGER.warn("[RareCandyEssentials] Skipping purge on {}: {}", target[0], ex.getMessage());
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed purging userdata for {}: {}", uuid, ex.getMessage());
+        }
+        return total;
     }
 
     public static Optional<AllowlistRow> findLatestUuidByNameSync(String username) {

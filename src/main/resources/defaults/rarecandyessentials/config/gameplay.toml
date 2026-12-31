@@ -208,3 +208,20 @@ live_refresh_ticks = 5
 # Write a concise INFO audit line to logs/latest.log when an Edit menu closes
 # after modifying a player's live or offline inventory or Ender Chest.
 log_inventory_edits = true
+
+# Optional lightweight AntiBuild / Protect rules (disabled by default).
+# Bypass nodes:
+#   rarecandyessentials.antibuild.bypass.break
+#   rarecandyessentials.antibuild.bypass.place
+#   rarecandyessentials.antibuild.bypass.use
+#   rarecandyessentials.antibuild.bypass.pvp
+[antibuild]
+enabled = false
+# Block IDs players cannot break without bypass. Example: ["minecraft:spawner"]
+blocked_break = []
+# Block IDs players cannot place without bypass. Example: ["minecraft:tnt"]
+blocked_place = []
+# Item IDs players cannot right-click use without bypass. Example: ["minecraft:lava_bucket"]
+blocked_use = []
+# Disable player-vs-player melee attacks globally without bypass.
+block_pvp = false

@@ -1,6 +1,6 @@
 # RareCandyEssentials Permissions Guide
 
-Complete permission reference and LuckPerms NeoForge setup guide for `RareCandyEssentials` (`1.2.0-rc.1`) backed by `RareCandyAPI` (`1.0.0`).
+Complete permission reference and LuckPerms NeoForge setup guide for `RareCandyEssentials` (`1.2.0-rc.7`) backed by `RareCandyAPI` (`1.1.0`).
 
 ## How Permission Resolution Works
 
@@ -47,7 +47,7 @@ Admin sign types (`signs.use.<type>` defaults to OP `2`):
 | Node | Default OP | Description |
 | --- | --- | --- |
 | `rarecandyessentials.admin` | `2` | Access to `/ess info` and `/ess import ftb` subcommands. |
-| `rarecandyessentials.command.reload` | `2` | Reload all 5 `config/*.toml` files and `lang/messages.toml` via `/ess reload`. |
+| `rarecandyessentials.command.reload` | `2` | Reload all 8 `config/*.toml` files and `lang/messages.toml` via `/ess reload`. |
 | `rarecandyessentials.command.module` | `2` | View, enable, or disable modules via `/ess module`. |
 | `rarecandyessentials.command.debug` | `2` | Toggle verbose debug logging via `/ess debug`. |
 | `rarecandyessentials.command.spawn` | `0` | Teleport to spawn via `/spawn`. |
@@ -139,6 +139,7 @@ Admin sign types (`signs.use.<type>` defaults to OP `2`):
 | `rarecandyessentials.ignore.exempt` | `2` | Cannot be ignored in chat, PMs, or TPA. |
 | `rarecandyessentials.nick.color` | `2` | Allow legacy color codes in nicknames. |
 | `rarecandyessentials.nick.rgb` | `2` | Allow hex RGB codes in nicknames. |
+| `rarecandyessentials.nick.hex` | `2` | Allow hex `&#RRGGBB` / `<#RRGGBB>` codes in nicknames. |
 | `rarecandyessentials.nick.format` | `2` | Allow bold/italic/underline formatting in nicknames. |
 | `rarecandyessentials.nick.impersonate` | `2` | Allow blacklisted or matching-username nicknames. |
 | `rarecandyessentials.afk.kickexempt` | `2` | Exempt from `afkAutoKickSeconds`. |
@@ -158,6 +159,9 @@ Admin sign types (`signs.use.<type>` defaults to OP `2`):
 | `rarecandyessentials.command.mute` | `2` | Mute or temporarily mute a player. |
 | `rarecandyessentials.command.unmute` | `2` | Unmute a player. |
 | `rarecandyessentials.command.history` | `2` | Inspect a player's punishment history. |
+| `rarecandyessentials.command.mutelist` | `2` | Use `/mutelist [page]`. |
+| `rarecandyessentials.command.warnlist` | `2` | Use `/warnlist [page]`. |
+| `rarecandyessentials.unmute.own` | `2` | Allow `/unmute` only on mutes issued by yourself. |
 | `rarecandyessentials.command.setjail` | `2` | Create a jail location. |
 | `rarecandyessentials.command.deljail` | `2` | Delete a jail location. |
 | `rarecandyessentials.command.jails` | `2` | List all jails. |
@@ -165,12 +169,44 @@ Admin sign types (`signs.use.<type>` defaults to OP `2`):
 | `rarecandyessentials.command.unjail` | `2` | Release a player from jail. |
 | `rarecandyessentials.command.vanish` | `2` | Toggle vanish for yourself (`/vanish`, `/v`). |
 | `rarecandyessentials.command.vanish.others` | `2` | Toggle vanish for another player. |
-| `rarecandyessentials.vanish.see` | `2` | Staff vanish-visibility flag (see online count / placeholder state). |
-| `rarecandyessentials.command.invsee` | `2` | Inspect a player's inventory. |
-| `rarecandyessentials.invsee.modify` | `2` | Edit items inside `/invsee`. |
-| `rarecandyessentials.command.enderchest` | `2` | Open your own ender chest (`/enderchest`, `/ec`). |
-| `rarecandyessentials.enderchest.others` | `2` | View another player's ender chest. |
-| `rarecandyessentials.enderchest.modify.others` | `2` | Edit another player's ender chest. |
+| `rarecandyessentials.vanish.see` | `2` | Staff vanish-visibility flag (see vanished staff as translucent ghosts and in online count). |
+| `rarecandyessentials.command.vanish.list` | `2` | List visible vanished players via `/vanish list` (`/vlist`). |
+| `rarecandyessentials.command.vanish.interact` | `2` | Toggle block/container interaction while vanished via `/vanish interact` (`/vi`). |
+| `rarecandyessentials.vanish.interact` | `2` | Alias node allowing `/vanish interact` (`/vi`). |
+| `rarecandyessentials.vanish.join` | opt-in | Explicitly granted auto-vanish on join (never auto-granted to OP). |
+| `rarecandyessentials.vanish.level.<1..100>` | dynamic | Layered vanish visibility level when `[vanish].layered_vanish_levels = true`. |
+| `rarecandyessentials.mod.chatfilter.bypass` | `2` | Bypass optional `[chat_filter]` rules. |
+| `rarecandyessentials.command.editpunishment` | `2` | Modify punishment reason, duration, or proof via `/editpunishment`. |
+| `rarecandyessentials.command.shadowmute` | `2` | Apply or remove shadow-mutes via `/shadowmute` and `/unshadowmute`. |
+| `rarecandyessentials.command.note` | `2` | Manage player staff notes via `/note`. |
+| `rarecandyessentials.command.proof` | `2` | View or attach evidence URLs via `/proof`. |
+| `rarecandyessentials.command.geoip` | `2` | Query optional `[geoip]` endpoint via `/geoip`. |
+| `rarecandyessentials.command.freeze` | `2` | Freeze or unfreeze players via `/freeze` and `/unfreeze`. |
+| `rarecandyessentials.freeze.exempt` | `2` | Protect a player from being frozen by other staff. |
+| `rarecandyessentials.command.potion` | `2` | Apply or clear potion effects on yourself via `/potion`. |
+| `rarecandyessentials.command.potion.others` | `2` | Apply or clear potion effects on other players. |
+| `rarecandyessentials.command.customtext` | `0` | Display text files from `customtext/` via `/customtext`. |
+| `rarecandyessentials.command.backup` | `2` | Save world and zip RareCandyEssentials configs via `/backup`. |
+| `rarecandyessentials.command.userdata` | `2` | Purge offline player userdata via `/userdata purge <player> --confirm`. |
+| `rarecandyessentials.antibuild.bypass.break` | `2` | Bypass `[antibuild].blocked_break`. |
+| `rarecandyessentials.antibuild.bypass.place` | `2` | Bypass `[antibuild].blocked_place`. |
+| `rarecandyessentials.antibuild.bypass.use` | `2` | Bypass `[antibuild].blocked_use`. |
+| `rarecandyessentials.antibuild.bypass.pvp` | `2` | Bypass `[antibuild].block_pvp`. |
+| `rarecandyessentials.invsee` | `2` | Open `/invsee` (`/inv`) in locked View-Only snapshot mode (auto-refreshed every `live_refresh_ticks`). |
+| `rarecandyessentials.invsee.modify` | `2` | Open `/invsee` (`/inv`) in View + Edit mode (implies view access). |
+| `rarecandyessentials.invsee.offline` | `2` | Allow `/invsee` (`/inv`) to inspect offline `playerdata/<uuid>.dat` files when `enable_offline_inspection = true`. |
+| `rarecandyessentials.invsee.exempt` | `2` | Protect an online player from being inspected with `/invsee`. |
+| `rarecandyessentials.invsee.exempt.bypass` | `2` | Bypass `rarecandyessentials.invsee.exempt`. |
+| `rarecandyessentials.endersee` | `2` | Open `/endersee` (`/ecsee`) or `/enderchest <player>` (`/ec <player>`) in locked View-Only snapshot mode. |
+| `rarecandyessentials.endersee.modify` | `2` | Open `/endersee` (`/ecsee`) or `/enderchest <player>` (`/ec <player>`) in View + Edit mode (implies view access). |
+| `rarecandyessentials.endersee.offline` | `2` | Allow `/endersee` (`/ecsee`) or `/enderchest <player>` to inspect offline `playerdata/<uuid>.dat` files. |
+| `rarecandyessentials.endersee.exempt` | `2` | Protect an online player from being inspected with `/endersee`. |
+| `rarecandyessentials.endersee.exempt.bypass` | `2` | Bypass `rarecandyessentials.endersee.exempt`. |
+| `rarecandyessentials.enderchest` | `0` | Open your own Ender Chest via `/enderchest` or `/ec`. |
+| `rarecandyessentials.command.invsee` | `2` | Legacy node retained for backward compatibility; prefer `rarecandyessentials.invsee` and `rarecandyessentials.invsee.modify`. |
+| `rarecandyessentials.command.enderchest` | `2` | Legacy node retained for backward compatibility; prefer `rarecandyessentials.enderchest` and `rarecandyessentials.endersee`. |
+| `rarecandyessentials.enderchest.others` | `2` | Legacy node retained for backward compatibility; prefer `rarecandyessentials.endersee`. |
+| `rarecandyessentials.enderchest.modify.others` | `2` | Legacy node retained for backward compatibility; prefer `rarecandyessentials.endersee.modify`. |
 | `rarecandyessentials.command.clearinventory` | `2` | Clear your own inventory (`/clearinventory`, `/ci`). |
 | `rarecandyessentials.clearinventory.others` | `2` | Clear another player's inventory. |
 | `rarecandyessentials.clearinventory.exempt` | `2` | Protected from others clearing inventory. |
@@ -216,7 +252,11 @@ Admin sign types (`signs.use.<type>` defaults to OP `2`):
 | `rarecandyessentials.command.speed` | `2` | Adjust walk or fly speed (`/speed`, `/walkspeed`, `/flyspeed`). |
 | `rarecandyessentials.command.god` | `2` | Toggle god mode for yourself via `/god`. |
 | `rarecandyessentials.command.god.others` | `2` | Toggle god mode for another player. |
-| `rarecandyessentials.command.gamemode` | `2` | Change game mode (`/egamemode`, `/gms`, `/gmc`, `/gma`, `/gmsp`). |
+| `rarecandyessentials.command.gamemode` | `2` | Legacy node retained for backward compatibility; prefer `rarecandyessentials.gamemode.*`. |
+| `rarecandyessentials.gamemode.survival` | `2` | Switch to Survival via `/egamemode survival` (`/gamemode survival`) or `/gms`. |
+| `rarecandyessentials.gamemode.creative` | `2` | Switch to Creative via `/egamemode creative` (`/gamemode creative`) or `/gmc`. |
+| `rarecandyessentials.gamemode.adventure` | `2` | Switch to Adventure via `/egamemode adventure` (`/gamemode adventure`) or `/gma`. |
+| `rarecandyessentials.gamemode.spectator` | `2` | Switch to Spectator via `/egamemode spectator` (`/gamemode spectator`) or `/gmsp`. |
 | `rarecandyessentials.command.ext` | `2` | Extinguish fire on self or target via `/ext`. |
 | `rarecandyessentials.command.burn` | `2` | Ignite target via `/burn`. |
 | `rarecandyessentials.command.exp` | `2` | View or modify experience via `/eexp`. |

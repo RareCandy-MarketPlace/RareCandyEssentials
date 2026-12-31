@@ -13,7 +13,7 @@ import com.rarecandy.essentials.ui.RewardStatsGui;
 import com.rarecandy.essentials.ui.RewardsHubGui;
 import com.rarecandy.essentials.ui.TrackRewardGui;
 import com.rarecandy.essentials.util.PlayerLookupService;
-import com.rarecandy.rarecandyapi.command.CommandHelper;
+import com.rarecandy.essentials.command.CommandHelper;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;

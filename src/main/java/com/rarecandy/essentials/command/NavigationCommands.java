@@ -7,7 +7,7 @@ import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.service.NavigationService;
 import com.rarecandy.essentials.service.TeleportService;
 import com.rarecandy.essentials.storage.StoredLocation;
-import com.rarecandy.rarecandyapi.command.CommandHelper;
+import com.rarecandy.essentials.command.CommandHelper;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.server.level.ServerPlayer;

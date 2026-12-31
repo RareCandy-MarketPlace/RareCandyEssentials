@@ -2,14 +2,14 @@ package com.rarecandy.essentials;
 
 import com.rarecandy.essentials.placeholder.EssentialsPlaceholders;
 import com.rarecandy.essentials.service.AfkService;
+import com.rarecandy.essentials.service.EconomyService;
 import com.rarecandy.essentials.service.HomeService;
 import com.rarecandy.essentials.service.NicknameService;
 import com.rarecandy.essentials.service.VanishService;
 import com.rarecandy.essentials.storage.EssentialsDatabase;
 import com.rarecandy.essentials.storage.UserData;
 import com.rarecandy.essentials.storage.UserRepository;
-import com.rarecandy.rarecandyapi.economy.EconomyHelper;
-import com.rarecandy.rarecandyapi.placeholder.RareCandyPlaceholders;
+import com.rarecandy.rarecandyapi.placeholder.PlaceholderRegistry;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -35,7 +35,8 @@ class RareCandyPlaceholdersIntegrationTest {
     void registersAndResolvesAllEssentialsRcPlaceholdersWithoutBlockingDb() {
         EssentialsPlaceholders.registerRareCandyPlaceholders();
         for (String id : EssentialsPlaceholders.RC_PLACEHOLDER_IDS) {
-            assertTrue(RareCandyPlaceholders.listRegisteredIds().contains("%" + id + "%"),
+            String suffix = id.substring(3);
+            assertTrue(PlaceholderRegistry.getNamespace("rc").map(ns -> ns.exactSuffixes().contains(suffix)).orElse(false),
                     "Missing registered placeholder: %" + id + "%");
         }
 
@@ -49,22 +50,22 @@ class RareCandyPlaceholdersIntegrationTest {
         AfkService.setAfk(uuid, true, "snack", now);
         VanishService.putLocal(uuid, true);
 
-        assertEquals("~ChampionAsh", RareCandyPlaceholders.parse(uuid, "%rc_nickname%"));
-        assertFalse(RareCandyPlaceholders.parse(uuid, "%rc_afk%").isBlank());
-        assertEquals("true", RareCandyPlaceholders.parse(uuid, "%rc_vanished%"));
-        assertEquals("0", RareCandyPlaceholders.parse(uuid, "%rc_homes%"));
-        assertFalse(RareCandyPlaceholders.parse(uuid, "%rc_playtime%").isBlank());
-        assertEquals("0", RareCandyPlaceholders.parse((UUID) null, "%rc_total_joined%"));
+        assertEquals("~ChampionAsh", PlaceholderRegistry.parse(uuid, "%rc_nickname%"));
+        assertFalse(PlaceholderRegistry.parse(uuid, "%rc_afk%").isBlank());
+        assertEquals("true", PlaceholderRegistry.parse(uuid, "%rc_vanished%"));
+        assertEquals("0", PlaceholderRegistry.parse(uuid, "%rc_homes%"));
+        assertFalse(PlaceholderRegistry.parse(uuid, "%rc_playtime%").isBlank());
+        assertEquals("0", PlaceholderRegistry.parse((UUID) null, "%rc_total_joined%"));
 
         AfkService.setAfk(uuid, false, null, now + 1000L);
         VanishService.putLocal(uuid, false);
-        assertEquals("", RareCandyPlaceholders.parse(uuid, "%rc_afk%"));
-        assertEquals("false", RareCandyPlaceholders.parse(uuid, "%rc_vanished%"));
+        assertEquals("", PlaceholderRegistry.parse(uuid, "%rc_afk%"));
+        assertEquals("false", PlaceholderRegistry.parse(uuid, "%rc_vanished%"));
     }
 
     @Test
     void economyHelperPrimaryProviderIdAndPlaceholderCountsAreAccessible() {
-        String provider = EconomyHelper.getActivePrimaryProviderId();
+        String provider = EconomyService.getActivePrimaryProviderId();
         assertNotNull(provider);
         assertEquals(12, EssentialsPlaceholders.getRcRegisteredCount());
         assertEquals(32, EssentialsPlaceholders.getTotalRegisteredCount());

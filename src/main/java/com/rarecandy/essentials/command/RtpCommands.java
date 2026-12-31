@@ -9,7 +9,7 @@ import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.service.DiagnosticsAndWorldService;
 import com.rarecandy.essentials.service.RtpService;
-import com.rarecandy.rarecandyapi.command.CommandHelper;
+import com.rarecandy.essentials.command.CommandHelper;
 import com.rarecandy.rarecandyapi.player.PlayerUtil;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;

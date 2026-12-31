@@ -4,10 +4,12 @@ import com.mojang.logging.LogUtils;
 import com.rarecandy.essentials.command.InfoCommands;
 import com.rarecandy.essentials.command.SpawnCommand;
 import com.rarecandy.essentials.config.EssentialsConfig;
+import com.rarecandy.essentials.config.LiteBansExtraConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.config.ModerationConfig;
 import com.rarecandy.essentials.customcmd.CustomCommandService;
 import com.rarecandy.essentials.service.AfkService;
+import com.rarecandy.essentials.service.ChatFilterService;
 import com.rarecandy.essentials.service.CommandCooldownService;
 import com.rarecandy.essentials.service.DeathAndRespawnService;
 import com.rarecandy.essentials.service.EconomyService;
@@ -25,6 +27,7 @@ import com.rarecandy.essentials.service.PunishmentService;
 import com.rarecandy.essentials.service.RewardService;
 import com.rarecandy.essentials.service.RtpService;
 import com.rarecandy.essentials.service.StaffChatAndBroadcastService;
+import com.rarecandy.essentials.service.StaffNotesAndExtrasService;
 import com.rarecandy.essentials.service.TeleportService;
 import com.rarecandy.essentials.service.TpaService;
 import com.rarecandy.essentials.service.VanishService;
@@ -36,7 +39,7 @@ import com.rarecandy.essentials.storage.StoredLocation;
 import com.rarecandy.essentials.storage.UserRepository;
 import com.rarecandy.essentials.ui.gui.GuiSecurityUtil;
 import com.rarecandy.essentials.ui.gui.SeamlessMenuNavigator;
-import com.rarecandy.rarecandyapi.command.CommandHelper;
+import com.rarecandy.essentials.command.CommandHelper;
 import com.rarecandy.rarecandyapi.scheduler.Scheduler;
 import com.rarecandy.rarecandyapi.text.MessageUtil;
 import com.rarecandy.rarecandyapi.util.ColorUtils;
@@ -76,6 +79,11 @@ public final class PlayerLifecycleListener {
                 player.connection.disconnect(ColorUtils.format(banScreen.get()));
                 return;
             }
+            if (!StaffNotesAndExtrasService.checkMaxAccountsPerIp(player, joinIp, nowMs)) {
+                player.connection.disconnect(ColorUtils.format(LiteBansExtraConfig.get().maxAccountsKickMessage()));
+                return;
+            }
+            StaffNotesAndExtrasService.checkAltJoinAlertsAsync(player, joinIp, nowMs);
             PunishmentService.loadMuteOnJoin(uuid, nowMs);
             JailService.loadJailOnJoin(player, nowMs);
             VanishService.loadVanishOnJoin(player);
@@ -208,6 +216,7 @@ public final class PlayerLifecycleListener {
         PunishmentService.unloadPlayer(uuid);
         JailService.unloadPlayer(uuid);
         VanishService.unloadPlayer(uuid);
+        ChatFilterService.unloadPlayer(uuid);
         KitService.unloadPlayer(uuid);
         CustomCommandService.unloadPlayer(uuid);
         PlayerUtilityService.unloadPlayer(uuid);

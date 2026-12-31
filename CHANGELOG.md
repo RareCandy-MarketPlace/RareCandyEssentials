@@ -2,6 +2,32 @@
 
 All notable changes to `RareCandyEssentials` are documented here.
 
+## 1.2.0-rc.7 - Full SuperVanish Stealth Pack, LiteBans Extras & EssentialsX Utilities
+
+- SuperVanish (`VanishConfig`, `VanishService`, `VanishCommands`, `ModerationListener`): fixed async relog visibility race via synchronous `reloadFromDatabase()` preload (preserving `VANISHED` across logout when `vanish_persist_across_relog = true`), added opt-in `rarecandyessentials.vanish.join`, layered `rarecandyessentials.vanish.level.<1..100>`, `/vanish list` (`/vlist`), `/vanish interact` (`/vi`), fake quit/join toggles, 2s action-bar indicator, staff notify broadcasts, auto-fly and particle-free Night Vision with state restore, `VanillaGameEvent`/XP/farmland-trample/projectile stealth cancellation, silent sleep skipping, and expanded read-only silent container peeking (chest, ender chest, barrel, shulker, furnace, hopper, dispenser, dropper, brewing stand).
+- LiteBans extras (`LiteBansExtraConfig`, `StaffNotesAndExtrasService`, `ChatFilterService`, `ModerationExtraCommands`, additive migrations `v38-v40`): added `rce_player_notes` (`/note`), `rce_punishment_evidence` (`/proof`), `rce_shadow_mutes` (`/shadowmute`, `/unshadowmute`), `/editpunishment <id> <reason|duration|proof>`, `/historyfilter`, `/geoip` (disabled by default, configurable HTTP endpoint), `/importpunishments <vanilla|csv>`, alt-on-join alerts, `max_accounts_per_ip`, optional MySQL cross-server polling sync, and optional `[chat_filter]` (disabled by default for FlectonePulse compatibility).
+- EssentialsX utilities (`EssentialsExtraConfig`, `FreezeService`, `EssentialsExtraCommands`, `EssentialsExtraListener`): added `/freeze` & `/unfreeze`, `/potion`, `/customtext` (reusing `TextFileStore`), `/backup`, `/userdata purge <player> --confirm` (preserves punishments and IP history), and optional `[antibuild]` rules in `config/gameplay.toml`.
+- Added `ParityEnhancementsTest` and extended `VanishAndJailPolicyTest`.
+
+## 1.2.0-rc.7 - Mutelist, Warnlist, Own-Unmute & Per-Mode Gamemode Permissions
+
+- Added `/mutelist [page]` (`rarecandyessentials.command.mutelist`) and `/warnlist [page]` (`rarecandyessentials.command.warnlist`) in `ModerationInvestigationCommands`, backed by `EssentialsDatabase.loadActiveMutesSync` and `loadAllActiveWarningsSync`.
+- Added `rarecandyessentials.unmute.own` allowing staff to run `/unmute` only on active mutes they issued themselves (checked by actor UUID with legacy actor name fallback).
+- Split gamemode permissions per mode (`rarecandyessentials.gamemode.survival`, `.creative`, `.adventure`, `.spectator`) wired to both `/egamemode` (`/gamemode`) and `/gms`, `/gmc`, `/gma`, `/gmsp`.
+- Documented `rarecandyessentials.nick.hex` in `docs/permissions.md` and `PERMISSIONS.md`.
+
+## 1.2.0-rc.7 - Fix Reward Leaderboard SQL Query
+
+- Fixed `EssentialsDatabase.loadRewardTopSync` missing `cycle_playtime_ms, cycle_day_key` in its `SELECT` list, which caused `no such column: 'cycle_playtime_ms'` errors when opening `/daily top` or the Streak Leaderboard.
+- Added regression assertion in `RewardsSystemTest`.
+
+## 1.2.0-rc.7 - SuperVanish F5 Transparency, Tracking Hide Guard & Read-Only Protections
+
+- Added transient packet-only `rce_vanish` `PlayerTeam` (`setSeeFriendlyInvisibles(true)`, `CollisionRule.NEVER`, never saved to `scoreboard.dat`) in `VanishService` sent to vanished players and authorized `rarecandyessentials.vanish.see` seers so vanished staff render semi-transparent in F5 instead of disappearing completely.
+- Added `PlayerEvent.StartTracking` guard (immediate + next-tick `hideFromViewer`) in `ModerationListener` so non-seers entering chunk range never see a vanished player's body, armor, or held items.
+- Added read-only Spectator-like protections while vanished (cancels block break, block place, `AttackEntityEvent`, `LivingIncomingDamageEvent`, off-hand block clicks, and non-container right-clicks while preserving silent read-only chest/barrel/shulker peeking).
+- Extended `VanishAndJailPolicyTest`.
+
 ## 1.2.0-rc.7 - Seamless GUI Transitions (Zero Cursor Reset) & In-Place Updates
 
 - Added `SeamlessMenuNavigator` (`MenuProvider.shouldTriggerClientSideContainerClosingOnOpen() == false` verified via `javap` against NeoForge `21.1.248` `ServerPlayer.openMenu`), `SeamlessConfirmGui`, and in-place `LockedChestMenu.openOrRefreshReadOnly` / `replaceTopContents` with `100ms` per-player debounce and `expectedSourceMenu` double-click race protection.

@@ -10,7 +10,7 @@ import com.rarecandy.essentials.service.HomeService;
 import com.rarecandy.essentials.service.TeleportService;
 import com.rarecandy.essentials.storage.StoredLocation;
 import com.rarecandy.essentials.ui.HomeBrowserGui;
-import com.rarecandy.rarecandyapi.command.CommandHelper;
+import com.rarecandy.essentials.command.CommandHelper;
 import com.rarecandy.rarecandyapi.world.WorldUtil;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;

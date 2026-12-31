@@ -1,6 +1,6 @@
 # Migration and Coexistence Guide
 
-Step-by-step guides for migrating from `FTB Essentials`, `FlectonePulse`, `SDLink`, and `BetterRTP` to `RareCandyEssentials`.
+Step-by-step guides for migrating from `FTB Essentials`, `FlectonePulse`, and `BetterRTP` to `RareCandyEssentials`.
 
 ## 1. Migrating from FTB Essentials
 
@@ -44,7 +44,7 @@ To cut over completely from `FlectonePulse`:
 
 ## 4. RareCandy Mod Suite Coexistence
 
-- `RareCandyEcoBridge` (`1.2.0`): Keep `respect_ecobridge = true` and `enable_root_eco_commands = false` in `config/core.toml`.
+- `RareCandyEcoBridge` (`1.3.0`): Keep `respect_ecobridge = true` and `enable_root_eco_commands = false` in `config/core.toml`.
 - `Impactor`: Works transparently via `RareCandyAPI` `ImpactorEconomyBridge`.
 - `LuckPerms`: Automatically used for groups, prefixes, suffixes, home limits, per-warp/per-kit access, and `group_formats`.
 - `Pixelmon 9.4.4`: Battle-guarded teleports, battle-safe `/jail`, Pixelmon-safe `/killall`/`/butcher`/`/remove`, and `pixelmon:ultra_space` switching work out of the box.

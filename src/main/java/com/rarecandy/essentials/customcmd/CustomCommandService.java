@@ -12,8 +12,8 @@ import com.rarecandy.essentials.util.CapturingCommandSource;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.util.PlayerLookupService;
 import com.rarecandy.rarecandyapi.bridge.OptionalMods;
-import com.rarecandy.rarecandyapi.command.CommandHelper;
-import com.rarecandy.rarecandyapi.economy.EconomyHelper;
+import com.rarecandy.essentials.command.CommandHelper;
+import com.rarecandy.essentials.service.EconomyService;
 import com.rarecandy.rarecandyapi.pokemon.PokemonHelper;
 import com.rarecandy.rarecandyapi.util.TimeUtil;
 import net.minecraft.commands.CommandSourceStack;
@@ -241,7 +241,7 @@ public final class CustomCommandService {
         if (shouldCharge) {
             boolean ok;
             try {
-                ok = EconomyHelper.withdraw(player.getUUID(), def.currency(), def.cost());
+                ok = EconomyService.withdraw(player.getUUID(), def.currency(), def.cost());
             } catch (Exception ex) {
                 LOGGER.error("[RareCandyEssentials] Cost withdraw error on custom command '{}': {}", def.name(), ex.getMessage());
                 ok = false;
@@ -364,7 +364,7 @@ public final class CustomCommandService {
             return;
         }
         try {
-            EconomyHelper.deposit(player.getUUID(), def.currency(), def.cost());
+            EconomyService.deposit(player.getUUID(), def.currency(), def.cost());
         } catch (Exception refundEx) {
             LOGGER.error("[RareCandyEssentials] Failed refunding {} {} for custom command '/{}' to {}: {}",
                     def.cost(), def.currency(), def.name(), player.getGameProfile().getName(), refundEx.getMessage());
@@ -373,7 +373,7 @@ public final class CustomCommandService {
 
     private static String safeFormatMoney(String currency, BigDecimal amount) {
         try {
-            String f = EconomyHelper.format(currency, amount);
+            String f = EconomyService.format(currency, amount);
             if (f != null && !f.isBlank()) {
                 return f;
             }

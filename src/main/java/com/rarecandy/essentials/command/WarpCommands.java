@@ -9,7 +9,7 @@ import com.rarecandy.essentials.service.TeleportService;
 import com.rarecandy.essentials.service.WarpService;
 import com.rarecandy.essentials.storage.StoredLocation;
 import com.rarecandy.essentials.ui.WarpBrowserGui;
-import com.rarecandy.rarecandyapi.command.CommandHelper;
+import com.rarecandy.essentials.command.CommandHelper;
 import com.rarecandy.rarecandyapi.player.PlayerUtil;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;

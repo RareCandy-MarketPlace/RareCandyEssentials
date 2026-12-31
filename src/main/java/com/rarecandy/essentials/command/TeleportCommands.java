@@ -14,7 +14,7 @@ import com.rarecandy.essentials.service.TpaService;
 import com.rarecandy.essentials.service.VanishService;
 import com.rarecandy.essentials.storage.StoredLocation;
 import com.rarecandy.essentials.util.PlayerLookupService;
-import com.rarecandy.rarecandyapi.command.CommandHelper;
+import com.rarecandy.essentials.command.CommandHelper;
 import com.rarecandy.rarecandyapi.player.PlayerUtil;
 import com.rarecandy.rarecandyapi.text.MessageUtil;
 import com.rarecandy.rarecandyapi.text.TextBuilder;

@@ -1,11 +1,17 @@
 package com.rarecandy.essentials.service;
 
 import com.rarecandy.essentials.config.EssentialsConfig;
+import com.rarecandy.essentials.config.LocaleConfig;
+import com.rarecandy.essentials.config.VanishConfig;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.storage.EssentialsDatabase;
-import com.rarecandy.rarecandyapi.database.DatabaseManager;
-import com.rarecandy.rarecandyapi.scheduler.Scheduler;
+import com.rarecandy.rarecandyapi.text.MessageUtil;
+import com.rarecandy.rarecandyapi.util.ColorUtils;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.neoforged.neoforge.common.NeoForgeMod;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
@@ -14,25 +20,37 @@ import net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.scores.PlayerTeam;
-import net.minecraft.world.scores.Scoreboard;
-import net.minecraft.world.scores.Team;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.EnderChestBlock;
+import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BrewingStandBlockEntity;
+import net.minecraft.world.level.block.entity.DispenserBlockEntity;
+import net.minecraft.world.level.block.entity.DropperBlockEntity;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.scores.PlayerTeam;
+import net.minecraft.world.scores.Scoreboard;
+import net.minecraft.world.scores.Team;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -40,10 +58,25 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class VanishService {
 
     private static final String VANISH_TEAM_NAME = "rce_vanish";
+    private static final ResourceLocation VANISH_FLY_MODIFIER_ID = ResourceLocation.fromNamespaceAndPath("rarecandyessentials", "vanish_flight");
+    private static final int NIGHT_VISION_DURATION_TICKS = -1;
     private static final Set<UUID> VANISHED = ConcurrentHashMap.newKeySet();
     private static final Set<UUID> VANISH_TEAM_SENT = ConcurrentHashMap.newKeySet();
+    private static final Set<UUID> INTERACT_ALLOWED = ConcurrentHashMap.newKeySet();
+    private static final Map<UUID, SavedFlightState> SAVED_FLIGHT = new ConcurrentHashMap<>();
+    private static final Set<UUID> APPLIED_NIGHT_VISION = ConcurrentHashMap.newKeySet();
+
+    public record SavedFlightState(boolean hadModifier, boolean flying) {
+    }
 
     private VanishService() {
+    }
+
+    public static int reloadFromDatabase() {
+        Set<UUID> loaded = EssentialsDatabase.loadAllVanishedUuidsSync();
+        VANISHED.clear();
+        VANISHED.addAll(loaded);
+        return VANISHED.size();
     }
 
     public static boolean shouldShowTransparentGhost(boolean viewerHasSeePerm, UUID viewerId, UUID targetId, boolean targetVanished) {
@@ -51,7 +84,34 @@ public final class VanishService {
     }
 
     public static boolean shouldBlockWorldAction(UUID playerId) {
-        return isVanished(playerId);
+        return isVanished(playerId) && !canInteract(playerId);
+    }
+
+    public static boolean canInteract(UUID playerId) {
+        return playerId != null && INTERACT_ALLOWED.contains(playerId);
+    }
+
+    public static boolean toggleInteract(UUID playerId) {
+        if (playerId == null) {
+            return false;
+        }
+        if (INTERACT_ALLOWED.contains(playerId)) {
+            INTERACT_ALLOWED.remove(playerId);
+            return false;
+        }
+        INTERACT_ALLOWED.add(playerId);
+        return true;
+    }
+
+    public static void setInteract(UUID playerId, boolean allowed) {
+        if (playerId == null) {
+            return;
+        }
+        if (allowed) {
+            INTERACT_ALLOWED.add(playerId);
+        } else {
+            INTERACT_ALLOWED.remove(playerId);
+        }
     }
 
     public static boolean isVanished(UUID uuid) {
@@ -68,6 +128,34 @@ public final class VanishService {
         return viewerHasSeePerm;
     }
 
+    public static boolean canSeeWithLevels(
+            boolean viewerHasSeePerm,
+            int viewerLevel,
+            int targetLevel,
+            boolean layeredLevels,
+            UUID viewerId,
+            UUID targetId,
+            boolean targetVanished
+    ) {
+        if (!targetVanished) {
+            return true;
+        }
+        if (viewerId != null && viewerId.equals(targetId)) {
+            return true;
+        }
+        if (!viewerHasSeePerm) {
+            return false;
+        }
+        return !layeredLevels || viewerLevel >= targetLevel;
+    }
+
+    public static int getVanishLevel(ServerPlayer player) {
+        if (player == null) {
+            return 0;
+        }
+        return EssentialsPermissions.getHighestNumericSuffix(player, EssentialsPermissions.VANISH_LEVEL_PREFIX, 1, 100);
+    }
+
     public static boolean canViewerSee(ServerPlayer viewer, ServerPlayer target) {
         if (target == null) {
             return false;
@@ -80,27 +168,129 @@ public final class VanishService {
             return true;
         }
         boolean hasSee = EssentialsPermissions.hasBypass(viewer, EssentialsPermissions.VANISH_SEE);
-        return canSee(hasSee, viewer.getUUID(), target.getUUID(), true);
+        if (!VanishConfig.get().layeredVanishLevels()) {
+            return canSee(hasSee, viewer.getUUID(), target.getUUID(), true);
+        }
+        int viewerLevel = getVanishLevel(viewer);
+        int targetLevel = getVanishLevel(target);
+        return canSeeWithLevels(hasSee, viewerLevel, targetLevel, true, viewer.getUUID(), target.getUUID(), true);
     }
 
     public static void setVanished(ServerPlayer target, boolean vanished, boolean persist) {
+        setVanished(target, vanished, persist, true);
+    }
+
+    public static void setVanished(ServerPlayer target, boolean vanished, boolean persist, boolean announceEffects) {
         if (target == null) {
             return;
         }
         UUID uuid = target.getUUID();
+        boolean wasVanished = VANISHED.contains(uuid);
+        VanishConfig.Snapshot vc = VanishConfig.get();
+
         if (vanished) {
             VANISHED.add(uuid);
             target.setInvisible(true);
+            applyVanishBuffs(target, vc);
             syncVanishTeamForTarget(target, true);
             hideFromAllNonSeers(target);
+            if (announceEffects && !wasVanished) {
+                broadcastVanishToggle(target, true, vc);
+            }
         } else {
             VANISHED.remove(uuid);
+            INTERACT_ALLOWED.remove(uuid);
             target.setInvisible(false);
+            restoreVanishBuffs(target);
             syncVanishTeamForTarget(target, false);
             showToAll(target);
+            if (announceEffects && wasVanished) {
+                broadcastVanishToggle(target, false, vc);
+            }
         }
         if (persist && EssentialsConfig.get().vanishPersistAcrossRelog()) {
             EssentialsDatabase.saveVanishStateAsync(uuid, vanished, System.currentTimeMillis());
+        }
+    }
+
+    private static void applyVanishBuffs(ServerPlayer target, VanishConfig.Snapshot vc) {
+        UUID uuid = target.getUUID();
+        if (vc.autoFlyOnVanish()) {
+            AttributeInstance flightAttr = target.getAttribute(NeoForgeMod.CREATIVE_FLIGHT);
+            if (flightAttr != null) {
+                boolean hadModifier = flightAttr.hasModifier(VANISH_FLY_MODIFIER_ID);
+                SAVED_FLIGHT.computeIfAbsent(uuid, ignored ->
+                        new SavedFlightState(hadModifier, target.getAbilities().flying));
+                if (!hadModifier) {
+                    flightAttr.addOrUpdateTransientModifier(new AttributeModifier(
+                            VANISH_FLY_MODIFIER_ID,
+                            1.0,
+                            AttributeModifier.Operation.ADD_VALUE
+                    ));
+                }
+                target.onUpdateAbilities();
+            }
+        }
+        if (vc.autoNightVision() && !target.hasEffect(MobEffects.NIGHT_VISION)) {
+            target.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, NIGHT_VISION_DURATION_TICKS, 0, false, false, false));
+            APPLIED_NIGHT_VISION.add(uuid);
+        }
+    }
+
+    private static void restoreVanishBuffs(ServerPlayer target) {
+        UUID uuid = target.getUUID();
+        SavedFlightState saved = SAVED_FLIGHT.remove(uuid);
+        if (saved != null) {
+            AttributeInstance flightAttr = target.getAttribute(NeoForgeMod.CREATIVE_FLIGHT);
+            if (flightAttr != null && !saved.hadModifier()) {
+                flightAttr.removeModifier(VANISH_FLY_MODIFIER_ID);
+            }
+            if (!target.isCreative() && !target.isSpectator()) {
+                target.getAbilities().flying = saved.flying() && target.mayFly();
+            }
+            target.onUpdateAbilities();
+        }
+        if (APPLIED_NIGHT_VISION.remove(uuid)) {
+            target.removeEffect(MobEffects.NIGHT_VISION);
+        }
+    }
+
+    private static void broadcastVanishToggle(ServerPlayer target, boolean vanished, VanishConfig.Snapshot vc) {
+        MinecraftServer server = target.getServer();
+        if (server == null) {
+            return;
+        }
+        String name = target.getGameProfile().getName();
+        String displayName = NicknameService.getFormattedDisplayName(target.getUUID(), name);
+        Map<String, String> placeholders = Map.of("player", name, "displayname", displayName);
+
+        if (vanished && vc.fakeQuitOnEnable()) {
+            String fakeQuit = LocaleConfig.render(vc.fakeQuitMessage(), placeholders);
+            for (ServerPlayer viewer : server.getPlayerList().getPlayers()) {
+                if (!canViewerSee(viewer, target)) {
+                    MessageUtil.send(viewer, fakeQuit);
+                }
+            }
+        } else if (!vanished && vc.fakeJoinOnDisable()) {
+            String fakeJoin = LocaleConfig.render(vc.fakeJoinMessage(), placeholders);
+            for (ServerPlayer viewer : server.getPlayerList().getPlayers()) {
+                if (!viewer.getUUID().equals(target.getUUID())) {
+                    MessageUtil.send(viewer, fakeJoin);
+                }
+            }
+        }
+
+        if (vc.notifyStaff()) {
+            String tpl = vanished ? vc.notifyStaffVanish() : vc.notifyStaffUnvanish();
+            String msg = LocaleConfig.render(tpl, placeholders);
+            for (ServerPlayer viewer : server.getPlayerList().getPlayers()) {
+                if (viewer.getUUID().equals(target.getUUID())) {
+                    continue;
+                }
+                if (canViewerSee(viewer, target) && EssentialsPermissions.hasBypass(viewer, EssentialsPermissions.VANISH_SEE)) {
+                    MessageUtil.send(viewer, msg);
+                }
+            }
         }
     }
 
@@ -108,28 +298,20 @@ public final class VanishService {
         if (player == null) {
             return;
         }
-        applyAllVanishedToViewer(player);
-        if (!EssentialsConfig.get().vanishPersistAcrossRelog() || !DatabaseManager.isAvailable()) {
-            return;
-        }
         UUID uuid = player.getUUID();
-        EssentialsDatabase.loadVanishStateAsync(uuid).thenAccept(shouldVanish -> {
-            if (Boolean.TRUE.equals(shouldVanish)) {
-                Scheduler.sync(() -> {
-                    if (!player.hasDisconnected()) {
-                        setVanished(player, true, false);
-                    }
-                });
-            }
-        });
+        boolean persisted = EssentialsConfig.get().vanishPersistAcrossRelog() && VANISHED.contains(uuid);
+        boolean autoJoin = EssentialsPermissions.hasExplicitOptIn(player, EssentialsPermissions.VANISH_JOIN);
+        if (persisted || autoJoin) {
+            setVanished(player, true, autoJoin && !persisted, false);
+        }
+        applyAllVanishedToViewer(player);
     }
 
     public static void applyAllVanishedToViewer(ServerPlayer viewer) {
         if (viewer == null || viewer.getServer() == null) {
             return;
         }
-        boolean viewerIsVanished = isVanished(viewer.getUUID());
-        if (viewerIsVanished) {
+        if (isVanished(viewer.getUUID())) {
             sendVanishTeamMember(viewer, viewer, true);
         }
         for (ServerPlayer candidate : viewer.getServer().getPlayerList().getPlayers()) {
@@ -237,6 +419,102 @@ public final class VanishService {
         viewer.connection.send(new ClientboundRemoveEntitiesPacket(vanished.getId()));
     }
 
+    public static void tickActionBar(MinecraftServer server) {
+        VanishConfig.Snapshot vc = VanishConfig.get();
+        if (server == null || !vc.actionBarIndicator() || VANISHED.isEmpty()) {
+            return;
+        }
+        Component msg = ColorUtils.format(vc.actionBarText());
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            if (isVanished(player.getUUID())) {
+                player.displayClientMessage(msg, true);
+            }
+        }
+    }
+
+    public static void trySilentSleep(MinecraftServer server) {
+        if (server == null || !VanishConfig.get().silentSleep() || VANISHED.isEmpty()) {
+            return;
+        }
+        for (ServerLevel level : server.getAllLevels()) {
+            List<ServerPlayer> players = level.players();
+            if (players.isEmpty() || level.isDay()) {
+                continue;
+            }
+            int activeTotal = 0;
+            int sleepingEnough = 0;
+            boolean hasVanishedInLevel = false;
+            for (ServerPlayer p : players) {
+                if (isVanished(p.getUUID())) {
+                    hasVanishedInLevel = true;
+                    continue;
+                }
+                if (p.isSpectator()) {
+                    continue;
+                }
+                activeTotal++;
+                if (p.isSleepingLongEnough()) {
+                    sleepingEnough++;
+                }
+            }
+            int percentage = level.getGameRules().getInt(GameRules.RULE_PLAYERS_SLEEPING_PERCENTAGE);
+            if (!shouldTriggerSilentSleepSkip(hasVanishedInLevel, activeTotal, sleepingEnough, percentage)) {
+                continue;
+            }
+            long currentTime = level.getDayTime();
+            long nextDay = currentTime + 24000L - (currentTime % 24000L);
+            level.setDayTime(nextDay);
+            for (ServerPlayer sleeper : players) {
+                if (sleeper.isSleeping()) {
+                    sleeper.stopSleepInBed(false, false);
+                }
+            }
+            if (level.getGameRules().getBoolean(GameRules.RULE_WEATHER_CYCLE) && level.isRaining()) {
+                level.resetWeatherCycle();
+            }
+        }
+    }
+
+    public static boolean shouldTriggerSilentSleepSkip(
+            boolean hasVanishedInLevel,
+            int activeNonVanishedCount,
+            int sleepingLongEnoughCount,
+            int requiredPercentage
+    ) {
+        if (!hasVanishedInLevel || activeNonVanishedCount <= 0 || sleepingLongEnoughCount <= 0) {
+            return false;
+        }
+        int needed = Math.max(1, (int) Math.ceil(activeNonVanishedCount * (Math.max(0, requiredPercentage) / 100.0)));
+        return sleepingLongEnoughCount >= needed;
+    }
+
+    public static List<String> listVanishedNames(MinecraftServer server, ServerPlayer viewer) {
+        List<String> names = new ArrayList<>();
+        if (server == null) {
+            return names;
+        }
+        for (ServerPlayer online : server.getPlayerList().getPlayers()) {
+            if (isVanished(online.getUUID()) && (viewer == null || canViewerSee(viewer, online))) {
+                names.add(online.getGameProfile().getName());
+            }
+        }
+        return names;
+    }
+
+    public static List<String> filterVisibleOnlineNames(MinecraftServer server, ServerPlayer viewer) {
+        List<String> names = new ArrayList<>();
+        if (server == null) {
+            return names;
+        }
+        boolean hide = VanishConfig.get().hideInTabComplete();
+        for (ServerPlayer online : server.getPlayerList().getPlayers()) {
+            if (!hide || viewer == null || canViewerSee(viewer, online)) {
+                names.add(online.getGameProfile().getName());
+            }
+        }
+        return names;
+    }
+
     public static void putLocal(UUID uuid, boolean vanished) {
         if (uuid == null) {
             return;
@@ -245,11 +523,42 @@ public final class VanishService {
             VANISHED.add(uuid);
         } else {
             VANISHED.remove(uuid);
+            INTERACT_ALLOWED.remove(uuid);
         }
     }
 
     public static int getVanishedCount() {
         return VANISHED.size();
+    }
+
+    public static int resolveContainerRows(int containerSize) {
+        if (containerSize <= 9) {
+            return 1;
+        }
+        if (containerSize <= 18) {
+            return 2;
+        }
+        if (containerSize <= 27) {
+            return 3;
+        }
+        if (containerSize <= 36) {
+            return 4;
+        }
+        if (containerSize <= 45) {
+            return 5;
+        }
+        return 6;
+    }
+
+    private static MenuType<ChestMenu> menuTypeForRows(int rows) {
+        return switch (rows) {
+            case 1 -> MenuType.GENERIC_9x1;
+            case 2 -> MenuType.GENERIC_9x2;
+            case 3 -> MenuType.GENERIC_9x3;
+            case 4 -> MenuType.GENERIC_9x4;
+            case 5 -> MenuType.GENERIC_9x5;
+            default -> MenuType.GENERIC_9x6;
+        };
     }
 
     public static boolean trySilentContainerPeek(ServerPlayer viewer, ServerLevel level, BlockPos pos) {
@@ -262,6 +571,9 @@ public final class VanishService {
         if (state.getBlock() instanceof ChestBlock chestBlock) {
             source = ChestBlock.getContainer(chestBlock, state, level, pos, true);
             title = "Chest Peek (Read-Only)";
+        } else if (state.getBlock() instanceof EnderChestBlock) {
+            source = viewer.getEnderChestInventory();
+            title = "Ender Chest Peek (Read-Only)";
         } else {
             BlockEntity be = level.getBlockEntity(pos);
             if (be instanceof BarrelBlockEntity barrel) {
@@ -270,19 +582,36 @@ public final class VanishService {
             } else if (be instanceof ShulkerBoxBlockEntity shulker) {
                 source = shulker;
                 title = "Shulker Peek (Read-Only)";
+            } else if (be instanceof AbstractFurnaceBlockEntity furnace) {
+                source = furnace;
+                title = "Furnace Peek (Read-Only)";
+            } else if (be instanceof HopperBlockEntity hopper) {
+                source = hopper;
+                title = "Hopper Peek (Read-Only)";
+            } else if (be instanceof DropperBlockEntity dropper) {
+                source = dropper;
+                title = "Dropper Peek (Read-Only)";
+            } else if (be instanceof DispenserBlockEntity dispenser) {
+                source = dispenser;
+                title = "Dispenser Peek (Read-Only)";
+            } else if (be instanceof BrewingStandBlockEntity brewingStand) {
+                source = brewingStand;
+                title = "Brewing Stand Peek (Read-Only)";
+            } else if (be instanceof BaseContainerBlockEntity containerBe) {
+                source = containerBe;
             }
         }
         if (source == null) {
             return false;
         }
-        int rows = source.getContainerSize() > 27 ? 6 : 3;
+        int rows = resolveContainerRows(source.getContainerSize());
         int slots = rows * 9;
         SimpleContainer snapshot = new SimpleContainer(slots);
         int limit = Math.min(slots, source.getContainerSize());
         for (int i = 0; i < limit; i++) {
             snapshot.setItem(i, source.getItem(i).copy());
         }
-        MenuType<ChestMenu> type = rows == 6 ? MenuType.GENERIC_9x6 : MenuType.GENERIC_9x3;
+        MenuType<ChestMenu> type = menuTypeForRows(rows);
         viewer.openMenu(new SimpleMenuProvider(
                 (id, inv, p) -> new ChestMenu(type, id, inv, snapshot, rows) {
                     @Override
@@ -310,14 +639,23 @@ public final class VanishService {
     }
 
     public static void unloadPlayer(UUID uuid) {
-        if (uuid != null) {
+        if (uuid == null) {
+            return;
+        }
+        VANISH_TEAM_SENT.remove(uuid);
+        INTERACT_ALLOWED.remove(uuid);
+        SAVED_FLIGHT.remove(uuid);
+        APPLIED_NIGHT_VISION.remove(uuid);
+        if (!EssentialsConfig.get().vanishPersistAcrossRelog()) {
             VANISHED.remove(uuid);
-            VANISH_TEAM_SENT.remove(uuid);
         }
     }
 
     public static void clearAll() {
         VANISHED.clear();
         VANISH_TEAM_SENT.clear();
+        INTERACT_ALLOWED.clear();
+        SAVED_FLIGHT.clear();
+        APPLIED_NIGHT_VISION.clear();
     }
 }

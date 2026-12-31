@@ -19,7 +19,7 @@ import com.rarecandy.essentials.storage.StoredLocation;
 import com.rarecandy.essentials.storage.UserData;
 import com.rarecandy.essentials.storage.UserRepository;
 import com.rarecandy.essentials.util.PlayerLookupService;
-import com.rarecandy.rarecandyapi.command.CommandHelper;
+import com.rarecandy.essentials.command.CommandHelper;
 import com.rarecandy.rarecandyapi.player.PlayerUtil;
 import com.rarecandy.rarecandyapi.scheduler.Scheduler;
 import com.rarecandy.rarecandyapi.text.MessageUtil;

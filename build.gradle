@@ -54,11 +54,16 @@ repositories {
 
 dependencies {
     implementation("pixelmon:Pixelmon-${minecraft_version}-${pixelmon_version}-universal:${pixelmon_version}")
-    interfaceInjectionData("pixelmon:Pixelmon-${minecraft_version}-${pixelmon_version}-universal-interfaceinjection:${pixelmon_version}@json")
     implementation("com.rarecandy.rarecandyapi:rarecandyapi:${rarecandyapi_version}")
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.3'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testRuntimeOnly('com.zaxxer:HikariCP:7.1.0') {
+        exclude group: 'org.slf4j'
+    }
+    testRuntimeOnly('org.xerial:sqlite-jdbc:3.55.0.0') {
+        transitive = false
+    }
 }
 
 tasks.named('test', Test) {

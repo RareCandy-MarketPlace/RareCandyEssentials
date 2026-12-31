@@ -18,7 +18,7 @@ import com.rarecandy.essentials.ui.KitEditorGui;
 import com.rarecandy.essentials.ui.KitListGui;
 import com.rarecandy.essentials.ui.KitPreviewGui;
 import com.rarecandy.essentials.util.PlayerLookupService;
-import com.rarecandy.rarecandyapi.command.CommandHelper;
+import com.rarecandy.essentials.command.CommandHelper;
 import com.rarecandy.rarecandyapi.economy.EconomyHelper;
 import com.rarecandy.rarecandyapi.util.TimeUtil;
 import net.minecraft.commands.CommandSourceStack;

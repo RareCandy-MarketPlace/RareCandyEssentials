@@ -9,7 +9,7 @@ import com.rarecandy.essentials.storage.StoredLocation;
 import com.rarecandy.essentials.storage.UserData;
 import com.rarecandy.essentials.storage.UserRepository;
 import com.rarecandy.rarecandyapi.bridge.OptionalMods;
-import com.rarecandy.rarecandyapi.command.CommandHelper;
+import com.rarecandy.essentials.command.CommandHelper;
 import com.rarecandy.rarecandyapi.cooldown.CooldownManager;
 import com.rarecandy.rarecandyapi.pokemon.PokemonHelper;
 import com.rarecandy.rarecandyapi.util.TimeUtil;

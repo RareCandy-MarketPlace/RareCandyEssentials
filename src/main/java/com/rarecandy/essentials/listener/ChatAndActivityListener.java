@@ -11,9 +11,9 @@ import com.rarecandy.essentials.service.IgnoreService;
 import com.rarecandy.essentials.service.NicknameService;
 import com.rarecandy.essentials.service.PunishmentService;
 import com.rarecandy.essentials.service.StaffChatAndBroadcastService;
-import com.rarecandy.rarecandyapi.command.CommandHelper;
+import com.rarecandy.essentials.command.CommandHelper;
 import com.rarecandy.rarecandyapi.permission.PermissionHelper;
-import com.rarecandy.rarecandyapi.placeholder.RareCandyPlaceholders;
+import com.rarecandy.rarecandyapi.placeholder.PlaceholderRegistry;
 import com.rarecandy.rarecandyapi.text.MessageUtil;
 import com.rarecandy.rarecandyapi.util.ColorUtils;
 import com.rarecandy.rarecandyapi.util.TimeUtil;
@@ -116,7 +116,7 @@ public final class ChatAndActivityListener {
                 displayName,
                 "\u0000MSG\u0000"
         );
-        formatted = RareCandyPlaceholders.parse(player, formatted).replace("\u0000MSG\u0000", messageText);
+        formatted = PlaceholderRegistry.parse(player, formatted).replace("\u0000MSG\u0000", messageText);
         Component component = ColorUtils.format(formatted, player);
 
         MinecraftServer server = player.getServer();

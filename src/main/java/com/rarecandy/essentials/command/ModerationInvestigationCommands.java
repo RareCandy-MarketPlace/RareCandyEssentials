@@ -13,7 +13,7 @@ import com.rarecandy.essentials.moderation.PunishmentType;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.service.PunishmentService;
 import com.rarecandy.essentials.storage.EssentialsDatabase;
-import com.rarecandy.rarecandyapi.command.CommandHelper;
+import com.rarecandy.essentials.command.CommandHelper;
 import com.rarecandy.rarecandyapi.database.DatabaseManager;
 import com.rarecandy.rarecandyapi.scheduler.Scheduler;
 import com.rarecandy.rarecandyapi.text.MessageUtil;
@@ -93,6 +93,18 @@ public final class ModerationInvestigationCommands {
                 .executes(ctx -> executeBanList(ctx.getSource(), 1))
                 .then(Commands.argument("page", IntegerArgumentType.integer(1))
                         .executes(ctx -> executeBanList(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "page")))));
+
+        dispatcher.register(Commands.literal("mutelist")
+                .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_MUTELIST))
+                .executes(ctx -> executeMuteList(ctx.getSource(), 1))
+                .then(Commands.argument("page", IntegerArgumentType.integer(1))
+                        .executes(ctx -> executeMuteList(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "page")))));
+
+        dispatcher.register(Commands.literal("warnlist")
+                .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_WARNLIST))
+                .executes(ctx -> executeWarnList(ctx.getSource(), 1))
+                .then(Commands.argument("page", IntegerArgumentType.integer(1))
+                        .executes(ctx -> executeWarnList(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "page")))));
 
         for (String alias : List.of("dupeip", "alts")) {
             dispatcher.register(Commands.literal(alias)
@@ -301,6 +313,54 @@ public final class ModerationInvestigationCommands {
             for (EssentialsDatabase.PunishmentRecord rec : page.items()) {
                 String rem = PunishmentDurationParser.formatRemaining(rec.expiresAtMs(), now);
                 CommandHelper.sendSuccess(source, "&7[#" + rec.id() + "] &c" + rec.punishmentType()
+                        + " &f" + rec.targetName() + " &7(" + rem + ") &eby " + rec.actorName()
+                        + " &7- &f" + rec.reason());
+            }
+        }));
+        return 1;
+    }
+
+    private static int executeMuteList(CommandSourceStack source, int requestedPage) {
+        long now = System.currentTimeMillis();
+        int perPage = ModerationConfig.get().banlistEntriesPerPage();
+        DatabaseManager.supplyAsyncDbTask(
+                () -> EssentialsDatabase.loadActiveMutesSync(now),
+                List.<EssentialsDatabase.PunishmentRecord>of()
+        ).thenAccept(records -> Scheduler.sync(() -> {
+            if (records.isEmpty()) {
+                CommandHelper.sendSuccess(source, "&7No active mutes.");
+                return;
+            }
+            TextFileStore.PageResult<EssentialsDatabase.PunishmentRecord> page = TextFileStore.paginate(records, requestedPage, perPage);
+            CommandHelper.sendSuccess(source, "<#33CCFF>--- Active Mutes (Page " + page.page() + "/" + page.totalPages()
+                    + ", Total: " + records.size() + ") ---");
+            for (EssentialsDatabase.PunishmentRecord rec : page.items()) {
+                String rem = PunishmentDurationParser.formatRemaining(rec.expiresAtMs(), now);
+                CommandHelper.sendSuccess(source, "&7[#" + rec.id() + "] &e" + rec.punishmentType()
+                        + " &f" + rec.targetName() + " &7(" + rem + ") &eby " + rec.actorName()
+                        + " &7- &f" + rec.reason());
+            }
+        }));
+        return 1;
+    }
+
+    private static int executeWarnList(CommandSourceStack source, int requestedPage) {
+        long now = System.currentTimeMillis();
+        int perPage = ModerationConfig.get().banlistEntriesPerPage();
+        DatabaseManager.supplyAsyncDbTask(
+                () -> EssentialsDatabase.loadAllActiveWarningsSync(now),
+                List.<EssentialsDatabase.PunishmentRecord>of()
+        ).thenAccept(records -> Scheduler.sync(() -> {
+            if (records.isEmpty()) {
+                CommandHelper.sendSuccess(source, "&7No active warnings.");
+                return;
+            }
+            TextFileStore.PageResult<EssentialsDatabase.PunishmentRecord> page = TextFileStore.paginate(records, requestedPage, perPage);
+            CommandHelper.sendSuccess(source, "<#33CCFF>--- Active Warnings (Page " + page.page() + "/" + page.totalPages()
+                    + ", Total: " + records.size() + ") ---");
+            for (EssentialsDatabase.PunishmentRecord rec : page.items()) {
+                String rem = PunishmentDurationParser.formatRemaining(rec.expiresAtMs(), now);
+                CommandHelper.sendSuccess(source, "&7[#" + rec.id() + "] &6" + rec.punishmentType()
                         + " &f" + rec.targetName() + " &7(" + rem + ") &eby " + rec.actorName()
                         + " &7- &f" + rec.reason());
             }

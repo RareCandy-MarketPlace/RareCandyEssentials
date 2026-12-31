@@ -6,7 +6,7 @@ import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.storage.EssentialsDatabase;
 import com.rarecandy.essentials.storage.StoredLocation;
 import com.rarecandy.rarecandyapi.bridge.OptionalMods;
-import com.rarecandy.rarecandyapi.command.CommandHelper;
+import com.rarecandy.essentials.command.CommandHelper;
 import com.rarecandy.rarecandyapi.database.DatabaseManager;
 import com.rarecandy.rarecandyapi.pokemon.PokemonHelper;
 import com.rarecandy.rarecandyapi.scheduler.Scheduler;

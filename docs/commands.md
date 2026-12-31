@@ -45,10 +45,12 @@ Quick index of commands provided by `RareCandyEssentials` grouped by toggleable 
 - Bans: `/eban` (`/ban`), `/tempban`, `/ipban` (`/ban-ip`), `/tempipban`, `/unban` (`/pardon`), `/unbanip` (`/pardon-ip`)
 - Mutes: `/mute`, `/tempmute`, `/ipmute`, `/tempipmute`, `/unmute`, `/unmuteip`
 - Warnings & Kicks: `/warn`, `/tempwarn`, `/unwarn`, `/warnings`, `/ekick` (`/kick`), `/kickall`
-- Investigation: `/history`, `/staffhistory`, `/checkban`, `/checkmute`, `/banlist`, `/dupeip` (`/alts`), `/iphistory`, `/ipreport`, `/namehistory`, `/lastuuid`, `/allow <player|remove|list>`, `/unlink <player>`, `/prunehistory`, `/staffrollback`
+- Investigation: `/history`, `/staffhistory`, `/checkban`, `/checkmute`, `/banlist`, `/mutelist`, `/warnlist`, `/dupeip` (`/alts`), `/iphistory`, `/ipreport`, `/namehistory`, `/lastuuid`, `/allow <player|remove|list>`, `/unlink <player>`, `/prunehistory`, `/staffrollback`
 - Server & Chat Control: `/lockdown [reason\|end]`, `/clearchat [-s]`, `/mutechat [reason]`, `/togglechat`
-- Jails & Vanish: `/setjail`, `/deljail`, `/jails`, `/jail` (`/togglejail`), `/unjail`, `/vanish` (`/v`)
-- Inspection & Staff Tools: `/invsee` (`/inv`), `/endersee` (`/ecsee`), `/enderchest` (`/ec`), `/clearinventory` (`/ci`), `/clearinventoryconfirmtoggle`, `/staffgui`, `/sudo`
+- Jails & Vanish: `/setjail`, `/deljail`, `/jails`, `/jail` (`/togglejail`), `/unjail`, `/vanish` (`/v`) `[player] [on|off]`, `/vanish list` (`/vlist`), `/vanish interact` (`/vi`) (SuperVanish-style translucent F5 self-view, preloaded zero-flash relog, layered levels, fake join/quit, action-bar, staff notify, auto-fly/night-vision, sculk/vibration/XP/trample/projectile stealth, silent sleep, and expanded silent container peek)
+- Advanced LiteBans Tools: `/editpunishment <id> <reason|duration|proof> <value>`, `/proof <id> [url]`, `/shadowmute <player> [duration] [reason]`, `/unshadowmute <player>`, `/note <player> <add|list|remove|clear>`, `/historyfilter <target> <all|active|bans|mutes|warns|kicks> [page]`, `/geoip <player>`, `/importpunishments <vanilla|csv>` (plus optional alt-on-join alerts, `max_accounts_per_ip`, MySQL cross-server polling sync, and `[chat_filter]`)
+- Staff Tools (`moderation`): `/clearinventory` (`/ci`), `/clearinventoryconfirmtoggle`, `/staffgui`, `/sudo`, `/freeze` (`/unfreeze`)
+- Extra Core & Utility (`core`): `/potion <effect|clear> ...`, `/customtext [name]`, `/backup`, `/userdata purge <player> --confirm` (plus optional `[antibuild]` in `config/gameplay.toml`)
 
 ## Kits (`kits`)
 

@@ -68,6 +68,7 @@ class RealServerCommandAndDefaultsTest {
                 "ess", "essentials", "spawn", "motd", "rules", "home", "homes", "warp", "warps",
                 "tpa", "back", "rtp", "tpr", "eban", "tempban", "ipban", "unban", "mute", "warn", "ekick",
                 "allow", "unlink", "ipreport", "namehistory", "lastuuid", "lockdown", "clearchat",
+                "banlist", "mutelist", "warnlist", "gms", "gmc", "gma", "gmsp",
                 "kit", "kits", "rewards", "daily", "weekly", "monthly",
                 "balance", "worth", "sell"
         );
@@ -79,7 +80,7 @@ class RealServerCommandAndDefaultsTest {
         assertFalse(fullRoots.contains("discord"), "Removed /discord must not register");
 
         Map<String, List<String>> disableChecks = Map.of(
-                "enable_moderation", List.of("eban", "tempban", "ipban", "mute", "warn", "allow", "unlink", "ipreport", "lockdown"),
+                "enable_moderation", List.of("eban", "tempban", "ipban", "mute", "warn", "banlist", "mutelist", "warnlist", "allow", "unlink", "ipreport", "lockdown"),
                 "enable_kits", List.of("kit", "kits", "createkit", "delkit"),
                 "enable_rewards", List.of("rewards", "daily", "weekly", "monthly")
         );

@@ -12,7 +12,7 @@ import com.rarecandy.essentials.storage.EssentialsDatabase;
 import com.rarecandy.essentials.storage.UserData;
 import com.rarecandy.essentials.storage.UserRepository;
 import com.rarecandy.rarecandyapi.database.DatabaseManager;
-import com.rarecandy.rarecandyapi.economy.EconomyHelper;
+import com.rarecandy.essentials.service.EconomyService;
 import com.rarecandy.rarecandyapi.item.ItemUtil;
 import com.rarecandy.rarecandyapi.scheduler.Scheduler;
 import com.rarecandy.rarecandyapi.text.MessageUtil;
@@ -487,7 +487,7 @@ public final class RewardService {
         if (tier.economyAmount().compareTo(BigDecimal.ZERO) > 0) {
             String currency = tier.currency().isBlank() ? cfg.defaultCurrency() : tier.currency();
             try {
-                EconomyHelper.deposit(player.getUUID(), currency, tier.economyAmount());
+                EconomyService.deposit(player.getUUID(), currency, tier.economyAmount());
             } catch (Exception ex) {
                 LOGGER.error("[RareCandyEssentials] Failed depositing {} {} reward for {}: {}",
                         tier.economyAmount(), currency, player.getGameProfile().getName(), ex.getMessage());

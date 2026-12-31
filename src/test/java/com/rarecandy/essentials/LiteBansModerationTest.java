@@ -191,11 +191,27 @@ class LiteBansModerationTest {
             assertEquals(2, EssentialsDatabase.loadActiveWarningsSync(userB, now).size());
             assertEquals(1, EssentialsDatabase.revokeWarningByIdSync(w1, userB, "Admin", "Mistake", now));
             assertEquals(1, EssentialsDatabase.loadActiveWarningsSync(userB, now).size());
+            assertEquals(1, EssentialsDatabase.loadAllActiveWarningsSync(now).size());
 
-            assertEquals(2, EssentialsDatabase.loadStaffHistorySync(staff, "ModOne").size() - 1);
+            EssentialsDatabase.insertPunishmentSync("TEMPMUTE", userA, "Alpha", "192.168.1.10", staff, "ModOne",
+                    "Spam", now, now + 86_400_000L, true, null, null, false, false);
+            assertEquals(1, EssentialsDatabase.loadActiveMutesSync(now).size());
+            assertEquals(1, EssentialsDatabase.loadActiveMutesForTargetSync(userA, now).size());
+            assertTrue(com.rarecandy.essentials.command.PunishmentCommands.canUnmuteMute(
+                    false, false, true, staff, "ModOne", staff, "ModOne"));
+            assertFalse(com.rarecandy.essentials.command.PunishmentCommands.canUnmuteMute(
+                    false, false, true, userB, "OtherMod", staff, "ModOne"));
+            assertTrue(com.rarecandy.essentials.command.PunishmentCommands.canUnmuteMute(
+                    false, true, false, userB, "Admin", staff, "ModOne"));
+            assertTrue(com.rarecandy.essentials.command.PunishmentCommands.canUnmuteMute(
+                    true, false, false, null, "Console", staff, "ModOne"));
+
+            assertEquals(3, EssentialsDatabase.loadStaffHistorySync(staff, "ModOne").size() - 1);
             List<EssentialsDatabase.PunishmentRecord> rolled = EssentialsDatabase.staffRollbackSync(staff, "ModOne", now - 1000L, now + 50L);
-            assertEquals(2, rolled.size());
+            assertEquals(3, rolled.size());
             assertTrue(EssentialsDatabase.loadActiveWarningsSync(userB, now).isEmpty());
+            assertTrue(EssentialsDatabase.loadAllActiveWarningsSync(now).isEmpty());
+            assertTrue(EssentialsDatabase.loadActiveMutesSync(now).isEmpty());
 
             PunishmentService.warmCachesFromDatabase(now);
             assertTrue(PunishmentService.getActiveBanCached(userA, now).isEmpty());

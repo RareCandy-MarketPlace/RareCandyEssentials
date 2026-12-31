@@ -34,8 +34,28 @@ class VanishAndJailPolicyTest {
         assertFalse(VanishService.shouldBlockWorldAction(staff));
         VanishService.putLocal(staff, true);
         assertTrue(VanishService.shouldBlockWorldAction(staff));
-        VanishService.unloadPlayer(staff);
+        assertTrue(VanishService.toggleInteract(staff));
         assertFalse(VanishService.shouldBlockWorldAction(staff));
+        assertFalse(VanishService.toggleInteract(staff));
+        assertTrue(VanishService.shouldBlockWorldAction(staff));
+        VanishService.unloadPlayer(staff);
+        assertTrue(VanishService.isVanished(staff));
+        assertFalse(VanishService.canInteract(staff));
+        VanishService.clearAll();
+        assertFalse(VanishService.shouldBlockWorldAction(staff));
+
+        assertTrue(VanishService.canSeeWithLevels(true, 10, 5, true, viewer, staff, true));
+        assertFalse(VanishService.canSeeWithLevels(true, 3, 5, true, viewer, staff, true));
+        assertTrue(VanishService.canSeeWithLevels(true, 3, 5, false, viewer, staff, true));
+        assertFalse(VanishService.canSeeWithLevels(false, 100, 1, true, viewer, staff, true));
+
+        assertTrue(VanishService.shouldTriggerSilentSleepSkip(true, 2, 1, 50));
+        assertFalse(VanishService.shouldTriggerSilentSleepSkip(true, 3, 1, 50));
+        assertFalse(VanishService.shouldTriggerSilentSleepSkip(false, 1, 1, 50));
+
+        assertEquals(1, VanishService.resolveContainerRows(5));
+        assertEquals(3, VanishService.resolveContainerRows(27));
+        assertEquals(6, VanishService.resolveContainerRows(54));
     }
 
     @Test

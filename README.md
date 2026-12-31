@@ -40,7 +40,7 @@ Server-side EssentialsX-parity core utility mod for the RareCandy Mod Suite.
 
 | Mod | Overlap | Strategy |
 | --- | --- | --- |
-| `RareCandyEcoBridge` (`1.2.0`) | `/eco`, `/ecobridge` | `respectEcoBridge: true`, `enableRootEcoCommands: false` keep `/eco` owned by `RareCandyEcoBridge`. All economy commands delegate to `RareCandyAPI` `EconomyHelper`. |
+| `RareCandyEcoBridge` (`1.3.0`) | `/eco`, `/ecobridge` | `respectEcoBridge: true`, `enableRootEcoCommands: false` keep `/eco` owned by `RareCandyEcoBridge`. All economy commands delegate to `RareCandyAPI` `EconomyHelper`. |
 | `FlectonePulse` | Chat formatting, AFK | `enableChatFormatting: false` by default; `overrideVanillaMessaging: false`, `overrideVanillaMe: false`. |
 | `FTB Essentials` | Homes, warps, nicknames | Run `/ess import ftb dryrun [path]` to preview, then `/ess import ftb apply [overwrite] [path]` to import SNBT data safely. |
 | Vanilla commands | `/tp`, `/msg`, `/ban`, `/give`, `/time`, `/weather`, `/kill` | All `overrideVanilla*` toggles default to `false` so command blocks and selectors remain safe. |
@@ -66,11 +66,15 @@ Server-side EssentialsX-parity core utility mod for the RareCandy Mod Suite.
 | `signs` | `true` | All 16 EssentialsX sign types (including `[Trade]`) with waxing, anti-forgery, break/support-block protection, and explosion protection |
 | `rewards` | `true` | `/rewards`, `/daily` (30-day calendar), `/weekly`, `/monthly`, streak tracking, playtime gate, physical reward chest holograms, `/daily top`, `/daily stats`, `/daily edit`, and `%rc_daily_*%` placeholders |
 
-## Pure Server-Side Vanish Notes
+## Pure Server-Side Vanish Notes (SuperVanish-Style)
 
-- Non-seers (`!rarecandyessentials.vanish.see`) receive per-viewer `ClientboundPlayerInfoRemovePacket` and `ClientboundRemoveEntitiesPacket`, hiding vanished staff from tablist and world without client mods or mixins.
-- Authorized staff (`rarecandyessentials.vanish.see`) are NOT sent remove packets so they remain able to see vanished staff in tablist and world (subject to vanilla entity invisibility flag rendering without client-side packet rewriting).
-- Vanished staff can right-click chests, double chests, barrels, and shulker boxes to inspect read-only snapshots with zero lid animation, zero sound, and zero item theft when `vanishSilentContainerPeek: true`.
+- Non-seers (`!rarecandyessentials.vanish.see`) receive per-viewer `ClientboundPlayerInfoRemovePacket` and `ClientboundRemoveEntitiesPacket` (including on `PlayerEvent.StartTracking` with a next-tick guard), keeping vanished staff, armor, and held items 100% hidden from tablist and world without client mods or mixins.
+- Vanished staff and authorized seers (`rarecandyessentials.vanish.see`) receive a transient packet-only `rce_vanish` `PlayerTeam` (`setSeeFriendlyInvisibles(true)`, `CollisionRule.NEVER`, never saved to `scoreboard.dat`), rendering vanished players semi-transparent in third-person (F5) instead of invisible to themselves.
+- While vanished, block break, block place, entity attacks, incoming damage, off-hand block interactions, and non-container right-clicks are canceled so staff cannot alter the world; right-clicking chests, barrels, or shulker boxes opens read-only copies silently (`vanishSilentContainerPeek: true`).
+
+## Seamless GUIs & Anti-Dupe
+
+- All Rewards, Kits, Homes, Warps, Staff Browser, Confirmation (`SeamlessConfirmGui`), and Inspection menus run on `LockedChestMenu` / `InspectionEditMenu` + `SeamlessMenuNavigator` (`shouldTriggerClientSideContainerClosingOnOpen() == false`), preventing mouse cursor resets on page/track/preview/Back swaps, refreshing claims and editor toggles in-place, and preserving 5-layer `rce_gui_locked` anti-dupe sweeps on final close.
 
 ## Placeholders (`PlaceholderRegistry` prefix: `ess`)
 

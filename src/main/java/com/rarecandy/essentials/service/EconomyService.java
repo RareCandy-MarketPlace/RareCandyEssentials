@@ -4,9 +4,9 @@ import com.mojang.logging.LogUtils;
 import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.storage.EssentialsDatabase;
 import com.rarecandy.rarecandyapi.cooldown.CooldownManager;
+import com.rarecandy.rarecandyapi.economy.Currency;
+import com.rarecandy.rarecandyapi.economy.CurrencyRef;
 import com.rarecandy.rarecandyapi.economy.EconomyHelper;
-import com.rarecandy.rarecandyapi.economy.EconomyProvider;
-import com.rarecandy.rarecandyapi.economy.EconomyRegistry;
 import com.rarecandy.rarecandyapi.scheduler.Scheduler;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -161,17 +161,43 @@ public final class EconomyService {
         return colon >= 0 && colon + 1 < key.length() ? key.substring(colon + 1) : key;
     }
 
+    public static CurrencyRef parseCurrencyRef(String requested) {
+        String base = resolveCurrency(requested);
+        if (base == null || base.isBlank()) {
+            return EconomyHelper.getDefaultCurrency().map(c -> CurrencyRef.parse(c.getId())).orElse(null);
+        }
+        String lower = base.trim().toLowerCase(Locale.ROOT);
+        if ("default".equals(lower) || "auto".equals(lower) || "primary".equals(lower)) {
+            return EconomyHelper.getDefaultCurrency().map(c -> CurrencyRef.parse(c.getId())).orElse(null);
+        }
+        CurrencyRef direct = CurrencyRef.parse(lower);
+        if (EconomyHelper.resolve(direct).isPresent()) {
+            return direct;
+        }
+        if (!lower.contains(":")) {
+            CurrencyRef impactor = CurrencyRef.impactor(lower);
+            if (EconomyHelper.resolve(impactor).isPresent()) {
+                return impactor;
+            }
+        }
+        return direct;
+    }
+
+    public static String getActivePrimaryProviderId() {
+        return EconomyHelper.getDefaultCurrency()
+                .map(Currency::getProviderId)
+                .orElse("none");
+    }
+
     public static String resolveEffectiveCurrency(String requested) {
         String base = resolveCurrency(requested);
         try {
-            EconomyProvider provider = EconomyRegistry.get("impactor")
-                    .filter(EconomyProvider::isAvailable)
-                    .orElseGet(EconomyRegistry::getDefault);
-            if (provider != null && provider.isAvailable()) {
-                Set<String> keys = provider.getCurrencyIds();
-                String primary = provider.getPrimaryCurrencyId().orElse(base);
-                return normalizeCurrencyMatch(base, keys, primary);
+            CurrencyRef ref = parseCurrencyRef(base);
+            Optional<Currency> resolved = EconomyHelper.resolve(ref);
+            if (resolved.isPresent()) {
+                return resolved.get().getId();
             }
+            return EconomyHelper.getDefaultCurrency().map(Currency::getId).orElse(base);
         } catch (Throwable ex) {
             LOGGER.debug("[RareCandyEssentials] Currency resolution fell back to '{}': {}", base, ex.getMessage());
         }
@@ -182,7 +208,7 @@ public final class EconomyService {
         if (uuid == null) {
             return BigDecimal.ZERO;
         }
-        return EconomyHelper.getBalance(uuid, resolveCurrency(currency));
+        return EconomyHelper.getBalance(uuid, parseCurrencyRef(currency));
     }
 
     public static boolean hasBalance(UUID uuid, String currency, BigDecimal amount) {
@@ -192,7 +218,7 @@ public final class EconomyService {
         if (amount.compareTo(BigDecimal.ZERO) <= 0) {
             return true;
         }
-        return EconomyHelper.hasBalance(uuid, resolveCurrency(currency), amount);
+        return EconomyHelper.hasBalance(uuid, parseCurrencyRef(currency), amount);
     }
 
     public static boolean withdraw(UUID uuid, String currency, BigDecimal amount) {
@@ -202,7 +228,7 @@ public final class EconomyService {
         if (amount.compareTo(BigDecimal.ZERO) <= 0) {
             return true;
         }
-        return EconomyHelper.withdraw(uuid, resolveCurrency(currency), amount);
+        return EconomyHelper.withdraw(uuid, parseCurrencyRef(currency), amount);
     }
 
     public static boolean deposit(UUID uuid, String currency, BigDecimal amount) {
@@ -212,18 +238,18 @@ public final class EconomyService {
         if (amount.compareTo(BigDecimal.ZERO) <= 0) {
             return true;
         }
-        return EconomyHelper.deposit(uuid, resolveCurrency(currency), amount);
+        return EconomyHelper.deposit(uuid, parseCurrencyRef(currency), amount);
     }
 
     public static String format(String currency, BigDecimal amount) {
-        return EconomyHelper.format(resolveCurrency(currency), amount != null ? amount : BigDecimal.ZERO);
+        return EconomyHelper.format(parseCurrencyRef(currency), amount != null ? amount : BigDecimal.ZERO);
     }
 
     public static boolean transferTransactional(UUID fromUuid, UUID toUuid, String currency, BigDecimal amount) {
         if (fromUuid == null || toUuid == null || amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
             return false;
         }
-        String resolvedCurrency = resolveCurrency(currency);
+        CurrencyRef resolvedCurrency = parseCurrencyRef(currency);
         if (!EconomyHelper.withdraw(fromUuid, resolvedCurrency, amount)) {
             return false;
         }
@@ -409,7 +435,7 @@ public final class EconomyService {
             Map<UUID, BigDecimal> balances = new LinkedHashMap<>();
             for (UUID uuid : names.keySet()) {
                 try {
-                    BigDecimal bal = EconomyHelper.getBalance(uuid, resolved);
+                    BigDecimal bal = EconomyHelper.getBalance(uuid, parseCurrencyRef(resolved));
                     if (bal == null) {
                         bal = BigDecimal.ZERO;
                     }

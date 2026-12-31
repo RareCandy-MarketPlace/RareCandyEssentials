@@ -9,7 +9,7 @@ import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.service.ItemUtilityService;
 import com.rarecandy.essentials.service.PlayerUtilityService;
 import com.rarecandy.essentials.service.WorkstationAndMiscService;
-import com.rarecandy.rarecandyapi.command.CommandHelper;
+import com.rarecandy.essentials.command.CommandHelper;
 import com.rarecandy.rarecandyapi.item.CustomItemRegistry;
 import com.rarecandy.rarecandyapi.item.ItemCodecHelper;
 import com.rarecandy.rarecandyapi.item.ItemUtil;

@@ -1,6 +1,6 @@
 package com.rarecandy.essentials.kits;
 
-import com.rarecandy.rarecandyapi.placeholder.RareCandyPlaceholders;
+import com.rarecandy.rarecandyapi.placeholder.PlaceholderRegistry;
 
 import java.util.List;
 import java.util.Locale;
@@ -107,7 +107,7 @@ public final class KitRequirementsEvaluator {
             return input;
         }
         try {
-            String parsed = RareCandyPlaceholders.parse(playerUuid, input);
+            String parsed = PlaceholderRegistry.parse(playerUuid, input);
             return parsed != null ? parsed : input;
         } catch (Throwable t) {
             return input;

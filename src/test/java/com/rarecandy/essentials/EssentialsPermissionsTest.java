@@ -90,4 +90,23 @@ class EssentialsPermissionsTest {
         assertFalse(EssentialsPermissions.canUseSign(null, "buy"));
         assertFalse(EssentialsPermissions.canBreakSign(null, "buy"));
     }
+
+    @Test
+    void mapsEachGamemodeToItsDedicatedLuckPermsNode() {
+        assertEquals(EssentialsPermissions.GAMEMODE_SURVIVAL,
+                com.rarecandy.essentials.command.PlayerUtilityCommands.permissionForGamemode(net.minecraft.world.level.GameType.SURVIVAL));
+        assertEquals(EssentialsPermissions.GAMEMODE_CREATIVE,
+                com.rarecandy.essentials.command.PlayerUtilityCommands.permissionForGamemode(net.minecraft.world.level.GameType.CREATIVE));
+        assertEquals(EssentialsPermissions.GAMEMODE_ADVENTURE,
+                com.rarecandy.essentials.command.PlayerUtilityCommands.permissionForGamemode(net.minecraft.world.level.GameType.ADVENTURE));
+        assertEquals(EssentialsPermissions.GAMEMODE_SPECTATOR,
+                com.rarecandy.essentials.command.PlayerUtilityCommands.permissionForGamemode(net.minecraft.world.level.GameType.SPECTATOR));
+        assertEquals(2, EssentialsPermissions.fallbackOpLevel(EssentialsPermissions.GAMEMODE_SURVIVAL));
+        assertEquals(2, EssentialsPermissions.fallbackOpLevel(EssentialsPermissions.GAMEMODE_CREATIVE));
+        assertEquals(2, EssentialsPermissions.fallbackOpLevel(EssentialsPermissions.GAMEMODE_ADVENTURE));
+        assertEquals(2, EssentialsPermissions.fallbackOpLevel(EssentialsPermissions.GAMEMODE_SPECTATOR));
+        assertEquals(2, EssentialsPermissions.fallbackOpLevel(EssentialsPermissions.CMD_MUTELIST));
+        assertEquals(2, EssentialsPermissions.fallbackOpLevel(EssentialsPermissions.CMD_WARNLIST));
+        assertEquals(2, EssentialsPermissions.fallbackOpLevel(EssentialsPermissions.UNMUTE_OWN));
+    }
 }

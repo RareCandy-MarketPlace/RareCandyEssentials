@@ -206,3 +206,43 @@ mutechat_on = "&cChat has been muted by &e{actor}&c: &f{reason}"
 mutechat_off = "&aChat has been unmuted by &e{actor}&a."
 lockdown_on = "&eServer lockdown enabled by &f{actor}&e: &f{reason}"
 lockdown_off = "&aServer lockdown disabled by &f{actor}&a."
+
+# Alt account alerts and optional per-IP online account cap (respects /allow allowlist).
+[alt_detection]
+# Alert staff holding rarecandyessentials.mod.notify.silent when a player joins from a banned alt's IP.
+alert_on_banned_alt_join = true
+# Alert staff when a player joins from a muted alt's IP.
+alert_on_muted_alt_join = true
+# Maximum simultaneous online accounts from one IP (0 = unlimited).
+max_accounts_per_ip = 0
+max_accounts_kick_message = "&cToo many accounts are already online from your IP address."
+
+# Optional SQL polling sync for multi-server MySQL networks sharing rce_punishments.
+[cross_server_sync]
+# Enable periodic background cache reload from MySQL (ignored on SQLite).
+enabled = false
+# Seconds between cache sync polls (minimum 2).
+interval_seconds = 5
+
+# Optional chat auto-moderation filter (disabled by default to coexist cleanly with FlectonePulse).
+# Bypass node: rarecandyessentials.mod.chatfilter.bypass
+[chat_filter]
+enabled = false
+block_links = true
+block_ips = true
+block_repeats = true
+repeat_cooldown_seconds = 3
+# Block messages with >= max_caps_percent uppercase letters (when letter count >= min_caps_length).
+max_caps_percent = 70
+min_caps_length = 8
+# Substrings blocked case-insensitively. Example: ["badword1", "badword2"]
+blocked_words = []
+# Allowed domains when block_links = true. Example: ["rarecandymc.com", "discord.gg"]
+allowed_domains = []
+
+# Optional external HTTP GeoIP lookup for /geoip <player> (disabled by default, no API key bundled).
+# Provide your own JSON endpoint containing {ip}, returning country/city/isp fields.
+[geoip]
+enabled = false
+api_url_template = ""
+timeout_ms = 3000

@@ -16,7 +16,7 @@ import com.rarecandy.essentials.storage.EssentialsDatabase;
 import com.rarecandy.essentials.ui.gui.GuiSecurityUtil;
 import com.rarecandy.essentials.ui.gui.LockedChestMenu;
 import com.rarecandy.rarecandyapi.database.DatabaseManager;
-import com.rarecandy.rarecandyapi.economy.EconomyHelper;
+import com.rarecandy.essentials.service.EconomyService;
 import com.rarecandy.rarecandyapi.item.ItemUtil;
 import com.rarecandy.rarecandyapi.scheduler.Scheduler;
 import net.minecraft.core.HolderLookup;
@@ -423,7 +423,7 @@ public final class KitService {
             boolean withdrew = false;
             if (charge) {
                 try {
-                    withdrew = EconomyHelper.withdraw(uuid, kit.currency(), kit.cost());
+                    withdrew = EconomyService.withdraw(uuid, kit.currency(), kit.cost());
                 } catch (Exception ex) {
                     LOGGER.error("[RareCandyEssentials] Economy withdraw error for kit '{}' player {}: {}",
                             kit.id(), player.getGameProfile().getName(), ex.getMessage());
@@ -446,7 +446,7 @@ public final class KitService {
                         kit.id(), player.getGameProfile().getName(), ex.getMessage(), ex);
                 if (withdrew) {
                     try {
-                        EconomyHelper.deposit(uuid, kit.currency(), kit.cost());
+                        EconomyService.deposit(uuid, kit.currency(), kit.cost());
                     } catch (Exception refundEx) {
                         LOGGER.error("[RareCandyEssentials] Failed refunding {} {} for kit '{}' to {}: {}",
                                 kit.cost(), kit.currency(), kit.id(), player.getGameProfile().getName(), refundEx.getMessage());
@@ -799,7 +799,7 @@ public final class KitService {
 
     private static BigDecimal safeBalance(UUID uuid, String currency) {
         try {
-            BigDecimal bal = EconomyHelper.getBalance(uuid, currency);
+            BigDecimal bal = EconomyService.getBalance(uuid, currency);
             return bal != null ? bal : BigDecimal.ZERO;
         } catch (Exception ex) {
             LOGGER.warn("[RareCandyEssentials] Could not read balance for {} ({}): {}", uuid, currency, ex.getMessage());

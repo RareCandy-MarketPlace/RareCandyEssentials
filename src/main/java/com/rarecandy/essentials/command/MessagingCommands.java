@@ -11,7 +11,7 @@ import com.rarecandy.essentials.service.IgnoreService;
 import com.rarecandy.essentials.service.MessagingService;
 import com.rarecandy.essentials.service.VanishService;
 import com.rarecandy.essentials.util.PlayerLookupService;
-import com.rarecandy.rarecandyapi.command.CommandHelper;
+import com.rarecandy.essentials.command.CommandHelper;
 import com.rarecandy.rarecandyapi.player.PlayerUtil;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;

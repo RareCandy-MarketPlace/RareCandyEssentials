@@ -93,6 +93,8 @@ Muted players are blocked from public chat and every command listed under `[mute
 | `/checkban <target\|uuid\|ip>` | none | Inspect active UUID or IP ban details. |
 | `/checkmute <target\|uuid\|ip>` | none | Inspect active UUID or IP mute details. |
 | `/banlist [page]` | none | Paginated list of active bans and IP bans. |
+| `/mutelist [page]` | none | Paginated list of active mutes and IP mutes. |
+| `/warnlist [page]` | none | Paginated list of active warnings. |
 | `/dupeip <target\|ip>` | `/alts` | Color-coded alt scanner (`&a` online, `&7` offline, `&e` muted, `&c` banned). |
 | `/iphistory <target> [page]` | none | Recorded login IP history for a player. |
 | `/prunehistory <target> [duration]` | none | Delete all or older-than-duration history rows for a target. |
@@ -137,3 +139,23 @@ Default warning auto-actions under `[[warnings_and_actions.actions]]`:
 
 - Non-`-S` punishments emit clean audit embeds when `moderation_webhook_enabled = true` and `moderation_webhook_url` is configured in `config/social.toml`.
 - `-S` extra-silent actions are suppressed from webhooks as well as in-game chat.
+
+## Extended Staff Tools & Optional Modules
+
+| Command | Permission | Description |
+| --- | --- | --- |
+| `/editpunishment <id> <reason\|duration\|proof> <value>` | `rarecandyessentials.command.editpunishment` | Update reason, expiry, or evidence URL on an existing punishment. |
+| `/proof <id> [url]` | `rarecandyessentials.command.proof` | View or attach an `http://` or `https://` evidence URL (`rce_punishment_evidence`). |
+| `/shadowmute <player> [duration] [reason]` | `rarecandyessentials.command.shadowmute` | Soft-mute a player so they see their own chat while only staff with `mod.notify.silent` receive it (`rce_shadow_mutes`). |
+| `/unshadowmute <player>` | `rarecandyessentials.command.shadowmute` | Remove an active shadow-mute. |
+| `/note <player> <add\|list\|remove\|clear>` | `rarecandyessentials.command.note` | Manage persistent staff notes (`rce_player_notes`). |
+| `/historyfilter <target> <all\|active\|bans\|mutes\|warns\|kicks> [page]` | `rarecandyessentials.command.history` | Filter a player's punishment history by type or active status. |
+| `/geoip <player>` | `rarecandyessentials.command.geoip` | Query optional `[geoip]` JSON HTTP endpoint (disabled by default, no API key bundled). |
+| `/importpunishments vanilla <dryrun\|apply>` | `rarecandyessentials.admin` | Import active bans from `banned-players.json`. |
+| `/importpunishments csv <path> <dryrun\|apply>` | `rarecandyessentials.admin` | Import LiteBans-style CSV rows (`type,uuid,name,ip,actor,reason,created_ms,expires_ms`). |
+
+Optional sections in `config/moderation.toml`:
+- `[alt_detection]`: banned/muted alt-join alerts to `mod.notify.silent` staff and optional `max_accounts_per_ip` cap (respects `/allow`).
+- `[cross_server_sync]`: optional periodic MySQL cache polling (`enabled = false`, `interval_seconds = 5`).
+- `[chat_filter]`: optional spam repeat, IP, link, caps, and blocked-word filter (`enabled = false` by default for FlectonePulse compatibility; bypass `rarecandyessentials.mod.chatfilter.bypass`).
+- `[geoip]`: disabled by default; configure your own JSON endpoint containing `{ip}`.

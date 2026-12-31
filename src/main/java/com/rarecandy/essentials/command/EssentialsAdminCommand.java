@@ -7,8 +7,11 @@ import com.mojang.logging.LogUtils;
 import com.rarecandy.essentials.RareCandyEssentialsMod;
 import com.rarecandy.essentials.chat.TablistService;
 import com.rarecandy.essentials.config.EssentialsConfig;
+import com.rarecandy.essentials.config.EssentialsExtraConfig;
+import com.rarecandy.essentials.config.LiteBansExtraConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.config.TextFileStore;
+import com.rarecandy.essentials.config.VanishConfig;
 import com.rarecandy.essentials.config.WorthConfig;
 import com.rarecandy.essentials.customcmd.CustomCommandConfig;
 import com.rarecandy.essentials.customcmd.CustomCommandService;
@@ -16,6 +19,7 @@ import com.rarecandy.essentials.migration.FtbEssentialsImporter;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.placeholder.EssentialsPlaceholders;
 import com.rarecandy.essentials.service.DiagnosticsDumpService;
+import com.rarecandy.essentials.service.EconomyService;
 import com.rarecandy.essentials.service.EssentialsSignService;
 import com.rarecandy.essentials.service.JailService;
 import com.rarecandy.essentials.service.KitService;
@@ -28,9 +32,8 @@ import com.rarecandy.essentials.storage.EssentialsDatabase;
 import com.rarecandy.essentials.storage.SpawnService;
 import com.rarecandy.essentials.storage.UserRepository;
 import com.rarecandy.rarecandyapi.bridge.OptionalMods;
-import com.rarecandy.rarecandyapi.command.CommandHelper;
+import com.rarecandy.essentials.command.CommandHelper;
 import com.rarecandy.rarecandyapi.database.DatabaseManager;
-import com.rarecandy.rarecandyapi.economy.EconomyHelper;
 import com.rarecandy.rarecandyapi.scheduler.Scheduler;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -131,7 +134,7 @@ public final class EssentialsAdminCommand {
                 enabledModules.add(entry.getKey());
             }
         }
-        String integrations = "EcoBridge=" + flag(OptionalMods.isEcoBridgePresent())
+        String integrations = "EcoBridge=" + flag(ModList.get() != null && ModList.get().isLoaded("rc_ecobridge"))
                 + ", LuckPerms=" + flag(OptionalMods.isLuckPermsPresent())
                 + ", Pixelmon=" + flag(ModList.get() != null && ModList.get().isLoaded("pixelmon"))
                 + " (" + pixelmonVersion + ")";
@@ -176,6 +179,9 @@ public final class EssentialsAdminCommand {
 
         try {
             EssentialsConfig.loadWithReport(configRoot, issues);
+            EssentialsExtraConfig.load(configRoot);
+            VanishConfig.load(configRoot);
+            LiteBansExtraConfig.load(configRoot);
             TablistService.evaluateState(EssentialsConfig.get());
             TablistService.refreshAll(source.getServer());
         } catch (Exception ex) {
@@ -409,7 +415,7 @@ public final class EssentialsAdminCommand {
 
     private static String resolveEconomyProviderId() {
         try {
-            String provider = EconomyHelper.getActivePrimaryProviderId();
+            String provider = EconomyService.getActivePrimaryProviderId();
             return (provider == null || provider.isBlank()) ? "none" : provider;
         } catch (Throwable ex) {
             LOGGER.debug("[RareCandyEssentials] Could not resolve EconomyHelper primary provider ID: {}", ex.getMessage());

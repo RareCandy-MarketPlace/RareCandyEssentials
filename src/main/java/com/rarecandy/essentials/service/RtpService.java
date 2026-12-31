@@ -6,9 +6,8 @@ import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.storage.StoredLocation;
 import com.rarecandy.rarecandyapi.bridge.OptionalMods;
-import com.rarecandy.rarecandyapi.command.CommandHelper;
+import com.rarecandy.essentials.command.CommandHelper;
 import com.rarecandy.rarecandyapi.cooldown.CooldownManager;
-import com.rarecandy.rarecandyapi.economy.EconomyHelper;
 import com.rarecandy.rarecandyapi.pokemon.PokemonHelper;
 import com.rarecandy.rarecandyapi.util.TimeUtil;
 import com.rarecandy.rarecandyapi.util.WarmupManager;
@@ -487,9 +486,9 @@ public final class RtpService {
 
             BigDecimal cost = instant ? BigDecimal.ZERO : parseRtpCost(config.rtpCost());
             String currency = config.defaultCurrency();
-            if (cost.compareTo(BigDecimal.ZERO) > 0 && !EconomyHelper.hasBalance(uuid, currency, cost)) {
+            if (cost.compareTo(BigDecimal.ZERO) > 0 && !EconomyService.hasBalance(uuid, currency, cost)) {
                 CommandHelper.sendError(player.createCommandSourceStack(), LocaleConfig.withPrefix(locale,
-                        LocaleConfig.render(locale.rtpInsufficientFunds(), Map.of("cost", EconomyHelper.format(currency, cost)))));
+                        LocaleConfig.render(locale.rtpInsufficientFunds(), Map.of("cost", EconomyService.format(currency, cost)))));
                 return false;
             }
 
@@ -506,9 +505,9 @@ public final class RtpService {
             StoredLocation dest = search.destination().get();
             boolean charged = false;
             if (cost.compareTo(BigDecimal.ZERO) > 0) {
-                if (!EconomyHelper.withdraw(uuid, currency, cost)) {
+                if (!EconomyService.withdraw(uuid, currency, cost)) {
                     CommandHelper.sendError(player.createCommandSourceStack(), LocaleConfig.withPrefix(locale,
-                            LocaleConfig.render(locale.rtpInsufficientFunds(), Map.of("cost", EconomyHelper.format(currency, cost)))));
+                            LocaleConfig.render(locale.rtpInsufficientFunds(), Map.of("cost", EconomyService.format(currency, cost)))));
                     return false;
                 }
                 charged = true;
@@ -518,7 +517,7 @@ public final class RtpService {
             Runnable finish = () -> {
                 if (player.hasDisconnected()) {
                     if (didCharge) {
-                        EconomyHelper.deposit(uuid, currency, cost);
+                        EconomyService.deposit(uuid, currency, cost);
                     }
                     return;
                 }
@@ -526,7 +525,7 @@ public final class RtpService {
                 boolean moved = WorldUtil.teleportSafe(player, targetLevel, dest.x(), dest.y(), dest.z(), 0.0f, 0.0f, false);
                 if (!moved) {
                     if (didCharge) {
-                        EconomyHelper.deposit(uuid, currency, cost);
+                        EconomyService.deposit(uuid, currency, cost);
                     }
                     CommandHelper.sendError(player.createCommandSourceStack(), LocaleConfig.withPrefix(LocaleConfig.get(), LocaleConfig.get().teleportUnsafe()));
                     return;
@@ -564,7 +563,7 @@ public final class RtpService {
                     finish,
                     reason -> {
                         if (didCharge) {
-                            EconomyHelper.deposit(uuid, currency, cost);
+                            EconomyService.deposit(uuid, currency, cost);
                         }
                         if (!player.hasDisconnected() && reason != WarmupManager.CancelReason.REPLACED) {
                             LocaleConfig.LocaleSnapshot l = LocaleConfig.get();

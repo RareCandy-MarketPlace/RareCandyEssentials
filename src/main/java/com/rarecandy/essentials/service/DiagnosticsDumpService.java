@@ -7,7 +7,7 @@ import com.rarecandy.essentials.storage.EssentialsDatabase;
 import com.rarecandy.essentials.storage.SpawnService;
 import com.rarecandy.essentials.storage.UserRepository;
 import com.rarecandy.rarecandyapi.bridge.OptionalMods;
-import com.rarecandy.rarecandyapi.economy.EconomyHelper;
+import com.rarecandy.essentials.service.EconomyService;
 import com.rarecandy.rarecandyapi.util.TimeUtil;
 import net.minecraft.server.MinecraftServer;
 import net.neoforged.fml.ModList;
@@ -75,7 +75,7 @@ public final class DiagnosticsDumpService {
         sb.append("Active Modules: ").append(String.join(", ", enabledModules)).append('\n');
         sb.append("Integrations: luckperms=").append(OptionalMods.isLuckPermsPresent())
                 .append(" impactor=").append(OptionalMods.isImpactorPresent())
-                .append(" ecobridge=").append(OptionalMods.isEcoBridgePresent())
+                .append(" ecobridge=").append(ModList.get() != null && ModList.get().isLoaded("rc_ecobridge"))
                 .append(" pixelmon=").append(OptionalMods.isPixelmonPresent()).append('\n');
         sb.append("Tablist: ").append(TablistService.getStatusSummary()).append('\n');
         sb.append("Pixelmon Permission Compat: ").append(config.fixPixelmonMissingPermissionNodes()).append('\n');
@@ -101,7 +101,7 @@ public final class DiagnosticsDumpService {
 
     private static String resolveEconomyProviderId() {
         try {
-            String provider = EconomyHelper.getActivePrimaryProviderId();
+            String provider = EconomyService.getActivePrimaryProviderId();
             return (provider == null || provider.isBlank()) ? "none" : provider;
         } catch (Throwable ex) {
             LOGGER.debug("[RareCandyEssentials] Could not resolve EconomyHelper primary provider ID: {}", ex.getMessage());

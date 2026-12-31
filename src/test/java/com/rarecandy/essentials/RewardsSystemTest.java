@@ -9,7 +9,7 @@ import com.rarecandy.essentials.rewards.RewardTrackType;
 import com.rarecandy.essentials.service.RewardService;
 import com.rarecandy.essentials.storage.EssentialsDatabase;
 import com.rarecandy.rarecandyapi.database.DatabaseManager;
-import com.rarecandy.rarecandyapi.placeholder.RareCandyPlaceholders;
+import com.rarecandy.rarecandyapi.placeholder.PlaceholderRegistry;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -138,10 +138,10 @@ class RewardsSystemTest {
 
             assertTrue(RewardService.setDay(p1, RewardTrackType.DAILY, 7));
             assertEquals(7, RewardService.getProgressSync(p1, RewardTrackType.DAILY).currentDay());
-            assertEquals("7", RareCandyPlaceholders.parse(p1, "%rc_daily_streak%"));
-            assertEquals("7", RareCandyPlaceholders.parse(p1, "%rc_daily_best_streak%"));
-            assertEquals("Ready", RareCandyPlaceholders.parse(p1, "%rc_daily_cooldown%"));
-            assertEquals("3", RareCandyPlaceholders.parse(p1, "%rc_rewards_ready%"));
+            assertEquals("7", PlaceholderRegistry.parse(p1, "%rc_daily_streak%"));
+            assertEquals("7", PlaceholderRegistry.parse(p1, "%rc_daily_best_streak%"));
+            assertEquals("Ready", PlaceholderRegistry.parse(p1, "%rc_daily_cooldown%"));
+            assertEquals("3", PlaceholderRegistry.parse(p1, "%rc_rewards_ready%"));
 
             assertTrue(RewardService.resetStreak(p1, RewardTrackType.DAILY));
             assertEquals(0, RewardService.getProgressSync(p1, RewardTrackType.DAILY).currentStreak());
@@ -229,6 +229,11 @@ class RewardsSystemTest {
             EssentialsDatabase.RewardProgressRow loaded = EssentialsDatabase.loadRewardProgressForUuidSync(p).get("daily");
             assertEquals(7L * 60_000L, loaded.cyclePlaytimeMs());
             assertEquals("2026-12-28", loaded.cycleDayKey());
+            List<EssentialsDatabase.RewardProgressRow> top = EssentialsDatabase.loadRewardTopSync("daily", 10);
+            assertEquals(1, top.size());
+            assertEquals(p, top.get(0).uuid());
+            assertEquals(7L * 60_000L, top.get(0).cyclePlaytimeMs());
+            assertEquals("2026-12-28", top.get(0).cycleDayKey());
             assertTrue(EssentialsDatabase.claimRewardAtomicSync(p, "daily", 1, 1, 1, 1, day1Morning, day2Morning, "2026-12-28"));
             EssentialsDatabase.RewardProgressRow afterClaim = EssentialsDatabase.loadRewardProgressForUuidSync(p).get("daily");
             assertEquals(0L, afterClaim.cyclePlaytimeMs());

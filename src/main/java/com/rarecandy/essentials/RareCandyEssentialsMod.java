@@ -6,13 +6,17 @@ import com.rarecandy.essentials.chat.TablistListener;
 import com.rarecandy.essentials.chat.TablistService;
 import com.rarecandy.essentials.command.CommandRegistrar;
 import com.rarecandy.essentials.config.EssentialsConfig;
+import com.rarecandy.essentials.config.EssentialsExtraConfig;
+import com.rarecandy.essentials.config.LiteBansExtraConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.config.TextFileStore;
+import com.rarecandy.essentials.config.VanishConfig;
 import com.rarecandy.essentials.config.WorthConfig;
 import com.rarecandy.essentials.customcmd.CustomCommandConfig;
 import com.rarecandy.essentials.customcmd.CustomCommandService;
 import com.rarecandy.essentials.listener.ChatAndActivityListener;
 import com.rarecandy.essentials.listener.EconomyAndSignListener;
+import com.rarecandy.essentials.listener.EssentialsExtraListener;
 import com.rarecandy.essentials.listener.GuiSecurityListener;
 import com.rarecandy.essentials.listener.KitListener;
 import com.rarecandy.essentials.listener.ModerationListener;
@@ -24,10 +28,12 @@ import com.rarecandy.essentials.permission.EssentialsPermissionNodes;
 import com.rarecandy.essentials.permission.PixelmonPermissionCompat;
 import com.rarecandy.essentials.placeholder.EssentialsPlaceholders;
 import com.rarecandy.essentials.service.AfkService;
+import com.rarecandy.essentials.service.ChatFilterService;
 import com.rarecandy.essentials.service.CommandCooldownService;
 import com.rarecandy.essentials.service.DeathAndRespawnService;
 import com.rarecandy.essentials.service.EconomyService;
 import com.rarecandy.essentials.service.EssentialsSignService;
+import com.rarecandy.essentials.service.FreezeService;
 import com.rarecandy.essentials.service.HomeService;
 import com.rarecandy.essentials.service.IgnoreService;
 import com.rarecandy.essentials.service.InventoryInspectionService;
@@ -41,6 +47,7 @@ import com.rarecandy.essentials.service.PunishmentService;
 import com.rarecandy.essentials.service.RewardService;
 import com.rarecandy.essentials.service.RtpService;
 import com.rarecandy.essentials.service.StaffChatAndBroadcastService;
+import com.rarecandy.essentials.service.StaffNotesAndExtrasService;
 import com.rarecandy.essentials.service.TeleportService;
 import com.rarecandy.essentials.service.TpaService;
 import com.rarecandy.essentials.service.VanishService;
@@ -91,6 +98,9 @@ public class RareCandyEssentialsMod {
     private void onCommonSetup(FMLCommonSetupEvent event) {
         Path configRoot = FMLPaths.CONFIGDIR.get();
         EssentialsConfig.load(configRoot);
+        EssentialsExtraConfig.load(configRoot);
+        VanishConfig.load(configRoot);
+        LiteBansExtraConfig.load(configRoot);
         LocaleConfig.load(configRoot);
         TextFileStore.load(configRoot);
         WorthConfig.load(configRoot);
@@ -114,6 +124,7 @@ public class RareCandyEssentialsMod {
             NeoForge.EVENT_BUS.register(new UtilityListener());
             NeoForge.EVENT_BUS.register(new WorldAndDeathListener());
             NeoForge.EVENT_BUS.register(new EconomyAndSignListener());
+            NeoForge.EVENT_BUS.register(new EssentialsExtraListener());
         }
         if (master.moderation()) {
             NeoForge.EVENT_BUS.register(new ModerationListener());
@@ -133,6 +144,9 @@ public class RareCandyEssentialsMod {
     private void onServerStarting(ServerStartingEvent event) {
         Path configRoot = FMLPaths.CONFIGDIR.get();
         EssentialsConfig.load(configRoot);
+        EssentialsExtraConfig.load(configRoot);
+        VanishConfig.load(configRoot);
+        LiteBansExtraConfig.load(configRoot);
         LocaleConfig.load(configRoot);
         TextFileStore.load(configRoot);
         WorthConfig.load(configRoot);
@@ -152,6 +166,8 @@ public class RareCandyEssentialsMod {
             int signCount = master.essentialsCore() ? EssentialsSignService.reloadFromDatabase() : 0;
             if (master.moderation()) {
                 PunishmentService.warmCachesFromDatabase(System.currentTimeMillis());
+                VanishService.reloadFromDatabase();
+                StaffNotesAndExtrasService.warmShadowMutes();
             }
             int rewardTiers = master.rewards() ? RewardService.reload(configRoot) : 0;
             int rewardChests = master.rewards() ? RewardService.reloadChestsFromDatabase() : 0;
@@ -220,6 +236,9 @@ public class RareCandyEssentialsMod {
         PunishmentService.clearAll();
         JailService.clearAll();
         VanishService.clearAll();
+        FreezeService.clearAll();
+        StaffNotesAndExtrasService.clearAll();
+        ChatFilterService.clearAll();
         KitService.clearAll();
         CustomCommandService.clearAll();
         PlayerUtilityService.clearAll();

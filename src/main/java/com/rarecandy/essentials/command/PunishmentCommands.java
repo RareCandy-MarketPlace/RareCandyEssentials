@@ -17,7 +17,7 @@ import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.service.PunishmentService;
 import com.rarecandy.essentials.storage.EssentialsDatabase;
 import com.rarecandy.essentials.util.PlayerLookupService;
-import com.rarecandy.rarecandyapi.command.CommandHelper;
+import com.rarecandy.essentials.command.CommandHelper;
 import com.rarecandy.rarecandyapi.database.DatabaseManager;
 import com.rarecandy.rarecandyapi.player.PlayerUtil;
 import com.rarecandy.rarecandyapi.util.ColorUtils;
@@ -163,7 +163,8 @@ public final class PunishmentCommands {
 
     private static void registerUnmute(CommandDispatcher<CommandSourceStack> dispatcher, String literal) {
         dispatcher.register(Commands.literal(literal)
-                .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_UNMUTE))
+                .requires(source -> EssentialsPermissions.has(source, EssentialsPermissions.CMD_UNMUTE)
+                        || EssentialsPermissions.has(source, EssentialsPermissions.UNMUTE_OWN))
                 .then(Commands.argument("args", StringArgumentType.greedyString())
                         .suggests((ctx, builder) -> suggestPunishArgs(ctx.getSource(), builder, false))
                         .executes(ctx -> executeUnmute(ctx.getSource(), StringArgumentType.getString(ctx, "args")))));
@@ -489,9 +490,34 @@ public final class PunishmentCommands {
         return 1;
     }
 
+    public static boolean canUnmuteMute(
+            boolean isConsole,
+            boolean hasFullUnmute,
+            boolean hasUnmuteOwn,
+            UUID actorUuid,
+            String actorName,
+            UUID muteActorUuid,
+            String muteActorName
+    ) {
+        if (isConsole || hasFullUnmute) {
+            return true;
+        }
+        if (!hasUnmuteOwn) {
+            return false;
+        }
+        if (actorUuid != null && muteActorUuid != null) {
+            return actorUuid.equals(muteActorUuid);
+        }
+        return actorName != null && muteActorName != null && actorName.equalsIgnoreCase(muteActorName);
+    }
+
     private static int executeUnmute(CommandSourceStack source, String rawArgs) {
         ModerationConfig.ModerationSnapshot cfg = ModerationConfig.get();
-        String actorName = source.getEntity() instanceof ServerPlayer sp ? sp.getGameProfile().getName() : "Console";
+        ServerPlayer actor = source.getEntity() instanceof ServerPlayer sp ? sp : null;
+        String actorName = actor != null ? actor.getGameProfile().getName() : "Console";
+        UUID actorUuid = actor != null ? actor.getUUID() : null;
+        boolean hasFullUnmute = actor == null || EssentialsPermissions.has(actor, EssentialsPermissions.CMD_UNMUTE);
+        boolean hasUnmuteOwn = actor != null && EssentialsPermissions.has(actor, EssentialsPermissions.UNMUTE_OWN);
         PunishmentFlagParser.ParsedArgs flags = PunishmentFlagParser.parse(rawArgs);
         if (flags.remainingTokens().isEmpty()) {
             CommandHelper.sendError(source, "&cUsage: /unmute <player> [reason] [-s|-S|-p]");
@@ -507,6 +533,25 @@ public final class PunishmentCommands {
             return 0;
         }
         GameProfile profile = profileOpt.get();
+        if (!hasFullUnmute) {
+            List<EssentialsDatabase.PunishmentRecord> activeMutes =
+                    EssentialsDatabase.loadActiveMutesForTargetSync(profile.getId(), System.currentTimeMillis());
+            if (activeMutes.isEmpty()) {
+                CommandHelper.sendError(source, "&e" + profile.getName() + " is not currently muted.");
+                return 0;
+            }
+            boolean ownsAll = true;
+            for (EssentialsDatabase.PunishmentRecord rec : activeMutes) {
+                if (!canUnmuteMute(false, false, hasUnmuteOwn, actorUuid, actorName, rec.actorUuid(), rec.actorName())) {
+                    ownsAll = false;
+                    break;
+                }
+            }
+            if (!ownsAll) {
+                CommandHelper.sendError(source, "&cYou can only unmute players that you muted.");
+                return 0;
+            }
+        }
         PunishmentFlagParser.Visibility visibility = flags.resolveVisibility(cfg.silentByDefault());
         boolean removed = PunishmentService.unmutePlayer(profile.getId(), profile.getName(), actorName, reason, visibility);
         if (!removed) {

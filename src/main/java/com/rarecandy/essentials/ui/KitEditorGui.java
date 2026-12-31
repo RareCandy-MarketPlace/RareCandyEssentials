@@ -10,7 +10,7 @@ import com.rarecandy.essentials.ui.gui.GuiSecurityUtil;
 import com.rarecandy.essentials.ui.gui.LockedChestMenu;
 import com.rarecandy.essentials.ui.gui.SeamlessConfirmGui;
 import com.rarecandy.essentials.ui.gui.SeamlessMenuNavigator;
-import com.rarecandy.rarecandyapi.command.CommandHelper;
+import com.rarecandy.essentials.command.CommandHelper;
 import com.rarecandy.rarecandyapi.item.ItemBuilder;
 import com.rarecandy.rarecandyapi.util.ColorUtils;
 import com.rarecandy.rarecandyapi.util.TimeUtil;

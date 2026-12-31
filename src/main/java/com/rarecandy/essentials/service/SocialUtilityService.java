@@ -102,7 +102,7 @@ public final class SocialUtilityService {
         lines.add("&7AFK: &f" + (AfkService.isAfk(uuid) ? "yes" : "no"));
         lines.add("&7Playtime: &f" + TimeUtil.formatDuration(playtimeMs));
         try {
-            BigDecimal balance = EconomyHelper.getBalanceDecimal(target);
+            BigDecimal balance = EconomyHelper.getBalance(target.getUUID());
             lines.add("&7Balance: &f" + EconomyHelper.format(balance));
         } catch (Throwable ex) {
             LOGGER.warn("[RareCandyEssentials] Failed to read balance for {}: {}", realName, ex.getMessage());

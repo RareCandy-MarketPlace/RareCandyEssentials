@@ -13,8 +13,8 @@ import com.rarecandy.essentials.ui.gui.LockedChestMenu;
 import com.rarecandy.essentials.ui.gui.SeamlessConfirmGui;
 import com.rarecandy.essentials.ui.gui.SeamlessMenuNavigator;
 import com.rarecandy.essentials.ui.gui.SlotRangeParser;
-import com.rarecandy.rarecandyapi.command.CommandHelper;
-import com.rarecandy.rarecandyapi.economy.EconomyHelper;
+import com.rarecandy.essentials.command.CommandHelper;
+import com.rarecandy.essentials.service.EconomyService;
 import com.rarecandy.rarecandyapi.item.ItemBuilder;
 import com.rarecandy.rarecandyapi.util.ColorUtils;
 import com.rarecandy.rarecandyapi.util.TimeUtil;
@@ -269,7 +269,7 @@ public final class KitListGui {
 
     private static BigDecimal safeBalance(ServerPlayer player, String currency) {
         try {
-            BigDecimal bal = EconomyHelper.getBalance(player.getUUID(), currency);
+            BigDecimal bal = EconomyService.getBalance(player.getUUID(), currency);
             return bal != null ? bal : BigDecimal.ZERO;
         } catch (Exception ex) {
             return BigDecimal.ZERO;
@@ -278,7 +278,7 @@ public final class KitListGui {
 
     private static String formatMoney(String currency, BigDecimal amount) {
         try {
-            String formatted = EconomyHelper.format(currency, amount);
+            String formatted = EconomyService.format(currency, amount);
             if (formatted != null && !formatted.isBlank()) {
                 return formatted;
             }

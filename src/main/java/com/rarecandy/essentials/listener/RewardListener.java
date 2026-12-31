@@ -10,7 +10,7 @@ import com.rarecandy.essentials.ui.DailyCalendarGui;
 import com.rarecandy.essentials.ui.RewardEditorGui;
 import com.rarecandy.essentials.ui.RewardsHubGui;
 import com.rarecandy.essentials.ui.TrackRewardGui;
-import com.rarecandy.rarecandyapi.command.CommandHelper;
+import com.rarecandy.essentials.command.CommandHelper;
 import com.rarecandy.rarecandyapi.scheduler.Scheduler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;

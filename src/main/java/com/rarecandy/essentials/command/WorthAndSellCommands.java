@@ -11,7 +11,7 @@ import com.rarecandy.essentials.service.EconomyService;
 import com.rarecandy.essentials.service.WorkstationAndMiscService;
 import com.rarecandy.essentials.service.WorthAndSellService;
 import com.rarecandy.essentials.ui.SellChestGui;
-import com.rarecandy.rarecandyapi.command.CommandHelper;
+import com.rarecandy.essentials.command.CommandHelper;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.registries.BuiltInRegistries;

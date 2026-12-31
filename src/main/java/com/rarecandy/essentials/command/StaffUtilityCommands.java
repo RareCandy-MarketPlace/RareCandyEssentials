@@ -8,7 +8,7 @@ import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.service.InventoryInspectionService;
 import com.rarecandy.essentials.ui.StaffPlayerBrowserGui;
-import com.rarecandy.rarecandyapi.command.CommandHelper;
+import com.rarecandy.essentials.command.CommandHelper;
 import com.rarecandy.rarecandyapi.player.PlayerUtil;
 import com.rarecandy.rarecandyapi.text.MessageUtil;
 import net.minecraft.commands.CommandSourceStack;

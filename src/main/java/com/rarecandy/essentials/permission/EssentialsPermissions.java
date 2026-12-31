@@ -125,7 +125,12 @@ public final class EssentialsPermissions {
     public static final String CMD_UNJAIL = "rarecandyessentials.command.unjail";
     public static final String CMD_VANISH = "rarecandyessentials.command.vanish";
     public static final String CMD_VANISH_OTHERS = "rarecandyessentials.command.vanish.others";
+    public static final String CMD_VANISH_LIST = "rarecandyessentials.command.vanish.list";
+    public static final String CMD_VANISH_INTERACT = "rarecandyessentials.command.vanish.interact";
     public static final String VANISH_SEE = "rarecandyessentials.vanish.see";
+    public static final String VANISH_JOIN = "rarecandyessentials.vanish.join";
+    public static final String VANISH_INTERACT = "rarecandyessentials.vanish.interact";
+    public static final String VANISH_LEVEL_PREFIX = "rarecandyessentials.vanish.level.";
     public static final String CMD_INVSEE = "rarecandyessentials.command.invsee";
     public static final String INVSEE = "rarecandyessentials.invsee";
     public static final String INVSEE_MODIFY = "rarecandyessentials.invsee.modify";
@@ -194,6 +199,10 @@ public final class EssentialsPermissions {
     public static final String CMD_GOD = "rarecandyessentials.command.god";
     public static final String CMD_GOD_OTHERS = "rarecandyessentials.command.god.others";
     public static final String CMD_GAMEMODE = "rarecandyessentials.command.gamemode";
+    public static final String GAMEMODE_SURVIVAL = "rarecandyessentials.gamemode.survival";
+    public static final String GAMEMODE_CREATIVE = "rarecandyessentials.gamemode.creative";
+    public static final String GAMEMODE_ADVENTURE = "rarecandyessentials.gamemode.adventure";
+    public static final String GAMEMODE_SPECTATOR = "rarecandyessentials.gamemode.spectator";
     public static final String CMD_EXT = "rarecandyessentials.command.ext";
     public static final String CMD_BURN = "rarecandyessentials.command.burn";
     public static final String CMD_EXP = "rarecandyessentials.command.exp";
@@ -307,6 +316,23 @@ public final class EssentialsPermissions {
     public static final String MOD_LOCKDOWN_BYPASS = "rarecandyessentials.mod.lockdown.bypass";
     public static final String MOD_MUTECHAT_BYPASS = "rarecandyessentials.mod.mutechat.bypass";
     public static final String MOD_CLEARCHAT_BYPASS = "rarecandyessentials.mod.clearchat.bypass";
+    public static final String MOD_CHATFILTER_BYPASS = "rarecandyessentials.mod.chatfilter.bypass";
+    public static final String CMD_EDITPUNISHMENT = "rarecandyessentials.command.editpunishment";
+    public static final String CMD_SHADOWMUTE = "rarecandyessentials.command.shadowmute";
+    public static final String CMD_NOTE = "rarecandyessentials.command.note";
+    public static final String CMD_PROOF = "rarecandyessentials.command.proof";
+    public static final String CMD_GEOIP = "rarecandyessentials.command.geoip";
+    public static final String CMD_FREEZE = "rarecandyessentials.command.freeze";
+    public static final String FREEZE_EXEMPT = "rarecandyessentials.freeze.exempt";
+    public static final String CMD_POTION = "rarecandyessentials.command.potion";
+    public static final String CMD_POTION_OTHERS = "rarecandyessentials.command.potion.others";
+    public static final String CMD_CUSTOMTEXT = "rarecandyessentials.command.customtext";
+    public static final String CMD_BACKUP = "rarecandyessentials.command.backup";
+    public static final String CMD_USERDATA = "rarecandyessentials.command.userdata";
+    public static final String ANTIBUILD_BYPASS_BREAK = "rarecandyessentials.antibuild.bypass.break";
+    public static final String ANTIBUILD_BYPASS_PLACE = "rarecandyessentials.antibuild.bypass.place";
+    public static final String ANTIBUILD_BYPASS_USE = "rarecandyessentials.antibuild.bypass.use";
+    public static final String ANTIBUILD_BYPASS_PVP = "rarecandyessentials.antibuild.bypass.pvp";
 
     public static final String CMD_IPBAN = "rarecandyessentials.command.ipban";
     public static final String CMD_TEMPIPBAN = "rarecandyessentials.command.tempipban";
@@ -322,6 +348,9 @@ public final class EssentialsPermissions {
     public static final String CMD_CHECKBAN = "rarecandyessentials.command.checkban";
     public static final String CMD_CHECKMUTE = "rarecandyessentials.command.checkmute";
     public static final String CMD_BANLIST = "rarecandyessentials.command.banlist";
+    public static final String CMD_MUTELIST = "rarecandyessentials.command.mutelist";
+    public static final String CMD_WARNLIST = "rarecandyessentials.command.warnlist";
+    public static final String UNMUTE_OWN = "rarecandyessentials.unmute.own";
     public static final String CMD_DUPEIP = "rarecandyessentials.command.dupeip";
     public static final String CMD_IPHISTORY = "rarecandyessentials.command.iphistory";
     public static final String CMD_PRUNEHISTORY = "rarecandyessentials.command.prunehistory";
@@ -446,7 +475,10 @@ public final class EssentialsPermissions {
             Map.entry(CMD_UNJAIL, OP_ADMIN),
             Map.entry(CMD_VANISH, OP_ADMIN),
             Map.entry(CMD_VANISH_OTHERS, OP_ADMIN),
+            Map.entry(CMD_VANISH_LIST, OP_ADMIN),
+            Map.entry(CMD_VANISH_INTERACT, OP_ADMIN),
             Map.entry(VANISH_SEE, OP_ADMIN),
+            Map.entry(VANISH_INTERACT, OP_ADMIN),
             Map.entry(CMD_INVSEE, OP_ADMIN),
             Map.entry(INVSEE, OP_ADMIN),
             Map.entry(INVSEE_MODIFY, OP_ADMIN),
@@ -508,6 +540,10 @@ public final class EssentialsPermissions {
             Map.entry(CMD_GOD, OP_ADMIN),
             Map.entry(CMD_GOD_OTHERS, OP_ADMIN),
             Map.entry(CMD_GAMEMODE, OP_ADMIN),
+            Map.entry(GAMEMODE_SURVIVAL, OP_ADMIN),
+            Map.entry(GAMEMODE_CREATIVE, OP_ADMIN),
+            Map.entry(GAMEMODE_ADVENTURE, OP_ADMIN),
+            Map.entry(GAMEMODE_SPECTATOR, OP_ADMIN),
             Map.entry(CMD_EXT, OP_ADMIN),
             Map.entry(CMD_BURN, OP_ADMIN),
             Map.entry(CMD_EXP, OP_ADMIN),
@@ -612,6 +648,23 @@ public final class EssentialsPermissions {
             Map.entry(MOD_LOCKDOWN_BYPASS, OP_ADMIN),
             Map.entry(MOD_MUTECHAT_BYPASS, OP_ADMIN),
             Map.entry(MOD_CLEARCHAT_BYPASS, OP_ADMIN),
+            Map.entry(MOD_CHATFILTER_BYPASS, OP_ADMIN),
+            Map.entry(CMD_EDITPUNISHMENT, OP_ADMIN),
+            Map.entry(CMD_SHADOWMUTE, OP_ADMIN),
+            Map.entry(CMD_NOTE, OP_ADMIN),
+            Map.entry(CMD_PROOF, OP_ADMIN),
+            Map.entry(CMD_GEOIP, OP_ADMIN),
+            Map.entry(CMD_FREEZE, OP_ADMIN),
+            Map.entry(FREEZE_EXEMPT, OP_ADMIN),
+            Map.entry(CMD_POTION, OP_ADMIN),
+            Map.entry(CMD_POTION_OTHERS, OP_ADMIN),
+            Map.entry(CMD_CUSTOMTEXT, OP_PLAYER),
+            Map.entry(CMD_BACKUP, OP_ADMIN),
+            Map.entry(CMD_USERDATA, OP_ADMIN),
+            Map.entry(ANTIBUILD_BYPASS_BREAK, OP_ADMIN),
+            Map.entry(ANTIBUILD_BYPASS_PLACE, OP_ADMIN),
+            Map.entry(ANTIBUILD_BYPASS_USE, OP_ADMIN),
+            Map.entry(ANTIBUILD_BYPASS_PVP, OP_ADMIN),
             Map.entry(CMD_IPBAN, OP_ADMIN),
             Map.entry(CMD_TEMPIPBAN, OP_ADMIN),
             Map.entry(CMD_TEMPMUTE, OP_ADMIN),
@@ -626,6 +679,9 @@ public final class EssentialsPermissions {
             Map.entry(CMD_CHECKBAN, OP_ADMIN),
             Map.entry(CMD_CHECKMUTE, OP_ADMIN),
             Map.entry(CMD_BANLIST, OP_ADMIN),
+            Map.entry(CMD_MUTELIST, OP_ADMIN),
+            Map.entry(CMD_WARNLIST, OP_ADMIN),
+            Map.entry(UNMUTE_OWN, OP_ADMIN),
             Map.entry(CMD_DUPEIP, OP_ADMIN),
             Map.entry(CMD_IPHISTORY, OP_ADMIN),
             Map.entry(CMD_PRUNEHISTORY, OP_ADMIN),
@@ -777,6 +833,75 @@ public final class EssentialsPermissions {
 
     public static boolean hasBypass(ServerPlayer player, String node) {
         return player != null && checkNode(player, node, OP_ADMIN);
+    }
+
+    public static boolean hasExplicitOptIn(ServerPlayer player, String node) {
+        if (player == null || node == null || node.isBlank()) {
+            return false;
+        }
+        if (isLuckPermsProviderAvailable()) {
+            Boolean lpState = queryLuckPermsTristate(player.getUUID(), node);
+            return Boolean.TRUE.equals(lpState);
+        }
+        return false;
+    }
+
+    public static int getHighestNumericSuffix(ServerPlayer player, String prefix, int defaultValue, int maxValue) {
+        if (player == null || prefix == null || prefix.isBlank()) {
+            return defaultValue;
+        }
+        if (isLuckPermsProviderAvailable()) {
+            Integer found = queryLuckPermsHighestSuffix(player.getUUID(), prefix, maxValue);
+            if (found != null) {
+                return found;
+            }
+        }
+        if (player.hasPermissions(4)) {
+            return maxValue;
+        }
+        return defaultValue;
+    }
+
+    private static Integer queryLuckPermsHighestSuffix(UUID uuid, String prefix, int maxValue) {
+        try {
+            Class<?> providerClass = Class.forName("net.luckperms.api.LuckPermsProvider");
+            Object lp = providerClass.getMethod("get").invoke(null);
+            if (lp == null) {
+                return null;
+            }
+            Object userManager = lp.getClass().getMethod("getUserManager").invoke(lp);
+            Object user = userManager.getClass().getMethod("getUser", UUID.class).invoke(userManager, uuid);
+            if (user == null) {
+                return null;
+            }
+            Object cachedData = user.getClass().getMethod("getCachedData").invoke(user);
+            Object permData = cachedData.getClass().getMethod("getPermissionData").invoke(cachedData);
+            Object mapObj = permData.getClass().getMethod("getPermissionMap").invoke(permData);
+            if (!(mapObj instanceof Map<?, ?> map)) {
+                return null;
+            }
+            int best = -1;
+            for (Map.Entry<?, ?> entry : map.entrySet()) {
+                if (!Boolean.TRUE.equals(entry.getValue()) || !(entry.getKey() instanceof String key)) {
+                    continue;
+                }
+                if (!key.startsWith(prefix)) {
+                    continue;
+                }
+                String raw = key.substring(prefix.length()).trim();
+                try {
+                    int value = Integer.parseInt(raw);
+                    if (value > best) {
+                        best = Math.min(maxValue, value);
+                    }
+                } catch (NumberFormatException ignored) {
+                    best = Math.max(best, -1);
+                }
+            }
+            return best >= 0 ? best : null;
+        } catch (ReflectiveOperationException | IllegalStateException ex) {
+            return null;
+        }
     }
 
     public static boolean hasWarpAccess(ServerPlayer player, String warpName, boolean perWarpPermission) {

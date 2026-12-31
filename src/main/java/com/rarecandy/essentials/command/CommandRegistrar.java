@@ -95,6 +95,8 @@ public final class CommandRegistrar {
             new HelpEntry("moderation", EssentialsPermissions.CMD_CHECKBAN, "/checkban <player|uuid|ip>", "Check active ban status."),
             new HelpEntry("moderation", EssentialsPermissions.CMD_CHECKMUTE, "/checkmute <player|uuid|ip>", "Check active mute status."),
             new HelpEntry("moderation", EssentialsPermissions.CMD_BANLIST, "/banlist [page]", "List active bans."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_MUTELIST, "/mutelist [page]", "List active mutes."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_WARNLIST, "/warnlist [page]", "List active warnings."),
             new HelpEntry("moderation", EssentialsPermissions.CMD_DUPEIP, "/dupeip (/alts) <player|ip>", "List linked accounts sharing an IP."),
             new HelpEntry("moderation", EssentialsPermissions.CMD_IPHISTORY, "/iphistory <player> [page]", "View recorded login IPs."),
             new HelpEntry("moderation", EssentialsPermissions.CMD_PRUNEHISTORY, "/prunehistory <player> [duration]", "Delete punishment history records."),
@@ -122,6 +124,18 @@ public final class CommandRegistrar {
             new HelpEntry("moderation", EssentialsPermissions.CMD_JAIL, "/jail <player> <jail> [duration] [reason]", "Jail a player."),
             new HelpEntry("moderation", EssentialsPermissions.CMD_UNJAIL, "/unjail <player>", "Release a jailed player."),
             new HelpEntry("moderation", EssentialsPermissions.CMD_VANISH, "/vanish (/v) [player] [on|off]", "Toggle server-side vanish."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_VANISH_LIST, "/vanish list (/vlist)", "List vanished players visible to you."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_VANISH_INTERACT, "/vanish interact (/vi)", "Toggle block/container interaction while vanished."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_EDITPUNISHMENT, "/editpunishment <id> <reason|duration|proof> <value>", "Modify an existing punishment."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_SHADOWMUTE, "/shadowmute <player> [duration] [reason]", "Soft-mute a player so only staff see their chat."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_NOTE, "/note <player> <add|list|remove|clear>", "Manage staff notes for a player."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_PROOF, "/proof <id> [url]", "View or attach evidence URL to a punishment."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_GEOIP, "/geoip <player>", "Look up IP geolocation when [geoip] is enabled."),
+            new HelpEntry("core", EssentialsPermissions.CMD_FREEZE, "/freeze (/unfreeze) <player>", "Freeze or unfreeze a player in place."),
+            new HelpEntry("core", EssentialsPermissions.CMD_POTION, "/potion <effect|clear> ...", "Apply or clear potion effects."),
+            new HelpEntry("core", EssentialsPermissions.CMD_CUSTOMTEXT, "/customtext [name]", "Show a text file from customtext/."),
+            new HelpEntry("core", EssentialsPermissions.CMD_BACKUP, "/backup", "Save world and zip RareCandyEssentials configs."),
+            new HelpEntry("core", EssentialsPermissions.CMD_USERDATA, "/userdata purge <player> --confirm", "Purge offline player userdata (keeps punishments)."),
             new HelpEntry("core", EssentialsPermissions.INVSEE, "/invsee (/inv) <player>", "Inspect a player's live or offline inventory."),
             new HelpEntry("core", EssentialsPermissions.ENDERSEE, "/endersee (/ecsee) <player>", "Inspect a player's live or offline Ender Chest."),
             new HelpEntry("core", EssentialsPermissions.ENDERCHEST, "/enderchest (/ec) [player]", "Open your Ender Chest or inspect another player's."),
@@ -140,7 +154,7 @@ public final class CommandRegistrar {
             new HelpEntry("utility", EssentialsPermissions.CMD_FLY, "/fly [on|off|player]", "Toggle flight mode."),
             new HelpEntry("utility", EssentialsPermissions.CMD_GOD, "/god [on|off|player]", "Toggle god mode."),
             new HelpEntry("utility", EssentialsPermissions.CMD_SPEED, "/speed [walk|fly] <value>", "Set walk or fly speed."),
-            new HelpEntry("utility", EssentialsPermissions.CMD_GAMEMODE, "/egamemode (/gms|/gmc|/gma|/gmsp)", "Change gamemode."),
+            new HelpEntry("utility", EssentialsPermissions.GAMEMODE_SURVIVAL, "/egamemode (/gms|/gmc|/gma|/gmsp)", "Change gamemode."),
             new HelpEntry("utility", EssentialsPermissions.CMD_EXT, "/ext [player]", "Extinguish a player."),
             new HelpEntry("utility", EssentialsPermissions.CMD_BURN, "/burn <player> <seconds>", "Ignite a player."),
             new HelpEntry("utility", EssentialsPermissions.CMD_EXP, "/eexp <show|set|give|take>", "Manage experience."),
@@ -230,6 +244,7 @@ public final class CommandRegistrar {
         EssentialsAdminCommand.register(dispatcher);
         if (EssentialsConfig.masterModules().essentialsCore()) {
             StaffUtilityCommands.registerInspectionCommands(dispatcher);
+            EssentialsExtraCommands.register(dispatcher);
         }
         if (config.isModuleEnabled("spawn")) {
             SpawnCommand.register(dispatcher);
@@ -262,6 +277,7 @@ public final class CommandRegistrar {
         if (config.isModuleEnabled("moderation")) {
             PunishmentCommands.register(dispatcher);
             ModerationInvestigationCommands.register(dispatcher);
+            ModerationExtraCommands.register(dispatcher);
             ChatControlCommands.register(dispatcher);
             JailCommands.register(dispatcher);
             VanishCommands.register(dispatcher);

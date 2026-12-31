@@ -17,8 +17,8 @@ import com.rarecandy.essentials.service.WarpService;
 import com.rarecandy.essentials.storage.EssentialsDatabase;
 import com.rarecandy.essentials.storage.UserData;
 import com.rarecandy.essentials.storage.UserRepository;
+import com.rarecandy.rarecandyapi.placeholder.PlaceholderNamespaceBuilder;
 import com.rarecandy.rarecandyapi.placeholder.PlaceholderRegistry;
-import com.rarecandy.rarecandyapi.placeholder.RareCandyPlaceholders;
 import com.rarecandy.rarecandyapi.util.ColorUtils;
 import com.rarecandy.rarecandyapi.util.TimeUtil;
 import net.minecraft.server.MinecraftServer;
@@ -60,30 +60,46 @@ public final class EssentialsPlaceholders {
     }
 
     public static void register() {
-        PlaceholderRegistry.register(PREFIX, EssentialsPlaceholders::resolve);
+        PlaceholderNamespaceBuilder ess = PlaceholderRegistry.namespace(PREFIX)
+                .author("RareCandy")
+                .version("1.2.0-rc.7");
+        for (String key : ESS_KEYS) {
+            ess.register(key, uuid -> {
+                MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+                ServerPlayer player = (server != null && uuid != null)
+                        ? server.getPlayerList().getPlayer(uuid)
+                        : null;
+                return resolve(player, key);
+            });
+        }
+        ess.register();
         registerRareCandyPlaceholders();
     }
 
     public static void registerRareCandyPlaceholders() {
-        RareCandyPlaceholders.registerPlayer("rc_nickname", 500, EssentialsPlaceholders::resolveRcNickname);
-        RareCandyPlaceholders.registerPlayer("rc_afk", 500, EssentialsPlaceholders::resolveRcAfk);
-        RareCandyPlaceholders.registerPlayer("rc_vanished", 500, uuid -> String.valueOf(VanishService.isVanished(uuid)));
-        RareCandyPlaceholders.registerPlayer("rc_homes", 1000, uuid -> String.valueOf(HomeService.getCachedHomeCount(uuid)));
-        RareCandyPlaceholders.registerPlayer("rc_playtime", 1000, EssentialsPlaceholders::resolveRcPlaytime);
-        RareCandyPlaceholders.registerServer("rc_total_joined", 5000,
-                () -> String.valueOf(Math.max(0, EssentialsDatabase.countUniqueUsers())));
-        RareCandyPlaceholders.registerPlayer("rc_daily_streak", 1000,
-                uuid -> String.valueOf(RewardService.getProgress(uuid, RewardTrackType.DAILY).currentStreak()));
-        RareCandyPlaceholders.registerPlayer("rc_daily_best_streak", 1000,
-                uuid -> String.valueOf(RewardService.getProgress(uuid, RewardTrackType.DAILY).bestStreak()));
-        RareCandyPlaceholders.registerPlayer("rc_daily_cooldown", 1000,
-                uuid -> resolveRewardCooldown(uuid, RewardTrackType.DAILY));
-        RareCandyPlaceholders.registerPlayer("rc_weekly_cooldown", 1000,
-                uuid -> resolveRewardCooldown(uuid, RewardTrackType.WEEKLY));
-        RareCandyPlaceholders.registerPlayer("rc_monthly_cooldown", 1000,
-                uuid -> resolveRewardCooldown(uuid, RewardTrackType.MONTHLY));
-        RareCandyPlaceholders.registerPlayer("rc_rewards_ready", 1000,
-                uuid -> String.valueOf(RewardService.countReadyTracks(uuid, System.currentTimeMillis())));
+        PlaceholderRegistry.namespace("rc")
+                .author("RareCandy")
+                .version("1.2.0-rc.7")
+                .register("nickname", EssentialsPlaceholders::resolveRcNickname)
+                .register("afk", EssentialsPlaceholders::resolveRcAfk)
+                .register("vanished", uuid -> String.valueOf(VanishService.isVanished(uuid)))
+                .register("homes", uuid -> String.valueOf(HomeService.getCachedHomeCount(uuid)))
+                .register("playtime", EssentialsPlaceholders::resolveRcPlaytime)
+                .registerGlobal("total_joined",
+                        () -> String.valueOf(Math.max(0, EssentialsDatabase.countUniqueUsers())))
+                .register("daily_streak",
+                        uuid -> String.valueOf(RewardService.getProgress(uuid, RewardTrackType.DAILY).currentStreak()))
+                .register("daily_best_streak",
+                        uuid -> String.valueOf(RewardService.getProgress(uuid, RewardTrackType.DAILY).bestStreak()))
+                .register("daily_cooldown",
+                        uuid -> resolveRewardCooldown(uuid, RewardTrackType.DAILY))
+                .register("weekly_cooldown",
+                        uuid -> resolveRewardCooldown(uuid, RewardTrackType.WEEKLY))
+                .register("monthly_cooldown",
+                        uuid -> resolveRewardCooldown(uuid, RewardTrackType.MONTHLY))
+                .register("rewards_ready",
+                        uuid -> String.valueOf(RewardService.countReadyTracks(uuid, System.currentTimeMillis())))
+                .register();
     }
 
     private static String resolveRewardCooldown(UUID uuid, RewardTrackType track) {
@@ -96,9 +112,7 @@ public final class EssentialsPlaceholders {
     }
 
     public static void unregisterRareCandyPlaceholders() {
-        for (String id : RC_PLACEHOLDER_IDS) {
-            RareCandyPlaceholders.unregister(id);
-        }
+        PlaceholderRegistry.unregister("rc");
     }
 
     public static int getEssKeyCount() {

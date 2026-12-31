@@ -150,6 +150,46 @@ broadcast_punishments = true
 # Entries per page in /history.
 history_entries_per_page = 8
 
+# SuperVanish-style stealth, fake join/quit, action-bar, and trigger suppression settings.
+# Requires [modules].enable_moderation = true in config/core.toml.
+# Permissions: rarecandyessentials.command.vanish, .vanish.others, .vanish.see,
+#   .vanish.join (opt-in auto-vanish on join), .vanish.interact (/vanish interact),
+#   .vanish.list (/vanish list), and .vanish.level.<1..100> for layered visibility.
+[vanish]
+# Broadcast fake_quit_message when staff enable /vanish.
+fake_quit_on_enable = false
+# Broadcast fake_join_message when staff disable /vanish.
+fake_join_on_disable = false
+# Placeholders: {player}, {displayname}
+fake_quit_message = "&e{player} left the game"
+fake_join_message = "&e{player} joined the game"
+# Show a persistent action-bar reminder every 2 seconds while vanished.
+action_bar_indicator = true
+action_bar_text = "&b[VANISHED] &7You are hidden from players."
+# Notify other staff holding rarecandyessentials.vanish.see when someone vanishes or unvanishes.
+# Placeholders: {player}
+notify_staff = true
+notify_staff_vanish = "&8[Vanish] &e{player} &7is now vanished."
+notify_staff_unvanish = "&8[Vanish] &e{player} &7is no longer vanished."
+# Grant flight while vanished and restore the previous flight state on exit.
+auto_fly_on_vanish = true
+# Apply particle-free Night Vision while vanished and remove it on exit (unless already active).
+auto_night_vision = false
+# Cancel VanillaGameEvent vibrations caused by vanished players (sculk sensors, shriekers, steps, eating).
+block_game_events = true
+# Prevent vanished players from absorbing XP orbs.
+block_xp_pickup = true
+# Prevent vanished players from trampling farmland.
+block_farmland_trample = true
+# Let arrows and projectiles pass through vanished players.
+block_projectile_hit = true
+# Exclude vanished players from sleeping-player percentage calculations so night can skip cleanly.
+silent_sleep = true
+# Enforce rarecandyessentials.vanish.level.<1..100> so lower staff cannot see higher-level vanished staff.
+layered_vanish_levels = true
+# Exclude vanished players from RareCandyEssentials command tab-completions for non-seers.
+hide_in_tab_complete = true
+
 [command_cooldowns]
 # Enable per-command cooldowns (bypass: rarecandyessentials.commandcooldown.bypass.<cmd>).
 enabled = false

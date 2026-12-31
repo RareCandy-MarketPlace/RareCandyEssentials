@@ -4,7 +4,7 @@ import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.kits.KitDefinition;
 import com.rarecandy.essentials.service.KitService;
 import com.rarecandy.essentials.ui.KitEditorGui;
-import com.rarecandy.rarecandyapi.command.CommandHelper;
+import com.rarecandy.essentials.command.CommandHelper;
 import com.rarecandy.rarecandyapi.scheduler.Scheduler;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.EventPriority;

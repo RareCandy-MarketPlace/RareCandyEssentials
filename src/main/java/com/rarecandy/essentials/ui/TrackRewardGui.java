@@ -9,7 +9,7 @@ import com.rarecandy.essentials.rewards.RewardTrackType;
 import com.rarecandy.essentials.service.RewardService;
 import com.rarecandy.essentials.ui.gui.LockedChestMenu;
 import com.rarecandy.essentials.ui.gui.SeamlessMenuNavigator;
-import com.rarecandy.rarecandyapi.command.CommandHelper;
+import com.rarecandy.essentials.command.CommandHelper;
 import com.rarecandy.rarecandyapi.item.ItemBuilder;
 import com.rarecandy.rarecandyapi.util.ColorUtils;
 import com.rarecandy.rarecandyapi.util.TimeUtil;

@@ -8,7 +8,7 @@ import com.rarecandy.essentials.service.DiagnosticsAndWorldService;
 import com.rarecandy.essentials.service.TeleportService;
 import com.rarecandy.essentials.service.WorkstationAndMiscService;
 import com.rarecandy.essentials.storage.StoredLocation;
-import com.rarecandy.rarecandyapi.command.CommandHelper;
+import com.rarecandy.essentials.command.CommandHelper;
 import com.rarecandy.rarecandyapi.player.PlayerUtil;
 import com.rarecandy.rarecandyapi.text.TextBuilder;
 import com.rarecandy.rarecandyapi.util.TimeUtil;

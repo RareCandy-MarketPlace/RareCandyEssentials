@@ -3,7 +3,7 @@ package com.rarecandy.essentials.ui;
 import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.service.EconomyService;
 import com.rarecandy.essentials.service.WorthAndSellService;
-import com.rarecandy.rarecandyapi.command.CommandHelper;
+import com.rarecandy.essentials.command.CommandHelper;
 import com.rarecandy.rarecandyapi.item.ItemUtil;
 import com.rarecandy.rarecandyapi.util.ColorUtils;
 import net.minecraft.server.level.ServerPlayer;
