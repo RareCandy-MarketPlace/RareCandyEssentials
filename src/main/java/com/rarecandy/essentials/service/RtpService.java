@@ -260,6 +260,10 @@ public final class RtpService {
         );
     }
 
+    public static int standYFromChunkHeight(int chunkHeight) {
+        return chunkHeight + 1;
+    }
+
     public static boolean isSafeGroundPosition(ServerLevel level, int x, int standY, int z, boolean isNether) {
         int groundY = standY - 1;
         BlockPos floorPos = new BlockPos(x, groundY, z);
@@ -368,9 +372,8 @@ public final class RtpService {
                 );
             }
 
-            int height = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, clamped.x() & 15, clamped.z() & 15);
-            int groundY = height - 1;
-            standY = groundY + 1;
+            int groundY = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, clamped.x() & 15, clamped.z() & 15);
+            standY = standYFromChunkHeight(groundY);
             if (standY <= minBuildY || standY >= maxBuildY) {
                 increment(rejections, "unloaded_height");
                 continue;

@@ -46,7 +46,7 @@ public final class WarpCommands {
 
         dispatcher.register(Commands.literal("warp")
                 .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_WARP))
-                .executes(ctx -> executeListWarps(ctx.getSource()))
+                .executes(ctx -> executeWarpsDefault(ctx.getSource()))
                 .then(Commands.argument("name", StringArgumentType.word())
                         .suggests((ctx, builder) -> {
                             ServerPlayer sp = ctx.getSource().getEntity() instanceof ServerPlayer p ? p : null;

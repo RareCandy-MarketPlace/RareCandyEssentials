@@ -57,6 +57,14 @@ public final class WarpBrowserGui {
             LockedChestMenu.setLockedItem(container, i, footerFill);
         }
 
+        if (entries.isEmpty()) {
+            ItemStack empty = ItemBuilder.of(Items.COMPASS)
+                    .name("&cNo Warps Available")
+                    .lore("&7Ask an admin to run &f/setwarp <name>&7.")
+                    .build();
+            LockedChestMenu.setLockedItem(container, 22, empty);
+        }
+
         for (int i = 0; i < PAGE_SIZE; i++) {
             int idx = startIdx + i;
             if (idx >= entries.size()) {

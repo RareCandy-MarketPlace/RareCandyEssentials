@@ -54,6 +54,12 @@ class RtpSafetyAndNormalizationTest {
     }
 
     @Test
+    void computesStandYAboveInclusiveChunkHeight() {
+        assertEquals(65, RtpService.standYFromChunkHeight(64));
+        assertEquals(-62, RtpService.standYFromChunkHeight(-63));
+    }
+
+    @Test
     void guardsRadiusAndBorderClamping() {
         RtpService.CandidateCoord coord = RtpService.pickRandomCoord(0, 0, 500, 100, 0.0, 0.5);
         assertTrue(coord.x() >= 500 && coord.x() <= 501);
