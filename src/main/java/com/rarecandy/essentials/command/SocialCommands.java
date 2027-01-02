@@ -151,9 +151,13 @@ public final class SocialCommands {
     }
 
     private static int executeHelpOp(CommandSourceStack source, String message) {
-        String senderName = source.getEntity() instanceof ServerPlayer sp ? sp.getGameProfile().getName() : "Console";
-        String formatted = EssentialsConfig.get().helpopPrefix() + "&e" + senderName + "&7: &f" + message;
-        LOGGER.info("[RareCandyEssentials] [HelpOp] {}: {}", senderName, message);
+        ServerPlayer senderPlayer = source.getEntity() instanceof ServerPlayer sp ? sp : null;
+        String senderName = senderPlayer != null ? senderPlayer.getGameProfile().getName() : "Console";
+        String safeMessage = (senderPlayer != null && !EssentialsPermissions.hasBypass(senderPlayer, EssentialsPermissions.CHAT_COLOR))
+                ? ColorUtils.stripColors(message)
+                : message;
+        String formatted = EssentialsConfig.get().helpopPrefix() + "&e" + senderName + "&7: &f" + safeMessage;
+        LOGGER.info("[RareCandyEssentials] [HelpOp] {}: {}", senderName, safeMessage);
         MinecraftServer server = source.getServer();
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (EssentialsPermissions.has(player, EssentialsPermissions.HELPOP_RECEIVE)) {
@@ -238,23 +242,21 @@ public final class SocialCommands {
                     LocaleConfig.render(locale.player_never_joined(), Map.of("player", targetName))));
             return 0;
         }
-        if (lookup.isOffline()) {
-            boolean extra = EssentialsPermissions.has(source, EssentialsPermissions.SEEN_EXTRA);
-            Optional<String> detail = SocialUtilityService.buildSeenOfflineDetail(lookup.uuid(), extra, System.currentTimeMillis());
-            CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale,
-                    "&e" + lookup.name() + " &7is currently &coffline&7"
-                            + (detail.isPresent() ? " (last seen " + detail.get() + " ago)." : ".")));
-            return 1;
+        if (lookup.isOnline()) {
+            ServerPlayer target = source.getServer().getPlayerList().getPlayer(lookup.uuid());
+            ServerPlayer viewer = source.getEntity() instanceof ServerPlayer sp ? sp : null;
+            if (target != null && VanishService.canViewerSee(viewer, target)) {
+                for (String line : SocialUtilityService.buildWhoisLines(target, System.currentTimeMillis())) {
+                    CommandHelper.sendSuccess(source, line);
+                }
+                return 1;
+            }
         }
-        ServerPlayer target = source.getServer().getPlayerList().getPlayer(lookup.uuid());
-        if (target == null) {
-            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
-                    LocaleConfig.render(locale.unknownPlayer(), Map.of("player", lookup.name()))));
-            return 0;
-        }
-        for (String line : SocialUtilityService.buildWhoisLines(target, System.currentTimeMillis())) {
-            CommandHelper.sendSuccess(source, line);
-        }
+        boolean extra = EssentialsPermissions.has(source, EssentialsPermissions.SEEN_EXTRA);
+        Optional<String> detail = SocialUtilityService.buildSeenOfflineDetail(lookup.uuid(), extra, System.currentTimeMillis());
+        CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale,
+                "&e" + lookup.name() + " &7is currently &coffline&7"
+                        + (detail.isPresent() ? " (last seen " + detail.get() + " ago)." : ".")));
         return 1;
     }
 

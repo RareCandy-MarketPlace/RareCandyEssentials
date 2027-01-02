@@ -122,5 +122,7 @@ class VanishAndJailPolicyTest {
         assertTrue(VanishService.buildJoinVanishNotice(false).contains("/vanish off"));
         assertTrue(VanishService.buildJoinVanishNotice(true).toLowerCase().contains("rejoined"));
         assertTrue(VanishService.buildJoinVanishNotice(false).toLowerCase().contains("auto-vanish"));
+        assertTrue(VanishService.shouldClearInvisibilityOnLogout(false));
+        assertFalse(VanishService.shouldClearInvisibilityOnLogout(true));
     }
 }

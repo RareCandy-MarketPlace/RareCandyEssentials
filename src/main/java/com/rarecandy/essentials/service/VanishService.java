@@ -679,6 +679,7 @@ public final class VanishService {
 
                     @Override
                     public void clicked(int slotId, int button, ClickType clickType, Player pViewer) {
+                        broadcastFullState();
                     }
 
                     @Override
@@ -694,6 +695,31 @@ public final class VanishService {
                 Component.literal(title)
         ));
         return true;
+    }
+
+    public static boolean shouldClearInvisibilityOnLogout(boolean persistAcrossRelog) {
+        return !persistAcrossRelog;
+    }
+
+    public static void unloadPlayer(ServerPlayer player) {
+        if (player == null) {
+            return;
+        }
+        UUID uuid = player.getUUID();
+        if (APPLIED_NIGHT_VISION.contains(uuid)) {
+            player.removeEffect(MobEffects.NIGHT_VISION);
+        }
+        SavedFlightState saved = SAVED_FLIGHT.get(uuid);
+        if (saved != null && !saved.hadModifier()) {
+            AttributeInstance flightAttr = player.getAttribute(NeoForgeMod.CREATIVE_FLIGHT);
+            if (flightAttr != null) {
+                flightAttr.removeModifier(VANISH_FLY_MODIFIER_ID);
+            }
+        }
+        if (shouldClearInvisibilityOnLogout(EssentialsConfig.get().vanishPersistAcrossRelog()) && VANISHED.contains(uuid)) {
+            player.setInvisible(false);
+        }
+        unloadPlayer(uuid);
     }
 
     public static void unloadPlayer(UUID uuid) {

@@ -190,7 +190,8 @@ public final class PlayerLifecycleListener {
         UUID uuid = player.getUUID();
         InventoryInspectionService.onTargetLoggedOut(player);
         EssentialsConfig.ConfigSnapshot config = EssentialsConfig.get();
-        if (config.enableCustomJoinQuitMessages()
+        boolean completedLogin = UserRepository.getCached(uuid).isPresent();
+        if (completedLogin && config.enableCustomJoinQuitMessages()
                 && !(config.vanishSuppressJoinQuit() && VanishService.isVanished(uuid))) {
             String name = player.getGameProfile().getName();
             String displayName = NicknameService.getFormattedDisplayName(uuid, name);
@@ -200,8 +201,10 @@ public final class PlayerLifecycleListener {
             ));
             MessageUtil.broadcast(quitMsg);
         }
-        StoredLocation logoutLoc = TeleportService.captureLocation(player);
-        UserRepository.recordQuit(uuid, logoutLoc, System.currentTimeMillis());
+        if (completedLogin) {
+            StoredLocation logoutLoc = TeleportService.captureLocation(player);
+            UserRepository.recordQuit(uuid, logoutLoc, System.currentTimeMillis());
+        }
         GuiSecurityUtil.clearPostCloseWatch(uuid);
         SeamlessMenuNavigator.clearPlayer(uuid);
         HomeService.unloadPlayer(uuid);
@@ -215,7 +218,7 @@ public final class PlayerLifecycleListener {
         AfkService.unloadPlayer(uuid);
         PunishmentService.unloadPlayer(uuid);
         JailService.unloadPlayer(uuid);
-        VanishService.unloadPlayer(uuid);
+        VanishService.unloadPlayer(player);
         ChatFilterService.unloadPlayer(uuid);
         KitService.unloadPlayer(uuid);
         CustomCommandService.unloadPlayer(uuid);

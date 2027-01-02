@@ -208,6 +208,9 @@ public final class EntityControlCommands {
                 return 0;
             }
             level = opt.get();
+            if (source.getPlayer() != null && level.dimension().equals(source.getPlayer().serverLevel().dimension())) {
+                origin = source.getPlayer().position();
+            }
         } else {
             level = source.getLevel();
             if (source.getPlayer() != null) {
